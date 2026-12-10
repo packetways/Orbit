@@ -2,7 +2,7 @@
 
 usage: python scripts/idol_lite.py --image <photo or folder> --out <folder>
                                    [--mask <mask or folder>] [--mode real|synthetic] [--seed 42] [--config YAML]
-                                   [--no-fit-camera]
+                                   [--no-fit-camera] [--drop-loose]
 
 For each photo writes <name>.ply, <name>_camera.json, <name>_input.png and <name>_run.json. Masks in a folder are
 matched by file name without the extension (images/frame000001.jpg <-> masks/frame000001.png, the CO3D layout).
@@ -51,6 +51,8 @@ def main():
     parser.add_argument('--mode', default='real', choices=['real', 'synthetic'])
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--config', default=DEFAULT_CONFIG, help=f'default: {DEFAULT_CONFIG}')
+    parser.add_argument('--drop-loose', action='store_true',
+                        help='drop bits of background that the automatic background removal left next to the object')
     parser.add_argument('--no-fit-camera', action='store_true',
                         help='keep the camera as Idol predicts it (does not fit the photo); works without gsplat')
     args = parser.parse_args()
@@ -76,7 +78,7 @@ def main():
         for i, (image, mask) in enumerate(zip(images, masks), 1):
             try:
                 result = idol.generate(image, args.out, mask=mask, mode=args.mode, seed=args.seed,
-                                       fit_camera=not args.no_fit_camera)
+                                       fit_camera=not args.no_fit_camera, drop_loose=args.drop_loose)
             except (ValueError, OSError) as error:  # a bad photo or mask: report it and go on with the others
                 failed.append(image)
                 print(f'[{i}/{len(images)}] {os.path.basename(image)}: FAILED, {error}', flush=True)

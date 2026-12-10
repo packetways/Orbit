@@ -37,6 +37,7 @@ from .runner import GIB, StagedRunner
 
 DEFAULT_CONFIG = 'configs/int8_steps10.yaml'
 CAMERA_FORMAT = 'idol-lite camera v1'
+LOOSE_PIECE = 0.05  # drop_loose_pieces
 # Gaussian.save_ply turns the object for PLY viewers: (x, y, z) -> (x, -z, y). Rows of p_ply = PLY_FROM_IDOL @ p_idol.
 PLY_FROM_IDOL = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], dtype=np.float64)
 
@@ -94,6 +95,23 @@ def crop_box(alpha: Image.Image, margin: float) -> list:
     if half < 1:
         raise ValueError('the object is only a pixel or two wide; check the mask')
     return [int(center_x - half), int(center_y - half), int(center_x + half), int(center_y + half)]
+
+
+def drop_loose_pieces(alpha: Image.Image) -> tuple:
+    """-> the alpha without its small separate pieces, and how many were dropped. Background removal leaves bits of a
+    cluttered background behind (a cable next to a cup), and the model turns them into 3D. A piece stays if it has at
+    least LOOSE_PIECE of the largest piece's area, so a pair of shoes stays a pair."""
+    from scipy import ndimage
+
+    values = np.asarray(alpha)
+    labels, count = ndimage.label(values >= 32, structure=np.ones((3, 3)))  # 32: faint haze must not join two pieces
+    if count < 2:
+        return alpha, 0
+    areas = np.bincount(labels.ravel())
+    areas[0] = 0  # the background
+    keep = areas >= LOOSE_PIECE * areas.max()
+    near = ndimage.binary_dilation(keep[labels], iterations=3)  # the soft edge of what stays
+    return Image.fromarray(np.where(near, values, 0).astype(np.uint8)), int(count - keep.sum())
 
 
 def require_gsplat() -> None:
@@ -160,9 +178,9 @@ class IdolLite:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-    def _find_object(self, image: ImageLike, mask: Optional[ImageLike], margin: float) -> tuple:
+    def _find_object(self, image: ImageLike, mask: Optional[ImageLike], margin: float, drop_loose: bool) -> tuple:
         """-> the photo at the SDK's working size with the object's alpha, the photo's size, the crop box in photo
-        pixels, the object's mask in the image the model sees, and where the alpha came from."""
+        pixels, the object's mask in the image the model sees, where the alpha came from, and the pieces dropped."""
         photo = load_photo(image)
         width, height = photo.size
         if mask is not None:
@@ -176,20 +194,27 @@ class IdolLite:
         photo = photo.resize(size, Image.LANCZOS)
         if source == 'background removal':
             photo = self.pipe.background_remover.remove_background(photo.convert('RGB'))
-        alpha = photo.getchannel(3)
+        alpha, dropped = photo.getchannel(3), 0
+        if drop_loose and source == 'background removal':
+            alpha, dropped = drop_loose_pieces(alpha)
+            if dropped:
+                photo.putalpha(alpha)
         x0, y0, x1, y1 = crop_box(alpha, margin)
         seen = alpha.filter(ImageFilter.MinFilter(3)).crop([x0, y0, x1, y1])
         seen = np.asarray(seen.resize((self.pipe.config['image_size'],) * 2, Image.LANCZOS)) >= 128
         sx, sy = width / size[0], height / size[1]
-        return photo, (width, height), [x0 * sx, y0 * sy, x1 * sx, y1 * sy], seen, source
+        return photo, (width, height), [x0 * sx, y0 * sy, x1 * sx, y1 * sy], seen, source, dropped
 
     def generate(self, image: ImageLike, out_dir: str, mask: Optional[ImageLike] = None, mode: str = 'real',
-                 seed: int = 42, name: Optional[str] = None, fit_camera: bool = True) -> LiteResult:
+                 seed: int = 42, name: Optional[str] = None, fit_camera: bool = True,
+                 drop_loose: bool = False) -> LiteResult:
         """image: photo of one object (path or PIL image). Its alpha channel, if it has one, marks the object.
         mask: object mask of the same size (path or PIL image), used instead of the automatic background removal.
         mode: 'real' (photos: the crop is 1.7 x the object) or 'synthetic' (renders, generated images: 1.2 x).
         name: start of the output file names, default the photo's file name.
-        fit_camera: correct the predicted camera so that the object renders onto the photo (3 to 4 s, needs gsplat)."""
+        fit_camera: correct the predicted camera so that the object renders onto the photo (3 to 4 s, needs gsplat).
+        drop_loose: after the automatic background removal, drop small pieces that do not touch the object (bits of a
+        cluttered background). Off by default: the model then sees exactly what the original Idol would see."""
         if self.pipe is None:
             raise RuntimeError('this IdolLite is closed; create a new one')
         if mode not in CROP_MARGIN:
@@ -206,7 +231,8 @@ class IdolLite:
         if cuda:
             torch.cuda.reset_peak_memory_stats(self.pipe.device)
         start = time.perf_counter()
-        photo, source_size, box, seen, alpha_source = self._find_object(image, mask, CROP_MARGIN[mode])
+        photo, source_size, box, seen, alpha_source, dropped = self._find_object(image, mask, CROP_MARGIN[mode],
+                                                                                 drop_loose)
         object_seconds = time.perf_counter() - start
         peak = torch.cuda.max_memory_allocated(self.pipe.device) / GIB if cuda else 0.0
         output, report = self.runner(photo, gen)
@@ -227,7 +253,8 @@ class IdolLite:
         camera = camera_record(output.camera, self.pipe.config['image_size'], source_size, box, fitted, fit_report)
         run = {
             'format': 'idol-lite run v1', 'image': name if isinstance(image, Image.Image) else os.path.basename(image),
-            'object_from': alpha_source, 'config': self.config.name, 'compress': self.config.compress,
+            'object_from': alpha_source, 'loose_pieces_dropped': dropped,
+            'config': self.config.name, 'compress': self.config.compress,
             'generation': dataclasses.asdict(gen), 'seconds': round(seconds, 3),
             'peak_vram_gib': round(peak, 3), 'find_object_s': round(object_seconds, 4),
             'fit_camera_s': round(fit_seconds, 4), **report.row(),

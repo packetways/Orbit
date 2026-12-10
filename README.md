@@ -70,7 +70,10 @@ Idol은 사진 한 장으로 3D를 만드는 데 65초가 걸리고, 그 97%를 
 
 ### 직접 써 보기
 
-설치(아래 "빠른 시작")를 마친 뒤:
+설치(아래 "빠른 시작")를 마친 뒤 `try_idol.bat`을 더블클릭하면 브라우저에 페이지가 열린다. 사진을 끌어다 놓으면 3D가 되고, 마우스로
+돌려 볼 수 있다. 모델을 올리는 데 2~4분 걸리고, 사진은 그 PC 안에서만 처리된다.
+
+명령으로 만들 때:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\idol_lite.py --image 사진.jpg --out out      # int8 + 10스텝
@@ -94,7 +97,7 @@ configs/            실행 설정 (YAML). baseline.yaml = 원본 기본값, 나�
 scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, bench_kernels, check_env,
                     check_wrapper, check_camera, build_gsplat, convert_dinov3,
                     (1-5 증류) make_train_images, make_trajectories, distill, check_distill, check_noise,
-                    (경량 Idol) idol_lite, check_lite, check_camera_fit, check_co3d_cameras, report_figure)
+                    (경량 Idol) idol_lite, lite_app, check_lite, check_camera_fit, check_co3d_cameras, report_figure)
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/)
