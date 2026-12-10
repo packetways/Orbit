@@ -1,0 +1,37 @@
+kind,shape,variant,ms,tflops
+linear,qkv 24588x1024x3072,fp32 (TF32),6.721,23.0
+linear,qkv 24588x1024x3072,fp16 (fp32 accumulate),3.416,45.3
+linear,qkv 24588x1024x3072,bf16 (fp32 accumulate),3.483,44.4
+linear,qkv 24588x1024x3072,int8 torch._int_mm,1.287,120.2
+linear,qkv 24588x1024x3072,fp8 torch._scaled_mm,1.586,97.5
+linear,qkv 24588x1024x3072,"int8 W8A8 (ours, mm8)",1.175,131.7
+linear,qkv 24588x1024x3072,"fp8 W8A8 (ours, mm8)",1.857,83.3
+linear,qkv 24588x1024x3072,fp16 (fp16 accumulate),2.143,72.2
+linear,out 24588x1024x1024,fp32 (TF32),2.366,21.8
+linear,out 24588x1024x1024,fp16 (fp32 accumulate),1.148,44.9
+linear,out 24588x1024x1024,bf16 (fp32 accumulate),1.2,43.0
+linear,out 24588x1024x1024,int8 torch._int_mm,0.375,137.6
+linear,out 24588x1024x1024,fp8 torch._scaled_mm,0.61,84.5
+linear,out 24588x1024x1024,"int8 W8A8 (ours, mm8)",0.337,152.8
+linear,out 24588x1024x1024,"fp8 W8A8 (ours, mm8)",0.57,90.5
+linear,out 24588x1024x1024,fp16 (fp16 accumulate),0.722,71.4
+linear,mlp_up 24588x1024x4096,fp32 (TF32),9.537,21.6
+linear,mlp_up 24588x1024x4096,fp16 (fp32 accumulate),4.819,42.8
+linear,mlp_up 24588x1024x4096,bf16 (fp32 accumulate),4.837,42.6
+linear,mlp_up 24588x1024x4096,int8 torch._int_mm,1.703,121.1
+linear,mlp_up 24588x1024x4096,fp8 torch._scaled_mm,2.36,87.4
+linear,mlp_up 24588x1024x4096,"int8 W8A8 (ours, mm8)",1.533,134.5
+linear,mlp_up 24588x1024x4096,"fp8 W8A8 (ours, mm8)",2.5,82.5
+linear,mlp_up 24588x1024x4096,fp16 (fp16 accumulate),2.918,70.7
+linear,mlp_down 24588x4096x1024,fp32 (TF32),9.271,22.2
+linear,mlp_down 24588x4096x1024,fp16 (fp32 accumulate),4.607,44.8
+linear,mlp_down 24588x4096x1024,bf16 (fp32 accumulate),4.586,45.0
+linear,mlp_down 24588x4096x1024,int8 torch._int_mm,1.39,148.4
+linear,mlp_down 24588x4096x1024,fp8 torch._scaled_mm,2.342,88.1
+linear,mlp_down 24588x4096x1024,"int8 W8A8 (ours, mm8)",1.382,149.3
+linear,mlp_down 24588x4096x1024,"fp8 W8A8 (ours, mm8)",2.469,83.5
+linear,mlp_down 24588x4096x1024,fp16 (fp16 accumulate),2.683,76.9
+attention,2x16x12294x64,fp16 cuDNN,33.298,37.2
+attention,2x16x12294x64,fp16 mem-efficient,55.859,22.2
+attention,2x16x12294x64,bf16 cuDNN,32.928,37.6
+attention,2x16x12294x64,bf16 mem-efficient,57.882,21.4

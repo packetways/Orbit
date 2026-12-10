@@ -1,0 +1,28 @@
+# The original Idol, as shipped (idol-sdk README defaults). Every other config extends this one and changes
+# only what it is about, so a result can always be traced back to "baseline + these differences".
+name: baseline
+
+weights: speridlabs/idol            # Hugging Face repo or local folder
+
+encoders:
+  # DINOv3 ViT-H+/16 converted from Meta's own download (scripts/convert_dinov3.py): the same weights as the Hub repo
+  # facebook/dinov3-vith16plus-pretrain-lvd1689m, which also works here for an account with access to it.
+  # "stub" = random stand-in (plumbing tests only)
+  dinov3: .cache/dinov3-vith16plus
+  flux2_vae: black-forest-labs/FLUX.2-klein-4B           # same autoencoder as FLUX.2-dev, Apache-2.0, ungated
+  dinov3_dtype: bf16                                     # bf16 | fp32
+
+runtime:
+  device: cuda
+  optimize: true        # SDK fast path: torch.compile on the DiT, batched CFG, cuDNN attention, TF32
+
+generation:
+  mode: synthetic       # synthetic (renders, crop 1.2) | real (photos, crop 1.7)
+  crop_margin: null     # null = the mode's value
+  seed: 42
+  steps: 50             # Euler steps of the DiT; the main cost
+  cfg_strength: 3.0     # classifier-free guidance; > 0 doubles the DiT work per step
+  rescale_t: 3.0        # time shift: higher spends more steps at high noise
+  num_gaussians: 262144 # 32,768 .. 1,048,576, multiple of 32
+
+compress: []            # compression methods applied on top (from step 1-4), e.g. [{type: precision, dtype: bf16}]

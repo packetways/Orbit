@@ -1,0 +1,5 @@
+# Fewer Gaussians (original 262,144): decoders only, the DiT is unchanged.
+extends: baseline.yaml
+name: gs131k
+generation:
+  num_gaussians: 131072

@@ -1,0 +1,7 @@
+# INT8 W8A8: DiT block linear layers on int8 tensor cores (weights per channel, activations per token, dynamic).
+extends: baseline.yaml
+name: int8
+compress:
+  - method: quantize
+    format: int8
+    activations: dynamic

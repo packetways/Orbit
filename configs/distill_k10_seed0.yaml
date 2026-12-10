@@ -1,0 +1,7 @@
+# The K=10 student at the one starting noise it was trained on (seed 0, see baseline_seed0.yaml). Measure against
+# the original at the same noise: --harness configs/harness_seed0.yaml (reference: baseline_seed0).
+extends: distill_k10.yaml
+name: distill_k10_seed0
+
+generation:
+  seed: 0

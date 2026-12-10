@@ -1,0 +1,5 @@
+config,part,seconds_per_nfe,share,rounds,nfe_per_round
+fp8,total,1.2003,1.0,5,3
+fp8,attention,0.8766,0.7303,5,3
+fp8,linear,0.2492,0.2076,5,3
+fp8,rest,0.0745,0.0621,5,3

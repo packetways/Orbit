@@ -1,0 +1,8 @@
+# Plumbing tests only: DINOv3 replaced by random tokens of the right shape, so everything else (background
+# removal, FLUX.2 VAE, DiT, decoders, timing, PLY export) runs before gated access is granted.
+# The 3D output is meaningless and the encode time is too low. Never report numbers from this config.
+extends: baseline.yaml
+name: dev_stub
+
+encoders:
+  dinov3: stub

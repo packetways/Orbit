@@ -1,0 +1,13 @@
+# environments and caches (CUDA redist, gsplat source, torch.compile caches)
+.venv/
+.cache/
+__pycache__/
+*.egg-info/
+build/
+
+# generated 3D files are large (~17 MB each); CSVs and comparison grids are kept
+results/outputs/
+*.ply
+
+# personal work logs: this repository is public
+docs/log/

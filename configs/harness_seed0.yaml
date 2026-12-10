@@ -1,0 +1,25 @@
+# Same protocol as harness.yaml, but quality is compared with the original at seed 0 (baseline_seed0.yaml): for the
+# distilled students, which were trained on the seed-0 noise only.
+# The measurement protocol: the same for every run config, so results are comparable.
+eval_set: eval_set.yaml
+reference: baseline_seed0  # quality "vs reference" compares against results/outputs/<reference>/
+
+timing:
+  warmup: 1                # untimed requests on the first image (the first one includes torch.compile)
+  repeats: 1               # timed requests per image; every image has the same compute, so N images = N samples
+
+render:                    # evaluation renders of each .ply (gsplat), in Idol's z-up object frame
+  resolution: 512
+  fov: 40                  # vertical field of view, degrees
+  distance: 2.6            # the [-0.5, 0.5]^3 object fits in the frame from every direction
+  elevation: 20            # degrees above the horizon
+  azimuths: [0, 45, 90, 135, 180, 225, 270, 315]
+  background: [0, 0, 0]    # black, like the model's input image
+
+metrics:
+  lpips_net: alex
+  clip_model: openai/clip-vit-large-patch14
+
+grid:
+  images: 6                # first N images of the evaluated subset
+  azimuths: [0, 90, 180, 270]

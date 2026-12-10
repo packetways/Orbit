@@ -1,0 +1,10 @@
+# (1-5) Step-distilled student for 10 steps, guidance baked in: 10 forwards of batch 1 instead of 50 of batch 2.
+# The checkpoint comes from scripts/distill.py (docs/distillation.md); copy it here from the training PC.
+extends: baseline.yaml
+name: distill_k10
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs/k10/student.safetensors
+generation:
+  steps: 10
+  cfg_strength: 0     # the student has the guidance in its weights: one forward per step

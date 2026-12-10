@@ -1,0 +1,7 @@
+# INT8 weight-only: half the DiT weight memory, fp16 matmuls (no speed-up expected).
+extends: baseline.yaml
+name: int8_weight
+compress:
+  - method: quantize
+    format: int8
+    activations: none

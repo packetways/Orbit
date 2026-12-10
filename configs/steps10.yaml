@@ -1,0 +1,4 @@
+extends: baseline.yaml
+name: steps10
+generation:
+  steps: 10

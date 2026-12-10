@@ -1,0 +1,6 @@
+# Precision: fp16 matmuls accumulate in fp16 instead of fp32 (2x rate on GeForce tensor cores; linear layers only).
+extends: baseline.yaml
+name: prec_fp16acc
+compress:
+  - method: precision
+    fp16_accumulate: true

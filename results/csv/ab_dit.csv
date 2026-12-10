@@ -1,0 +1,43 @@
+config,round,seconds_per_nfe,speedup_vs_ref,reference,nfe,compress,optimize
+baseline,0,1.27676,1.0,baseline,4,,True
+baseline,1,1.28211,1.0,baseline,4,,True
+baseline,2,1.32787,1.0,baseline,4,,True
+baseline,3,1.34079,1.0,baseline,4,,True
+baseline,4,1.25134,1.0,baseline,4,,True
+baseline,5,1.36582,1.0,baseline,4,,True
+int8,0,1.02874,1.2411,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+int8,1,1.09126,1.1749,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+int8,2,1.04818,1.2668,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+int8,3,1.01389,1.3224,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+int8,4,1.00508,1.245,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+int8,5,1.11921,1.2203,baseline,4,"method=quantize, format=int8, activations=dynamic",True
+fp8,0,1.18348,1.0788,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+fp8,1,1.10499,1.1603,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+fp8,2,1.10588,1.2007,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+fp8,3,1.09492,1.2246,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+fp8,4,1.12371,1.1136,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+fp8,5,1.20275,1.1356,baseline,4,"method=quantize, format=fp8, activations=dynamic",True
+int8_weight,0,1.29204,0.9882,baseline,4,"method=quantize, format=int8, activations=none",True
+int8_weight,1,1.28085,1.001,baseline,4,"method=quantize, format=int8, activations=none",True
+int8_weight,2,1.32535,1.0019,baseline,4,"method=quantize, format=int8, activations=none",True
+int8_weight,3,1.30711,1.0258,baseline,4,"method=quantize, format=int8, activations=none",True
+int8_weight,4,1.34631,0.9295,baseline,4,"method=quantize, format=int8, activations=none",True
+int8_weight,5,1.56207,0.8744,baseline,4,"method=quantize, format=int8, activations=none",True
+prec_bf16,0,1.27266,1.0032,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_bf16,1,1.28489,0.9978,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_bf16,2,1.36649,0.9717,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_bf16,3,1.41437,0.948,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_bf16,4,1.32032,0.9478,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_bf16,5,1.4865,0.9188,baseline,4,"method=precision, dit=bf16, decoders=bf16",True
+prec_fp16acc,0,1.13344,1.1264,baseline,4,"method=precision, fp16_accumulate=True",True
+prec_fp16acc,1,1.15066,1.1142,baseline,4,"method=precision, fp16_accumulate=True",True
+prec_fp16acc,2,1.17823,1.127,baseline,4,"method=precision, fp16_accumulate=True",True
+prec_fp16acc,3,1.15781,1.158,baseline,4,"method=precision, fp16_accumulate=True",True
+prec_fp16acc,4,1.13115,1.1063,baseline,4,"method=precision, fp16_accumulate=True",True
+prec_fp16acc,5,1.16713,1.1702,baseline,4,"method=precision, fp16_accumulate=True",True
+no_optimize,0,2.27056,0.5623,baseline,4,,False
+no_optimize,1,2.39357,0.5356,baseline,4,,False
+no_optimize,2,2.35077,0.5649,baseline,4,,False
+no_optimize,3,2.31874,0.5782,baseline,4,,False
+no_optimize,4,2.21413,0.5652,baseline,4,,False
+no_optimize,5,2.35831,0.5792,baseline,4,,False

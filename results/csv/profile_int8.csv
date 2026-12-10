@@ -1,0 +1,5 @@
+config,part,seconds_per_nfe,share,rounds,nfe_per_round
+int8,total,1.0309,1.0,5,3
+int8,attention,0.8062,0.7821,5,3
+int8,linear,0.1524,0.1478,5,3
+int8,rest,0.0723,0.0701,5,3

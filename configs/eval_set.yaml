@@ -1,0 +1,61 @@
+# Fixed evaluation set: 40 single-object images from the idol-sdk demo (third_party/idol-sdk/demo/examples),
+# distributed in that repository under Apache-2.0 (speridlabs/idol-sdk). All are renders or generated images, so
+# every one runs in mode "synthetic" (the demo's presets.json uses synthetic for all 94 examples).
+# Hand-picked to cover the categories: figurines 7, food 6, furniture 7, everyday objects 8, toys 4,
+# misc renders 4, logos 2, other 2. Never change this list once a baseline is measured: compare like with like.
+# The seed comes from the run config (generation.seed, 42 in baseline), so a seed-variation run is just a config.
+root: ../third_party/idol-sdk/demo/examples
+mode: synthetic
+
+images:
+  - fig-alien.webp
+  - fig-axolotl.webp
+  - fig-dog-corgi.webp
+  - fig-ghost.webp
+  - fig-knight.webp
+  - fig-robot-mech.webp
+  - fig-snowman.webp
+  - food-avocado.webp
+  - food-bread-loaf.webp
+  - food-donut.webp
+  - food-gingerbread-house.webp
+  - food-grapes.webp
+  - food-strawberry.webp
+  - fur-bar-stool.webp
+  - fur-bean-bag.webp
+  - fur-chair-tulip-red.webp
+  - fur-chesterfield.webp
+  - fur-desk-writing.webp
+  - fur-egg-chair.webp
+  - fur-globe-bar.webp
+  - obj-backpack.webp
+  - obj-bicycle-helmet.webp
+  - obj-boot-hiking.webp
+  - obj-dumbbell.webp
+  - obj-mailbox.webp
+  - obj-perfume.webp
+  - obj-power-drill.webp
+  - obj-watering-can.webp
+  - toy-buddha.webp
+  - toy-chess-king.webp
+  - toy-submarine.webp
+  - toy-train.webp
+  - nb-armchair.webp
+  - nb-boombox.webp
+  - nb-castle-iso.webp
+  - nb-microscope.webp
+  - logo-gold-trophy.webp
+  - logo-pretzel.webp
+  - iris-scooter.webp
+  - x-minesweeper-mine.webp
+
+# 8 images, one per category, for quick sweeps (about 9 minutes at 50 steps). Report numbers from "full".
+quick:
+  - fig-knight.webp
+  - food-donut.webp
+  - fur-egg-chair.webp
+  - obj-power-drill.webp
+  - toy-train.webp
+  - nb-armchair.webp
+  - logo-gold-trophy.webp
+  - iris-scooter.webp

@@ -1,0 +1,6 @@
+# The SDK's --no_optimize: no torch.compile, CFG as two separate DiT calls, PyTorch's default attention kernel, no TF32.
+# Shows what the SDK's fast path is worth, and is the fallback where torch.compile does not work.
+extends: baseline.yaml
+name: no_optimize
+runtime:
+  optimize: false

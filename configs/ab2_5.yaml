@@ -1,0 +1,5 @@
+extends: baseline.yaml
+name: ab2_5
+generation:
+  sampler: ab2
+  steps: 5

@@ -1,0 +1,4 @@
+extends: baseline.yaml
+name: gs65k
+generation:
+  num_gaussians: 65536

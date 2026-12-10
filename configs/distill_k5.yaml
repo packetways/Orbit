@@ -1,0 +1,10 @@
+# (1-5) Step-distilled student for 5 steps, guidance baked in: 5 forwards of batch 1 instead of 50 of batch 2.
+# Trained from the K=10 student (scripts/cloud/run.sh); copy runs/k5/student.safetensors here from the pod.
+extends: baseline.yaml
+name: distill_k5
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs/k5/student.safetensors
+generation:
+  steps: 5
+  cfg_strength: 0     # the student has the guidance in its weights: one forward per step

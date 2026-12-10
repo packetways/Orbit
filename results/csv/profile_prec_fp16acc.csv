@@ -1,0 +1,5 @@
+config,part,seconds_per_nfe,share,rounds,nfe_per_round
+prec_fp16acc,total,1.1773,1.0,5,3
+prec_fp16acc,attention,0.8364,0.7104,5,3
+prec_fp16acc,linear,0.2684,0.228,5,3
+prec_fp16acc,rest,0.0726,0.0616,5,3

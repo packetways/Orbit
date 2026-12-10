@@ -1,0 +1,7 @@
+# FP8 (e4m3) W8A8: like int8.yaml with 8-bit floats (more range for outliers, fewer mantissa bits).
+extends: baseline.yaml
+name: fp8
+compress:
+  - method: quantize
+    format: fp8
+    activations: dynamic

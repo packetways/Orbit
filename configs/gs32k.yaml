@@ -1,0 +1,5 @@
+# The SDK's minimum.
+extends: baseline.yaml
+name: gs32k
+generation:
+  num_gaussians: 32768

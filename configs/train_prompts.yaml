@@ -1,0 +1,212 @@
+# (1-5) Prompt pieces for the distillation training images (scripts/make_train_images.py, FLUX.2 [klein] 4B).
+# Each image combines one object, one look, one style and one viewpoint, picked at random with a fixed seed, so the
+# list is reproducible. The aim is Idol's input domain: one whole object, centred, on a plain background (like the SDK
+# demo images, which are renders and generated images). No people, brands or text: generic objects only.
+# The evaluation set's objects (configs/eval_set.yaml) may appear as categories, never as the same images.
+
+template: "{style} of {look} {object}, {view}, a single object shown whole and centered, isolated on a plain white background, soft even studio lighting"
+
+styles:
+  - a 3D render
+  - a high-quality 3D render
+  - a product photo
+  - a studio photograph
+  - a stylized 3D cartoon model
+  - a collectible vinyl figurine
+  - a clay sculpture
+  - a low-poly 3D model
+  - a hand-painted miniature
+  - a game asset render
+
+# Without a viewpoint the model draws mostly straight-on, eye-level views; the SDK demo images are mostly
+# three-quarter views from a little above. Repeated lines are weights. Idol predicts the input camera, so a spread
+# of viewpoints also gives the student's camera output something to learn from.
+views:
+  - seen from the front
+  - seen from a three-quarter angle
+  - seen from a three-quarter angle, slightly from above
+  - seen from a three-quarter angle, slightly from above
+  - seen from the side
+  - seen from above at a steep angle
+
+looks:
+  - a red
+  - a blue
+  - a green
+  - a yellow
+  - a black
+  - a white
+  - a pastel-colored
+  - a colorful
+  - a wooden
+  - a metal
+  - a brass
+  - a ceramic
+  - a glass
+  - a plastic
+  - a leather
+  - a velvet
+  - a knitted
+  - a marble
+  - a stone
+  - a vintage
+  - a modern
+  - a rustic
+  - a cute
+  - a futuristic
+  - a weathered
+  - a shiny
+
+objects:
+  # figurines and creatures (stylised, not real people)
+  - cartoon fox figurine
+  - cartoon cat figurine
+  - cartoon dog figurine
+  - owl figurine
+  - frog figurine
+  - dragon figurine
+  - dinosaur toy
+  - robot toy
+  - astronaut figurine
+  - knight chess piece
+  - wizard figurine
+  - pirate figurine
+  - penguin figurine
+  - rabbit figurine
+  - bear figurine
+  - turtle figurine
+  - octopus figurine
+  - unicorn figurine
+  - snowman figurine
+  - garden gnome
+  # food
+  - cupcake
+  - croissant
+  - burger
+  - slice of cake
+  - donut
+  - apple
+  - pear
+  - pineapple
+  - watermelon slice
+  - bunch of bananas
+  - loaf of bread
+  - pizza slice
+  - sushi roll
+  - ice cream cone
+  - jar of honey
+  - teapot
+  - coffee mug
+  - wine bottle
+  - cheese wedge
+  - pumpkin
+  # furniture
+  - armchair
+  - office chair
+  - bar stool
+  - rocking chair
+  - sofa
+  - bench
+  - side table
+  - bookshelf
+  - wardrobe
+  - chest of drawers
+  - floor lamp
+  - desk lamp
+  - bed
+  - ottoman
+  - dining chair
+  - coffee table
+  - writing desk
+  - hammock chair
+  - grandfather clock
+  - folding screen
+  # everyday objects
+  - backpack
+  - handbag
+  - suitcase
+  - sneaker
+  - boot
+  - hat
+  - umbrella
+  - wristwatch
+  - alarm clock
+  - camera
+  - headphones
+  - radio
+  - telephone
+  - typewriter
+  - sewing machine
+  - kettle
+  - toaster
+  - blender
+  - vase
+  - flower pot with a plant
+  - cactus in a pot
+  - bonsai tree
+  - candle holder
+  - lantern
+  - birdcage
+  - watering can
+  - bucket
+  - basket
+  - globe
+  - hourglass
+  # tools and instruments
+  - hammer
+  - wrench
+  - power drill
+  - chainsaw
+  - fire extinguisher
+  - toolbox
+  - guitar
+  - violin
+  - trumpet
+  - drum
+  - accordion
+  - microphone
+  - telescope
+  - microscope
+  - compass
+  # toys and vehicles
+  - toy car
+  - toy train
+  - toy truck
+  - toy airplane
+  - toy boat
+  - toy tank
+  - rocking horse
+  - teddy bear
+  - spinning top
+  - wind-up toy
+  - race car
+  - motorcycle
+  - bicycle
+  - scooter
+  - tractor
+  - vintage car
+  - helicopter
+  - submarine
+  - hot air balloon
+  - rocket
+  # miniature buildings and props
+  - miniature house
+  - miniature castle
+  - miniature lighthouse
+  - miniature windmill
+  - treehouse
+  - mailbox
+  - fire hydrant
+  - street lamp
+  - treasure chest
+  - barrel
+  - wooden crate
+  - well
+  - fountain
+  - trophy
+  - crown
+  - sword in a stand
+  - shield
+  - helmet
+  - potion bottle
+  - crystal cluster

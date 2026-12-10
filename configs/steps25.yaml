@@ -1,0 +1,5 @@
+# Fewer Euler steps (original 50). DiT time scales with the step count.
+extends: baseline.yaml
+name: steps25
+generation:
+  steps: 25

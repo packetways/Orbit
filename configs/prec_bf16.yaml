@@ -1,0 +1,7 @@
+# Precision: bf16 instead of the original fp16 (same tensor-core speed; wider range, fewer mantissa bits).
+extends: baseline.yaml
+name: prec_bf16
+compress:
+  - method: precision
+    dit: bf16
+    decoders: bf16

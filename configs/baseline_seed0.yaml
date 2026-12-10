@@ -1,0 +1,9 @@
+# The original model at seed 0: the reference for the distilled students of 2026-12-09. Their teacher paths were all
+# made with seed 0, and seed 0 gives every image the same starting noise (the image encoders use a fixed amount of
+# random numbers before the noise is drawn), so those students only ever saw that one noise. They are compared with
+# the original at that same noise: evaluate.py --config configs/distill_k10_seed0.yaml --harness configs/harness_seed0.yaml
+extends: baseline.yaml
+name: baseline_seed0
+
+generation:
+  seed: 0

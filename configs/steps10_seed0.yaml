@@ -1,0 +1,5 @@
+# Training-free Euler with 10 steps at seed 0: the like-for-like baseline for distill_k10_seed0 (--harness configs/harness_seed0.yaml).
+extends: steps10.yaml
+name: steps10_seed0
+generation:
+  seed: 0

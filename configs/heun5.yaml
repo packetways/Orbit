@@ -1,0 +1,6 @@
+# 2nd-order Heun, 5 steps = 10 DiT evaluations (compare with steps10: same cost).
+extends: baseline.yaml
+name: heun5
+generation:
+  sampler: heun
+  steps: 5

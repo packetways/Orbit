@@ -1,0 +1,6 @@
+# 2nd-order Adams-Bashforth multistep, 10 steps = 10 DiT evaluations (compare with steps10).
+extends: baseline.yaml
+name: ab2_10
+generation:
+  sampler: ab2
+  steps: 10

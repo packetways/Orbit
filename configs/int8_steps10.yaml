@@ -1,0 +1,11 @@
+# Stacking: INT8 W8A8 DiT linear layers (forward cost) x Euler 10 steps (number of DiT evaluations).
+# The two cut different factors, so the speedups should roughly multiply; this run checks whether the quality
+# losses only add up (int8 0.005 + steps10 0.038 LPIPS) or grow when the coarse steps meet the 8-bit error.
+extends: baseline.yaml
+name: int8_steps10
+compress:
+  - method: quantize
+    format: int8
+    activations: dynamic
+generation:
+  steps: 10

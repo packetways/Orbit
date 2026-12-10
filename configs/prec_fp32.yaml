@@ -1,0 +1,7 @@
+# Precision: transformer blocks in fp32 (the original runs them in fp16). Shows what half precision already buys.
+extends: baseline.yaml
+name: prec_fp32
+compress:
+  - method: precision
+    dit: fp32
+    decoders: fp32

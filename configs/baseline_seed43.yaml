@@ -1,0 +1,8 @@
+# The original model with another seed: the "noise floor". Two samples of the same model differ by this much,
+# so a compressed model whose difference from the baseline (LPIPS ref, CLIP ref, IoU ref) is within this range is
+# as close to the original as the original is to itself.
+extends: baseline.yaml
+name: baseline_seed43
+
+generation:
+  seed: 43
