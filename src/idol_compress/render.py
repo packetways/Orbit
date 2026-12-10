@@ -33,7 +33,8 @@ def quat_multiply(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
                         aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw], -1)
 
 
-def load_ply(path: str, device='cuda') -> Splats:
+def load_ply(path: str, device='cuda', as_stored: bool = False) -> Splats:
+    """as_stored: keep the file's own coordinates instead of turning them back to Idol's z-up frame."""
     v = PlyData.read(path)['vertex']
 
     def cols(*names):
@@ -42,8 +43,8 @@ def load_ply(path: str, device='cuda') -> Splats:
     x, y, z = cols('x', 'y', 'z').unbind(1)
     quats = torch.nn.functional.normalize(cols('rot_0', 'rot_1', 'rot_2', 'rot_3'), dim=1)
     return Splats(
-        means=torch.stack([x, z, -y], 1),  # PLY (x, -z, y) back to (x, y, z)
-        quats=quat_multiply(_UNDO_PLY_ROTATION.to(device).expand_as(quats), quats),
+        means=torch.stack([x, y, z] if as_stored else [x, z, -y], 1),  # PLY (x, -z, y) back to (x, y, z)
+        quats=quats if as_stored else quat_multiply(_UNDO_PLY_ROTATION.to(device).expand_as(quats), quats),
         scales=cols('scale_0', 'scale_1', 'scale_2').exp(),
         opacities=torch.sigmoid(cols('opacity')[:, 0]),
         colors=(0.5 + SH_C0 * cols('f_dc_0', 'f_dc_1', 'f_dc_2')).clamp(0, 1),

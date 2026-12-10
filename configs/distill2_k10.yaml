@@ -1,0 +1,11 @@
+# K=10 student of the second training (2026-12-10): every training image had its own starting noise, unlike
+# distill_k10.yaml, whose trajectories all shared the seed-0 noise. Last checkpoint (iteration 5,000).
+# Seed 42 (the default) is a noise it never saw; the like-for-like baseline in time is steps5.yaml.
+extends: baseline.yaml
+name: distill2_k10
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs2/k10/student.safetensors
+generation:
+  steps: 10
+  cfg_strength: 0     # the student has the guidance in its weights: one forward per step

@@ -16,7 +16,8 @@ from ..env import REPO_ROOT
 def apply(pipe, checkpoint: str) -> str:
     path = os.path.normpath(checkpoint if os.path.isabs(checkpoint) else os.path.join(REPO_ROOT, checkpoint))
     if not os.path.isfile(path):
-        raise FileNotFoundError(f'compress distilled: {path} not found (scripts/distill.py writes it)')
+        raise FileNotFoundError(f'compress distilled: {path} not found (README.md says how to download it; '
+                                'scripts/distill.py writes it)')
     state, meta = read_student(path)
     try:
         pipe.denoiser.load_state_dict(state, strict=True)  # in place: the compiled forward keeps working

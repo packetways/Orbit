@@ -1,0 +1,5 @@
+# distill2_k10 at seed 0. Measure against the original at the same noise: --harness configs/harness_seed0.yaml
+extends: distill2_k10.yaml
+name: distill2_k10_seed0
+generation:
+  seed: 0

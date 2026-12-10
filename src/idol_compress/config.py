@@ -83,5 +83,7 @@ def load_config(path: str) -> RunConfig:
     if 'name' not in data:
         raise ValueError(f'{path}: a config needs a name')
     config = _build(RunConfig, data, os.path.basename(path))
-    config.source = os.path.relpath(os.path.abspath(path))
+    path = os.path.abspath(path)
+    same_drive = os.path.splitdrive(path)[0].lower() == os.path.splitdrive(os.getcwd())[0].lower()
+    config.source = os.path.relpath(path) if same_drive else path  # Windows has no relative path between drives
     return config

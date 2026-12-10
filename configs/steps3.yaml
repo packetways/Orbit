@@ -1,0 +1,5 @@
+# Training-free Euler with 3 steps: the like-for-like baseline in time for the K=5 student (distill2_k5.yaml).
+extends: baseline.yaml
+name: steps3
+generation:
+  steps: 3

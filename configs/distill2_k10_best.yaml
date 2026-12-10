@@ -1,0 +1,6 @@
+# The same training as distill2_k10.yaml, checkpoint with the lowest validation loss (iteration 3,750).
+extends: distill2_k10.yaml
+name: distill2_k10_best
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs2/k10/student_best.safetensors

@@ -1,4 +1,4 @@
-# 스텝 증류 (1-5: 다음 주 본 학습 준비)
+# 스텝 증류 (1-5)
 
 1-4에서 학습 없이 스텝을 줄여 보니 10스텝(4.4배)까지는 품질이 버텼다. 5스텝부터는 입력 충실도가 떨어졌고,
 스텝을 줄이자마자 카메라 예측이 크게 흔들렸다. 2차 샘플러도 도움이 되지 않았다([compression.md](compression.md)).
@@ -10,6 +10,46 @@ DiT 복사본(학생, student)이 적은 스텝으로 가도록 가중치를 조
 증류는 앞의 두 항을 줄인다. 스텝 수는 50에서 K로 줄고, 가이던스(CFG)는 학생 가중치 안에 넣어서 스텝마다
 forward를 두 번이 아니라 한 번만 돈다. forward 비용은 그대로라서 1-4의 int8과 겹쳐 쓸 수 있다.
 예상 상한은 K = 10이면 DiT 평가 수 100 → 10(10배), K = 5면 100 → 5(20배)다.
+
+## 결과 (2026-12-10, RTX 5060 Ti, quick 8장)
+
+- **K = 5 학생은 원본보다 12.7배 빠르고(65.4 → 5.2초), 속도가 비슷한 학습 없는 3스텝보다 낫다.** 3스텝은 색과 모양이 눈에
+  띄게 무너진다([K = 5](../results/grids/distill2_k5.png), [3스텝](../results/grids/steps3.png)).
+- **K = 10 학생은 속도가 비슷한 학습 없는 5스텝보다 확실히 낫다고 말할 수 없다.** 시드 0에서는 낫고 시드 42에서는 LPIPS
+  평균이 같다.
+- 원본에 가장 가까운 설정은 여전히 학습이 필요 없는 **int8 + 10스텝**이다([compression.md](compression.md)).
+
+LPIPS·CLIP·IoU는 같은 시드의 원본 50스텝과 비교한 값이다.
+
+| 시드 42 (학생이 처음 보는 노이즈) | 시간 | LPIPS 평균 / 중앙값 | CLIP | IoU |
+|---|---|---|---|---|
+| **K = 5 학생** (`distill2_k5`) | **5.2초** | 0.094 / 0.041 | 0.963 | 0.804 |
+| 학습 없는 3스텝 (`steps3`) | 5.8초 | 0.103 / 0.108 | 0.890 | 0.853 |
+| **K = 10 학생** (`distill2_k10`) | 8.9초 | 0.063 / 0.041 | 0.976 | 0.889 |
+| 학습 없는 5스텝 (`steps5`) | 8.5초 | 0.062 / 0.058 | 0.958 | 0.903 |
+| int8 + 10스텝 (`int8_steps10`) | 11.8초 | 0.037 / 0.024 | 0.980 | 0.936 |
+
+| 시드 0 | 시간 | LPIPS 평균 / 중앙값 | CLIP | IoU |
+|---|---|---|---|---|
+| **K = 5 학생** | 5.2초 | 0.051 / 0.043 | 0.974 | 0.900 |
+| 학습 없는 3스텝 | 5.8초 | 0.118 / 0.123 | 0.867 | 0.793 |
+| **K = 10 학생** | 8.8초 | 0.049 / 0.040 | 0.974 | 0.913 |
+| 학습 없는 5스텝 | 8.9초 | 0.072 / 0.066 | 0.938 | 0.866 |
+
+- **평균과 중앙값이 다른 이유**: 시드 42에서 학생은 몇몇 물체를 원본과 다른 방향으로 놓는다. K = 10은 에그체어 1장, K = 5는
+  에그체어와 스쿠터 2장이다. 에그체어는 90도 돌려 맞추면 차이가 크게 줄지만(K = 5: 0.231 → 0.086), 스쿠터는 모양도 조금 다르다.
+- **카메라 방향**은 학생이 낫다. 예측 방향 오차의 중앙값이 두 학생 모두 4도이고 int8 + 10스텝은 19도다.
+- **한계**: 8장뿐이라 한두 장이 평균을 좌우한다. 실제 사진으로는 재지 않았다.
+
+### 첫 학습이 실패한 이유: 시작 노이즈가 모두 같았다
+
+첫 학습(12-08 ~ 12-09, `distill_k10`, `distill_k5`)은 경로 1,053개가 **모두 같은 시작 노이즈**에서 출발했다. 이미지마다 시드를
+0으로 다시 맞췄기 때문이다. 학생은 노이즈 하나만 배웠고, 검증도 같은 노이즈라 `val.csv`에는 드러나지 않았다. 시드 42로 평가하자
+K = 10의 LPIPS가 0.125로 학습 없는 5스텝(0.062)보다 나빴다.
+
+두 번째 학습(`distill2_*`, 위 표)에서는 이미지 이름으로 시드를 정해 노이즈를 모두 다르게 했다. 같은 시드 42에서 K = 10이
+0.125 → 0.063, 시드 0에서 K = 5가 0.076 → 0.051로 좋아졌다. 학습 전에 `scripts/check_noise.py`가 겹치는 노이즈가 없는지
+검사한다.
 
 ## 방식 비교
 
@@ -195,6 +235,8 @@ int8과 겹치면 생성 전체 약 4초(약 16배)가 예상된다.
 
 # 2) 경로 만들기 (DINOv3가 있는 PC). 생성 이미지 + 평가 세트 밖 데모 54장. 멈춰도 다시 실행하면 이어서 한다
 .\.venv\Scripts\python.exe scripts\make_trajectories.py --images .cache\distill\images third_party\idol-sdk\demo\examples --seeds 0
+#    --seeds 0은 "이미지마다 시드 하나"라는 뜻이고 실제 시드는 이미지 이름으로 정해진다. 시작 노이즈가 모두 다른지 확인한다
+.\.venv\Scripts\python.exe scripts\check_noise.py
 
 # 3) K = 10 학습. --hours로 시간 제한, 중간에 멈추면 --resume
 .\.venv\Scripts\python.exe scripts\distill.py --data .cache\distill\trajectories --steps 10 --iters 5000 --hours 14
@@ -212,14 +254,14 @@ int8과 겹치면 생성 전체 약 4초(약 16배)가 예상된다.
 | `train_state.pt` | 이어하기용 전체 상태 (약 4.5 GB, 가져올 필요 없음) |
 | `log.csv`, `val.csv` | 학습·검증 손실 |
 
-**측정은 이 PC(RTX 5060 Ti)에서 한다.** 학생 파일을 같은 경로(`.cache/distill/runs/k10/student.safetensors`)에 두고
-평가한다.
+**측정은 이 PC(RTX 5060 Ti)에서 한다.** 학생 파일을 설정의 `checkpoint` 경로에 두고 평가한다. 두 번째 학습의 학생은
+`.cache/distill/runs2/k10/student.safetensors`와 `.cache/distill/runs2/k5/student.safetensors`다.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\evaluate.py --config configs\distill_k10.yaml --subset quick
+.\.venv\Scripts\python.exe scripts\evaluate.py --config configs\distill2_k10.yaml --subset quick
 ```
 
-`configs/distill_k10.yaml`은 `compress: [{method: distilled, checkpoint: ...}]`로 학생 가중치를 원본 DiT에 덮어쓰고,
+`configs/distill2_k10.yaml`은 `compress: [{method: distilled, checkpoint: ...}]`로 학생 가중치를 원본 DiT에 덮어쓰고,
 `steps: 10`, `cfg_strength: 0`으로 생성한다. int8과 겹치려면 `distilled` 다음에 `quantize`를 적는다(순서 중요:
 양자화가 학생 가중치를 봐야 한다).
 

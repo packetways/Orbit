@@ -4,6 +4,88 @@ Idol(사진 1장 → 3D 가우시안 스플래팅, [speridlabs/idol](https://hug
 디퓨전 연산량을 줄이고, 원본 대비 속도·메모리·품질 변화를 같은 측정 하네스로 수치화하는 프로젝트.
 기준 측정 PC: Windows, RTX 5060 Ti 16GB, RAM 16GB.
 
+**학습한 모델: [huggingface.co/yoon57296/idol-fewstep](https://huggingface.co/yoon57296/idol-fewstep)** (5스텝, 10스텝 학생)
+
+## 결과 보고서 (2026-12-10)
+
+### 요약
+
+Idol은 사진 한 장으로 3D를 만드는 데 65초가 걸리고, 그 97%를 디퓨전 모델(DiT)이 쓴다. 두 가지 방법으로 줄였다.
+
+- **학습 없이 5.5배**: 8비트 양자화(int8)와 10스텝을 겹쳤다. 65.4초가 11.8초가 되고, 원본과의 차이가 가장 작다. **기본으로 권한다.**
+- **학습해서 12.7배**: 원본의 50스텝을 5스텝으로 따라 하는 학생 모델을 학습했다. 5.2초가 걸린다. 일부 물체를 원본과 다른
+  방향으로 놓는다. **속도가 먼저일 때 쓴다.**
+
+![사진 8장을 다섯 가지 설정으로 만든 결과](results/grids/report.png)
+
+모든 물체를 같은 카메라로 찍었다. 5스텝 학생은 의자와 스쿠터를, 10스텝 학생은 의자를 원본과 다른 방향으로 놓았다. 학습 없이 3스텝으로
+줄이면 색과 모양이 무너진다.
+
+### 수치
+
+사진 8장의 평균이다(시간은 중앙값). LPIPS와 IoU는 같은 시드의 원본 50스텝 결과를 8방향에서 찍어 비교한 값이고, "사진과 닮은 정도"는
+원본과 상관없이 입력 사진과 비교한 CLIP 점수다.
+
+| 설정 | 시간 | 속도 | 최대 VRAM | LPIPS ↓ | IoU ↑ | 사진과 닮은 정도 ↑ |
+|---|---|---|---|---|---|---|
+| 원본 50스텝 | 65.4초 | 1배 | 5.01 GiB | 0 | 1 | 0.886 |
+| **int8 + 10스텝** (`int8_steps10`) | **11.8초** | **5.5배** | **4.71 GiB** | **0.037** | **0.936** | 0.885 |
+| 10스텝 학생 (`distill2_k10`) | 8.9초 | 7.4배 | 5.19 GiB | 0.063 | 0.889 | 0.880 |
+| 학습 없는 5스텝 (`steps5`) | 8.5초 | 7.7배 | 5.01 GiB | 0.062 | 0.903 | 0.872 |
+| **5스텝 학생** (`distill2_k5`) | **5.2초** | **12.7배** | 5.19 GiB | 0.094 | 0.804 | 0.880 |
+| 학습 없는 3스텝 (`steps3`) | 5.8초 | 11.4배 | 5.01 GiB | 0.103 | 0.853 | 0.801 |
+
+- LPIPS의 크기를 가늠하는 기준: 원본도 시드만 바꾸면 0.108 달라진다.
+- **5스텝 학생은 학습 없는 3스텝보다 낫다.** 8장 중 6장에서 LPIPS가 더 낮다. IoU가 낮은 것은 주로 방향이 달라진 두 장 때문이고, 다른
+  시드(0)에서는 8장 모두, IoU까지 낫다(0.900 대 0.793).
+- **10스텝 학생은 학습 없는 5스텝보다 확실히 낫다고 말할 수 없다.** 시드 42에서는 LPIPS가 같고 시드 0에서만 낫다.
+
+### 방법
+
+> DiT 시간 ≈ 스텝 수 × 가이던스 2배 × 계산 1회 비용
+
+| 줄인 항 | 방법 | 얻은 것 |
+|---|---|---|
+| 계산 1회 비용 | DiT 선형층을 int8로 계산 ([compression.md](docs/compression.md)) | DiT 1.24배, DiT 가중치 741 → 406 MiB |
+| 스텝 수 | 50 → 10스텝, 학습 없음 | 4.4배 |
+| 스텝 수와 가이던스 | 증류: 원본이 50스텝 동안 지나간 경로를 저장하고, 학생이 여러 스텝을 한 번에 건너뛰게 학습 ([distillation.md](docs/distillation.md)) | 5스텝에 스텝당 계산 1번 |
+
+학습에는 생성 이미지 999장과 Idol 예제 54장으로 만든 경로 1,053개를 썼다(검증 4개 포함). 평가 사진은 학습에 쓰지 않았다. 빌린 RTX
+5080 한 대로 경로 생성부터 두 학생의 학습까지 20시간 40분, 약 $8.5가 들었다.
+
+### 실패에서 배운 것
+
+- **첫 학습은 실패했다.** 모든 경로가 같은 시작 노이즈에서 출발해서 학생이 그 노이즈만 배웠다. 검증도 같은 노이즈라 드러나지 않았고,
+  다른 시드로 평가하고서야 알았다(10스텝 학생의 LPIPS 0.125). 이미지마다 노이즈를 다르게 해 다시 학습하니 0.063이 됐다.
+- **Idol이 예측한 카메라는 사진과 맞지 않는다.** 원본도 물체를 약 0.67배로 작게 그린다. 모델이 사진을 자른 폭을 거의 무시하기 때문이다.
+  그래서 경량 Idol은 만든 물체를 사진에 겹쳐 보며 카메라를 다시 맞춘다. 사진과의 겹침(IoU)이 0.56에서 0.96으로 올랐다(14장)
+  ([idol-lite.md](docs/idol-lite.md) 5번).
+
+### 한계
+
+- 품질 비교는 사진 8장이다. 한두 장이 평균을 크게 바꾼다.
+- 평가 사진은 모두 배경이 깨끗한 렌더나 생성 이미지다. 실제 사진(CO3D)으로는 아직 재지 않았다.
+- 사진에 안 보이는 뒷면은 모델의 추측이다. 원본도 마찬가지다.
+- CO3D 카메라 변환은 정답을 아는 가짜 사진으로만 검사했다([co3d-cameras.md](docs/co3d-cameras.md)).
+
+### 직접 써 보기
+
+설치(아래 "빠른 시작")를 마친 뒤:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\idol_lite.py --image 사진.jpg --out out      # int8 + 10스텝
+```
+
+5스텝 학생은 모델을 먼저 받는다(0.78 GB).
+
+```powershell
+.\.venv\Scripts\hf.exe download yoon57296/idol-fewstep k5/student.safetensors --local-dir .cache\distill\runs2
+.\.venv\Scripts\python.exe scripts\idol_lite.py --image 사진.jpg --out out --config configs\distill2_k5.yaml
+```
+
+표와 그림의 원본 값은 [results/csv/summary.csv](results/csv/summary.csv), 다시 만드는 명령은 `scripts/evaluate.py`와
+`scripts/report_figure.py`다.
+
 ## 구조
 
 ```
@@ -11,7 +93,8 @@ configs/            실행 설정 (YAML). baseline.yaml = 원본 기본값, 나�
                     train_prompts.yaml = 증류 학습 이미지 프롬프트
 scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, bench_kernels, check_env,
                     check_wrapper, check_camera, build_gsplat, convert_dinov3,
-                    (1-5 증류) make_train_images, make_trajectories, distill, check_distill)
+                    (1-5 증류) make_train_images, make_trajectories, distill, check_distill, check_noise,
+                    (경량 Idol) idol_lite, check_lite, check_camera_fit, check_co3d_cameras, report_figure)
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/)
@@ -31,7 +114,7 @@ git clone --recursive https://github.com/packetways/Orbit.git idol-compress; cd 
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch==2.11.0+cu128 torchvision==0.26.0+cu128 --index-url https://download.pytorch.org/whl/cu128
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe scripts\build_gsplat.py      # 평가용 렌더러, 10~20분
+.\.venv\Scripts\python.exe scripts\build_gsplat.py      # 렌더러(평가, 카메라 맞추기), 10~20분
 git clone https://github.com/facebookresearch/dinov3 .cache\src\dinov3   # Meta 공식 코드 (변환 확인용)
 .\.venv\Scripts\python.exe scripts\convert_dinov3.py <Meta에서 받은 dinov3_vith16plus_...pth>   # 아래 설명
 .\.venv\Scripts\python.exe scripts\check_env.py         # 전부 OK인지 확인
@@ -43,11 +126,14 @@ DINOv3 가중치는 Meta 신청 양식(https://ai.meta.com/resources/models-and-
 `configs/baseline.yaml`의 `encoders.dinov3`를 `facebook/dinov3-vith16plus-pretrain-lvd1689m`로 바꾸고
 `hf auth login`해도 된다 (같은 가중치).
 
+**사진을 넣어 3D를 만들기만 하려면 [docs/idol-lite.md](docs/idol-lite.md)를 본다**(DINOv3 신청 방법, 실행 명령, 좌표 기준).
+
 설치 중 막히는 곳과 이유는 [docs/setup-windows.md](docs/setup-windows.md), Idol 구조와 압축 지점은
 [docs/idol-architecture.md](docs/idol-architecture.md), 측정 방법과 결과 파일은
 [docs/measurement.md](docs/measurement.md), 학습 없는 압축 결과는 [docs/compression.md](docs/compression.md),
 스텝 증류 설계와 학습 실행 방법은 [docs/distillation.md](docs/distillation.md), 빌린 GPU(RunPod)에서 증류를 돌리는
-방법은 [docs/setup-cloud.md](docs/setup-cloud.md).
+방법은 [docs/setup-cloud.md](docs/setup-cloud.md), CO3D 카메라와 맞추는 방법은
+[docs/co3d-cameras.md](docs/co3d-cameras.md).
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\evaluate.py --config configs\baseline.yaml   # 기준값: 40장, 시간·VRAM·품질
@@ -74,4 +160,6 @@ generation:
   [idol-sdk](https://github.com/speridlabs/idol-sdk) (Apache-2.0). 고치지 않고 서브모듈로 연결했다.
 - **Built with DINOv3.** DINOv3 가중치는 이 저장소에 없다. 쓰는 사람이 Meta에 직접 신청해서 받는다(위 빠른 시작).
 - 모델 가중치는 저장소에 넣지 않는다. `configs/int8_steps10.yaml` 같은 학습 없는 압축은 원본 가중치를 자동으로 받아
-  실행할 때 압축한다. `configs/distill_*.yaml`은 증류로 학습한 학생 가중치가 따로 있어야 돌아간다.
+  실행할 때 압축한다. `configs/distill2_k5.yaml`과 `distill2_k10.yaml`의 학생 가중치는
+  [Hugging Face](https://huggingface.co/yoon57296/idol-fewstep)에서 받는다(Apache-2.0). 실패한 첫 학습(`distill_*.yaml`)의 가중치는
+  공개하지 않는다.

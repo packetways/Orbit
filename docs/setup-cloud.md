@@ -10,6 +10,10 @@ PC에서 한다**([distillation.md](distillation.md)와 같다).
 - Community Cloud가 시간당 약 $0.69, 초 단위 과금이다. 켜 둔 동안에는 다른 사람에게 넘어가지 않는다(on-demand).
 - 예상: 이 PC 대비 약 3.5배라서 전체 약 14시간, 약 $10. **추정이라 서버에서 먼저 잰다**(4단계).
 
+**실제 결과 (2026-12-08 ~ 12-10)**: RTX 5090은 빈 서버를 잡지 못해 Community Cloud의 **RTX 5080(시간당 $0.41)**을 썼다. 경로 1개
+27~28초, 학습 구간 1개 1.2초로 이 PC의 약 2.2배였다. 두 번째 학습은 경로 1,053개, K = 10(5,000번), K = 5(4,000번)까지
+20시간 40분, 약 $8.5가 들었다. 학생 파일을 받아 해시를 확인한 뒤 12-10에 Terminate했다.
+
 | 어디서 | 무엇을 |
 |---|---|
 | 이 PC | 업로드 묶음 만들기, 업로드, 진행 확인, 학생 파일 받기, 측정 |
@@ -29,14 +33,14 @@ PC에서 한다**([distillation.md](distillation.md)와 같다).
 1. runpod.io에 가입한다.
 2. **Billing**에서 충전한다. $20을 권장한다. 예상 비용 약 $10에 여유를 둔 값이다. 자동 충전이나 잔액 알림도 켠다.
    **잔액이 0이 되면 서버가 멈추고, 네트워크 볼륨이 없는 서버는 데이터가 지워질 수 있다**(RunPod 결제 문서).
-3. **Settings → SSH Public Keys**에 아래 공개 키 한 줄을 통째로 붙여 넣는다. 공개 키는 남에게 보여도 되는
-   쪽이고, 비밀 키(`runpod_idol_ed25519`, 확장자 없음)는 이 PC 밖으로 내보내지 않는다.
+3. 이 작업에만 쓸 SSH 키를 만든다(비밀번호 없이). `pod.py`가 이 이름의 키를 쓴다.
 
-   ```
-   ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIArHSsQM917DBFEaKcpujw4EohwFQP+uFMxyAtzCtLcI idol-compress-runpod
+   ```powershell
+   ssh-keygen -t ed25519 -f "$HOME\.ssh\runpod_idol_ed25519" -C idol-compress-runpod
    ```
 
-   키 파일: `C:\Users\<사용자>\.ssh\runpod_idol_ed25519` (2026-12-08에 만듦, 비밀번호 없음, 이 작업 전용).
+   **Settings → SSH Public Keys**에 `runpod_idol_ed25519.pub`의 한 줄을 통째로 붙여 넣는다. 비밀 키(`.pub`이 없는 파일)는 이 PC
+   밖으로 내보내지 않는다.
 
 ## 2. 서버 빌리기 (직접, 5분)
 

@@ -1,0 +1,11 @@
+# K=5 student of the second training (2026-12-10): every training image had its own starting noise. Last checkpoint
+# (iteration 4,000), which also has the lowest validation loss. Seed 42 (the default) is a noise it never saw; the
+# training-free run closest in time is steps3.yaml (3 steps x 2 for the guidance = 6 DiT evaluations against 5 here).
+extends: baseline.yaml
+name: distill2_k5
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs2/k5/student.safetensors
+generation:
+  steps: 5
+  cfg_strength: 0     # the student has the guidance in its weights: one forward per step

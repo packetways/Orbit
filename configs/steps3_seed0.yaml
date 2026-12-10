@@ -1,0 +1,5 @@
+# steps3 at seed 0: the like-for-like baseline for distill2_k5_seed0 (--harness configs/harness_seed0.yaml).
+extends: steps3.yaml
+name: steps3_seed0
+generation:
+  seed: 0
