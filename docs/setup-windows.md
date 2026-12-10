@@ -1,6 +1,6 @@
 # Windows + Blackwell 설치 기록 (1-1)
 
-기준 PC: Windows 10, RTX 5060 Ti 16GB (sm_120), 드라이버 596.49, RAM 32GB. 2026-12-03 확인.
+기준 PC: Windows 10, RTX 5060 Ti 16GB (sm_120), 드라이버 596.49, RAM 16GB. 2026-12-03 확인.
 
 ## 확정 버전
 
@@ -102,7 +102,7 @@ Idol은 DINOv3를 transformers `AutoModel`로 Hugging Face 저장소에서 불�
 
 1. **신청**: https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/ 에 이름, 생년월일, 이메일,
    국가, 소속을 적고 DINOv3 License에 동의한다. 양식은 **약어와 특수문자 없이** 정식 이름과 소속을 쓰라고 하고,
-   어기면 승인이 안 될 수 있다고 적혀 있다(예: 소속은 `SSAFY (…)`가 아니라 `Samsung Software Academy For Youth`).
+   어기면 승인이 안 될 수 있다고 적혀 있다(예: 소속은 줄임말이 아니라 정식 이름으로).
    사유 칸은 없다. 승인되면 메일로 다운로드 링크가 온다.
 2. **받기**: 메일의 링크에서 ViT-H+/16 하나만 받는다. 파일 이름은
    `dinov3_vith16plus_pretrain_lvd1689m-7c1da9a5.pth`(fp32, 약 3.1 GiB)이고, 끝의 `7c1da9a5`는 파일 SHA256의 앞 8자리다.

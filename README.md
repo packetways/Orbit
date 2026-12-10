@@ -2,7 +2,7 @@
 
 Idol(사진 1장 → 3D 가우시안 스플래팅, [speridlabs/idol](https://huggingface.co/speridlabs/idol), Apache-2.0)의
 디퓨전 연산량을 줄이고, 원본 대비 속도·메모리·품질 변화를 같은 측정 하네스로 수치화하는 프로젝트.
-기준 측정 PC: Windows, RTX 5060 Ti 16GB, RAM 32GB. SSAFY 2인 팀, 2026-12-23 마감.
+기준 측정 PC: Windows, RTX 5060 Ti 16GB, RAM 16GB.
 
 ## 구조
 
