@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>블라인드 비교 채점</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --line:#dcdcd6; --ink:#1d1d1b; --mute:#6b6b66; --pick:#1d4ed8; --done:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 "Malgun Gothic", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; }
+  header label { color:var(--mute); }
+  header input { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; width:9em; }
+  #dots { display:flex; gap:4px; flex-wrap:wrap; }
+  #dots button { width:28px; height:28px; border:1px solid var(--line); border-radius:6px; background:var(--card); font:12px/1 inherit; cursor:pointer; }
+  #dots button.done { background:#dcfce7; border-color:var(--done); }
+  #dots button.cur { outline:2px solid var(--pick); outline-offset:1px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; padding:16px; }
+  #pic { background:var(--card); border:1px solid var(--line); border-radius:8px; display:flex; justify-content:center; align-items:flex-start; }
+  #pic img { max-width:100%; max-height:calc(100vh - 110px); object-fit:contain; cursor:zoom-in; }
+  #pic img.big { max-height:none; cursor:zoom-out; }
+  aside { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; align-self:start; position:sticky; top:16px; }
+  aside h2 { font-size:15px; margin:0 0 10px; word-break:break-all; }
+  .row { display:flex; align-items:center; gap:6px; margin:8px 0; }
+  .row b { width:22px; font-size:18px; }
+  .row button { width:40px; height:36px; border:1px solid var(--line); border-radius:6px; background:var(--card); font:inherit; cursor:pointer; }
+  .row button.on { background:var(--pick); border-color:var(--pick); color:#fff; }
+  textarea { width:100%; height:70px; font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  .nav { display:flex; gap:8px; margin-top:10px; }
+  .nav button, #save { flex:1; height:36px; border:1px solid var(--line); border-radius:6px; background:var(--card); font:inherit; cursor:pointer; }
+  #save { background:var(--ink); color:#fff; border-color:var(--ink); flex:none; padding:0 14px; }
+  table { border-collapse:collapse; margin-top:14px; font-size:13px; color:var(--mute); }
+  td { padding:2px 6px 2px 0; vertical-align:top; }
+  .hint { font-size:13px; color:var(--mute); margin-top:10px; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } aside { position:static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>블라인드 비교 채점</h1>
+  <label>채점자 <input id="who" placeholder="이름 또는 번호"></label>
+  <div id="dots"></div>
+  <span id="count"></span>
+  <button id="save">CSV로 저장</button>
+</header>
+<main>
+  <div id="pic"><img id="img" alt=""></div>
+  <aside>
+    <h2 id="name"></h2>
+    <div id="rows"></div>
+    <label for="memo">메모</label>
+    <textarea id="memo" placeholder="예: B는 방향이 다름"></textarea>
+    <div class="nav"><button id="prev">← 이전</button><button id="next">다음 →</button></div>
+    <table>
+      <tr><td>5</td><td>원본과 구별되지 않는다</td></tr>
+      <tr><td>4</td><td>차이가 보이지만 거슬리지 않는다</td></tr>
+      <tr><td>3</td><td>눈에 띄는 차이가 하나 있다</td></tr>
+      <tr><td>2</td><td>여러 곳이 틀리다</td></tr>
+      <tr><td>1</td><td>물체를 알아보기 어렵다</td></tr>
+    </table>
+    <p class="hint">그림을 누르면 원래 크기로 커진다. 키보드: ←/→ 이전·다음.
+      입력한 점수는 이 브라우저에 채점자 이름별로 저장되고, 다 끝나면 "CSV로 저장"으로 내려받는다.</p>
+  </aside>
+</main>
+<script>
+// Only the 20 picture files are read: this page knows nothing about which setting is A, B or C.
+const FILES = ['01_fig-axolotl.png','02_fig-ghost.png','03_fig-robot-mech.png','04_food-avocado.png',
+  '05_food-donut.png','06_food-grapes.png','07_fur-bar-stool.png','08_fur-chair-tulip-red.png',
+  '09_fur-desk-writing.png','10_fur-globe-bar.png','11_logo-gold-trophy.png','12_nb-armchair.png',
+  '13_nb-castle-iso.png','14_obj-backpack.png','15_obj-boot-hiking.png','16_obj-mailbox.png',
+  '17_obj-power-drill.png','18_toy-buddha.png','19_toy-submarine.png','20_x-minesweeper-mine.png'];
+const LABELS = ['A', 'B', 'C'];
+const $ = id => document.getElementById(id);
+let cur = 0, data = {};
+
+const key = () => 'blind-abc:' + ($('who').value.trim() || '_');
+const load = () => { data = JSON.parse(localStorage.getItem(key()) || '{}'); };
+const store = () => localStorage.setItem(key(), JSON.stringify(data));
+const entry = f => (data[f] ||= { A: '', B: '', C: '', memo: '' });
+const done = f => data[f] && LABELS.every(l => data[f][l]);
+
+function show() {
+  const f = FILES[cur], e = entry(f);
+  $('img').src = f; $('img').classList.remove('big');
+  $('name').textContent = `${cur + 1} / ${FILES.length} · ${f}`;
+  $('rows').innerHTML = LABELS.map(l => `<div class="row"><b>${l}</b>` +
+    [1, 2, 3, 4, 5].map(s => `<button data-l="${l}" data-s="${s}" class="${e[l] == s ? 'on' : ''}">${s}</button>`).join('') +
+    '</div>').join('');
+  $('memo').value = e.memo;
+  $('dots').innerHTML = FILES.map((g, i) =>
+    `<button data-i="${i}" class="${done(g) ? 'done' : ''} ${i === cur ? 'cur' : ''}" title="${g}">${i + 1}</button>`).join('');
+  $('count').textContent = `${FILES.filter(done).length} / ${FILES.length} 완료`;
+}
+const go = i => { cur = (i + FILES.length) % FILES.length; show(); };
+
+$('rows').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  entry(FILES[cur])[b.dataset.l] = b.dataset.s; store(); show();
+};
+$('dots').onclick = ev => { const b = ev.target.closest('button'); if (b) go(+b.dataset.i); };
+$('memo').oninput = () => { entry(FILES[cur]).memo = $('memo').value; store(); };
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('img').onclick = () => $('img').classList.toggle('big');
+$('who').oninput = () => { localStorage.setItem('blind-abc:who', $('who').value); load(); show(); };
+document.onkeydown = ev => {
+  if (ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'INPUT') return;
+  if (ev.key === 'ArrowLeft') go(cur - 1);
+  if (ev.key === 'ArrowRight') go(cur + 1);
+};
+$('save').onclick = () => {
+  const who = $('who').value.trim();
+  if (!who) { alert('채점자 칸을 먼저 채워 주세요.'); return; }
+  const missing = FILES.filter(f => !done(f)).length;
+  if (missing && !confirm(`아직 점수가 빈 그림이 ${missing}장 있습니다. 그래도 저장할까요?`)) return;
+  const q = s => /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [['이미지', 'A 점수(1~5)', 'B 점수(1~5)', 'C 점수(1~5)', '메모'].join(',')]
+    .concat(FILES.map(f => { const e = entry(f); return [f, e.A, e.B, e.C, q(e.memo)].join(','); }));
+  // Same columns as scores_template.csv; the BOM lets Excel read the Korean header.
+  const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scores_' + who.replace(/[^\w가-힣-]/g, '_') + '.csv';
+  a.click();
+};
+
+$('who').value = localStorage.getItem('blind-abc:who') || '';
+load(); show();
+</script>
+</body>
+</html>
