@@ -234,6 +234,45 @@ python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
 .\.venv\Scripts\python.exe scripts\similar.py query --db results\outputs\embeddings\demo94.npz --embedding out\사진_embedding.json
 ```
 
+### 가우시안 → 메시 → 가벼운 GLB 시험 (12/11, 진행 중)
+
+가우시안 결과는 표면이 없는 점 구름이라 일반 3D 프로그램이나 GLB 뷰어에서 열 수 없다. 그래서 표면 있는 삼각형 메시로 바꾸고
+면 수를 줄여 가벼운 GLB로 만들 수 있는지 시험한다. 대상은 K=10 학생 결과(`distill2_k10_g131072`) 3개이고, 결과를 보기 전에
+고른 기준은 아래와 같다.
+
+| 물체 | 고른 기준 |
+|---|---|
+| `toy-train` | 빨강·노랑·파랑·나무색이 큰 면으로 뚜렷하다. 색이 빠지거나 섞이면 바로 보인다. |
+| `food-gingerbread-house` | 사탕과 아이싱이 잘게 반복된다. 면을 줄일 때 무늬가 먼저 뭉개진다. |
+| `fur-bar-stool` | 다리 4개와 발받침 고리가 가늘다. 가는 부분은 표면 만들기와 면 줄이기에서 먼저 끊기거나 구멍이 난다. |
+
+**1단계: 가우시안 → 메시 (TSDF).** 가우시안을 62방향(가로 12 × 높이 5 + 위·아래)에서 512×512로 그려 색과 깊이를 얻는다.
+그것을 256³ 칸(한 칸 4.3 mm, 물체 크기 1 기준)에 모아 표면까지의 거리를 기록하고(TSDF), 거리 0인 곳을 삼각형으로 뽑는다
+(marching cubes). 점마다 그 자리에서 보인 색을 넣는다([mesh.py](src/idol_compress/mesh.py),
+`scripts/gs_to_mesh.py tsdf`). 배경으로 보인 칸은 비어 있다고 표시해 바깥을 깎아 내므로, 결과는 구멍 없이 닫힌 메시가 된다.
+같은 그림을 Open3D의 TSDF로도 모아 비교했다.
+
+| 물체 | 면 수 | GLB | 걸린 시간 | 떨어져 떠 있던 조각(지움) | 구멍 난 모서리 | Open3D로 모은 것 |
+|---|---:|---:|---:|---|---:|---|
+| toy-train | 431,456 | 8.6 MB | 5.4 s | 120개 (면 1,456) | 0 | 409,503면, 구멍 모서리 6,763, 16.7 s |
+| food-gingerbread-house | 931,272 | 18.6 MB | 5.7 s | 1,796개 (면 24,072, 2.5%) | 0 | 697,128면, 구멍 모서리 38,196, 236 s |
+| fur-bar-stool | 144,272 | 2.9 MB | 2.8 s | 0 | 0 | 146,988면, 구멍 0, 2.5 s |
+
+- 시간은 RTX 5060 Ti에서 62장 그리기(0.1~0.3 s), 칸에 모으기(약 2 s), 삼각형 뽑기(0.5 s), 조각 정리와 색 넣기(0.4~3.3 s)를
+  합한 것이다. Open3D 쪽이 오래 걸린 것은 모으기가 아니라(약 2 s로 같다), 구멍과 조각이 많아 정리(trimesh)가 느려서다.
+- 전체 면의 0.5%보다 작은 조각은 떠 있는 부스러기로 보고 지웠다. 생강빵 집은 작은 가우시안이 많아 부스러기 조각이 많았다.
+- 눈으로 본 것([그림](results/grids/mesh/), 위에서부터 가우시안, 이 방법, Open3D):
+  - 기차: 색과 모양이 거의 그대로다. 창문 구멍도 남는다. Open3D 쪽은 창틀에 작은 구멍이 보인다.
+  - 생강빵 집: 지붕 사탕과 아이싱은 알아볼 수 있다. 다만 가우시안보다 색이 조금 탁하고 점점이 얼룩진다.
+    점 17,620개(3.8%)는 근처에서 보인 색이 없어 회색으로 넣었다(틈 안쪽).
+  - 의자: 가는 다리와 고리가 끊기지 않고 이어진다(두 방법 모두).
+- 이대로는 GLB가 2.9~18.6 MB로 무겁다. 2단계에서 2만 면과 5천 면으로 줄인다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py tsdf --open3d
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --methods none --open3d --suffix _step1
+```
+
 ## 구조
 
 ```
@@ -243,10 +282,10 @@ scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, b
                     check_wrapper, check_camera, build_gsplat, convert_dinov3,
                     (1-5 증류) make_train_images, make_trajectories, distill, check_distill, check_noise,
                     (경량 Idol) idol_lite, lite_app, check_lite, check_camera_fit, check_co3d_cameras, report_figure,
-                    (웹) serve_viewer, viewer_samples, (추천) similar)
+                    (웹) serve_viewer, viewer_samples, (추천) similar, (메시) gs_to_mesh)
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
-                    (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py)
+                    (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py), 가우시안→메시(mesh.py)
 frontend/           웹 화면: viewer/ 3D 뷰어(Spark), vendor/ 같이 두는 라이브러리(MIT), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
