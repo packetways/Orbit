@@ -184,7 +184,7 @@ src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
-docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md)
+docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
 third_party/idol-sdk  원본 추론 코드 (git 서브모듈, 52e558a 고정, 수정 금지)
 ```
 
