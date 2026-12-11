@@ -5,8 +5,9 @@ usage (from the repository root):
       [--mesh results/outputs/mesh_demo] [--db results/outputs/embeddings/demo94.npz]
 
 For every result in --results (<name>.ply + <name>_camera.json + <name>_input.png) it lists the files, makes a
-256 px thumbnail, finds the light GLB in --mesh (<name>_C_open3d_recolour_20000_draco.glb, made by
-scripts/gs_to_mesh.py tsdf + decimate) and the 10 most similar other results:
+256 px thumbnail, finds the files to download in --mesh (made by scripts/gs_to_mesh.py tsdf + decimate: the light
+GLB <name>_C_open3d_recolour_20000_draco.glb and the STL for 3D printing <name>_C_open3d_recolour_20000.stl) and the
+10 most similar other results:
 - with --db (scripts/similar.py build): cosine similarity of the DINOv3 class tokens, as the real recommendation does;
 - without it: a stand-in score (same kind of object, e.g. both food-*, scores higher), marked "stand_in" in the file.
 Files are not copied: the server reads them where they are, and only the files listed here.
@@ -36,6 +37,14 @@ def ply_gaussians(path: str) -> int:
             if line.strip() == b'end_header':
                 break
     return 0
+
+
+def stl_size_mm(path: str) -> list:
+    """Width, depth, height of a binary STL (its numbers are millimetres)."""
+    records = np.fromfile(path, dtype=[('normal', '<f4', 3), ('vertices', '<f4', (3, 3)), ('attribute', '<u2')],
+                          offset=84)
+    corners = records['vertices'].reshape(-1, 3)
+    return np.round((corners.max(0) - corners.min(0)).astype(np.float64), 1).tolist()
 
 
 def similar_lists(names: list, db: str, k: int = 10) -> tuple:
@@ -82,18 +91,25 @@ def main():
             .save(thumb, quality=85)
         item = {'id': 'demo:' + name, 'name': name, 'ply': rel(ply), 'ply_bytes': os.path.getsize(ply),
                 'gaussians': ply_gaussians(ply), 'camera': rel(os.path.join(results, name + '_camera.json')),
-                'input': rel(os.path.join(results, name + '_input.png')), 'thumbnail': rel(thumb), 'glb': None,
+                'input': rel(os.path.join(results, name + '_input.png')), 'thumbnail': rel(thumb),
+                'mesh': {'faces': 20000, 'glb': None, 'stl': None},
                 'similar': [['demo:' + other, score] for other, score in similar[name]]}
-        for suffix in ('_C_open3d_recolour_20000_draco.glb', '_C_open3d_recolour_20000.glb'):
-            glb = os.path.join(ROOT, args.mesh, name + suffix)
+        stem = os.path.join(ROOT, args.mesh, name + '_C_open3d_recolour_20000')
+        for glb in (stem + '_draco.glb', stem + '.glb'):
             if os.path.exists(glb):
-                item['glb'] = {'path': rel(glb), 'bytes': os.path.getsize(glb), 'draco': 'draco' in suffix,
-                               'faces': 20000}
+                item['mesh']['glb'] = {'path': rel(glb), 'bytes': os.path.getsize(glb), 'draco': 'draco' in glb}
                 break
+        if os.path.exists(stem + '.stl'):
+            item['mesh']['stl'] = {'path': rel(stem + '.stl'), 'bytes': os.path.getsize(stem + '.stl'),
+                                   'size_mm': stl_size_mm(stem + '.stl')}
+        if not item['mesh']['glb'] and not item['mesh']['stl']:
+            item['mesh'] = None
         items.append(item)
     with open(os.path.join(OUT, 'catalog.json'), 'w', encoding='utf-8') as f:
         json.dump({'config': args.config, 'similarity': source, 'items': items}, f, ensure_ascii=False, indent=1)
-    print(f'{len(items)} examples ({sum(i["glb"] is not None for i in items)} with a GLB), similarity: {source}'
+    with_mesh = [i['mesh'] for i in items if i['mesh']]
+    print(f'{len(items)} examples ({sum(bool(m["glb"]) for m in with_mesh)} with a GLB, '
+          f'{sum(bool(m["stl"]) for m in with_mesh)} with an STL), similarity: {source}'
           f' -> {rel(os.path.join(OUT, "catalog.json"))}')
 
 

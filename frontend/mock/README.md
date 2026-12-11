@@ -25,8 +25,9 @@
 ```
 
 - 결과 파일(.ply 등)은 복사하지 않고 있는 자리에서 읽는다. `catalog.json`에 적힌 파일만 내준다.
-- GLB는 `scripts/gs_to_mesh.py`의 `tsdf --resolution 128`과 `decimate --faces 20000`으로 만든 C + 색 Draco GLB다
-  (`results/outputs/mesh_demo`). 없으면 그 예제의 `mesh`가 `null`이다.
+- 내려받을 메시는 `scripts/gs_to_mesh.py`의 `tsdf --resolution 128`과 `decimate --faces 20000`으로 만든 C + 색
+  메시다(`results/outputs/mesh_demo`). 색 있는 Draco GLB와 3D 프린터용 STL(mm, 가장 긴 변 100 mm) 두 개다. 없으면 그
+  예제의 `mesh`가 `null`이다.
 - 비슷한 물체는 `scripts/similar.py build`로 만든 DB(`results/outputs/embeddings/demo94.npz`)가 있으면 진짜
   코사인 유사도를 쓴다. 없으면 같은 종류(`food-`, `fur-` 등)끼리 높게 나오는 대신 값이다.
 - `frontend/samples/`는 git에 올라가지 않는다. 결과 파일은 저장소에 없고, 유사도 목록은 각자 받은 DINOv3로 만든 것이기
@@ -53,7 +54,8 @@
 
 ## 초안(api.md)에 더한 것
 
-- 결과의 `mesh`: GLB 파일(C + 색, 2만 면, Draco). "3D 파일 내려받기"에 쓴다. 지시 12에서 더했고 api.md에도 적었다.
+- 결과의 `mesh`: 내려받을 파일 두 개. `glb`(색 있음, Draco)와 `stl`(3D 프린터용, mm). 지시 12에서 더했고 api.md에도
+  적었다. 이 둘은 `Content-Disposition: attachment`로 보내서, 링크를 누르면 화면에 열리지 않고 파일로 저장된다.
 - 비슷한 물체의 `camera_url`: 누르면 그 물체를 사진 방향에서 보여 주려고 더했다. api.md에도 적었다.
 - 값이 틀린 필드(`mode` 등)는 400 `bad_request`, 동영상 올리기는 501 `not_implemented`(준비 중)로 답한다. 둘 다
   진짜 백엔드와 맞출 것이다(api.md의 "정할 것").

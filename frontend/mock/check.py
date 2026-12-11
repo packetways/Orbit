@@ -93,13 +93,16 @@ def main():
         reply, seen = follow(base, job['job_id'])
         check(f"{job['job_id']} 완료", reply['status'] == 'done', ' -> '.join(seen))
         result = reply.get('result') or {}
-        for key, url in [('model', result['model']['url']), ('camera', result['camera']['url']),
-                         ('input', result['input_url']), ('thumbnail', result['thumbnail_url'])] + \
-                        ([('mesh', result['mesh']['url'])] if result.get('mesh') else []):
+        mesh = result.get('mesh') or {}
+        files = [('model', result['model']['url'], result['model']['bytes']), ('camera', result['camera']['url'], None),
+                 ('input', result['input_url'], None), ('thumbnail', result['thumbnail_url'], None)]
+        files += [(f'mesh {kind}', mesh[kind]['url'], mesh[kind]['bytes']) for kind in ('glb', 'stl') if mesh.get(kind)]
+        for key, url, want in files:
             status, head, data = call(base, url)
             size = len(data) if isinstance(data, bytes) else len(json.dumps(data))
-            want = result[key]['bytes'] if key in ('model', 'mesh') else None
             check(f'  파일 {key}', status == 200 and (want is None or size == want), f'{url}, {size:,} B')
+        check('  내려받을 파일 GLB와 STL', bool(mesh.get('glb')) and bool(mesh.get('stl')),
+              f"STL {mesh['stl']['size_mm']} mm" if mesh.get('stl') else 'mesh 없음')
         status, _, similar = call(base, f"/api/v1/jobs/{job['job_id']}/similar?limit=5")
         items = similar.get('items', [])
         scores = [item['similarity'] for item in items]

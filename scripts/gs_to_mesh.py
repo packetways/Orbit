@@ -14,7 +14,8 @@ decimate  cuts each TSDF mesh down to --faces triangles, three ways:
                are cut to 200,000 first (by B when pymeshlab is installed, as in the 지시 11 tables, else by C).
                Sculta drops vertex colour, so A is also written a second time with the colour put back.
           GLBs (meshing.write_glb: unlit material, linear vertex colours) are written plain and, if gltf-transform
-          is given (--gltf-transform), Draco-compressed.
+          is given (--gltf-transform), Draco-compressed. C is also written as an STL for 3D printing (shape only,
+          millimetres, longest side --stl-size).
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
 table     the comparison table (Markdown) from <out>/decimate.json and the <name>_tsdf.json files.
 score     how close the meshes stay, from unshaded renders in 8 directions: PSNR against the Gaussians, and colour
@@ -63,13 +64,18 @@ def load_mesh(path: str):
     return np.asarray(mesh.vertices), np.asarray(mesh.faces), np.asarray(mesh.visual.vertex_colors)
 
 
-def save_mesh(stem: str, vertices, faces, colors, glb_colours: bool = True) -> dict:
+def save_mesh(stem: str, vertices, faces, colors, glb_colours: bool = True, stl_mm: float = 0) -> dict:
     """<stem>.ply in Idol's frame (for this script) and <stem>.glb in glTF's y-up frame, with an unlit material and
-    linear vertex colours (meshing.write_glb; glb_colours=False: no colours, a matte grey). -> sizes in bytes."""
+    linear vertex colours (meshing.write_glb; glb_colours=False: no colours, a matte grey); with stl_mm also
+    <stem>.stl for 3D printing, its longest side stl_mm millimetres (meshing.write_stl). -> sizes in bytes."""
     meshing.to_trimesh(vertices, faces, colors).export(stem + '.ply')
     meshing.write_glb(stem + '.glb', vertices, faces, colors if glb_colours else None,
                       generator='idol-compress scripts/gs_to_mesh.py')
-    return {'ply_bytes': os.path.getsize(stem + '.ply'), 'glb_bytes': os.path.getsize(stem + '.glb')}
+    sizes = {'ply_bytes': os.path.getsize(stem + '.ply'), 'glb_bytes': os.path.getsize(stem + '.glb')}
+    if stl_mm:
+        stl = meshing.write_stl(stem + '.stl', vertices, faces, stl_mm)
+        sizes.update(stl_bytes=stl['bytes'], stl_size_mm=stl['size_mm'])
+    return sizes
 
 
 def cmd_tsdf(args):
@@ -268,7 +274,8 @@ def cmd_decimate(args):
                 stem = os.path.join(args.out, f'{name}_{method}_{target}')
                 row = {'object': name, 'method': method, 'target': target, 'faces': int(len(f)),
                        'vertices': int(len(v)), 'seconds': round(seconds, 3), **mesh_stats(v, f),
-                       **save_mesh(stem, v, f, c, glb_colours=method != 'A_sculta'), **extra}
+                       **save_mesh(stem, v, f, c, glb_colours=method != 'A_sculta',
+                                   stl_mm=args.stl_size if method == 'C_open3d_recolour' else 0), **extra}
                 draco(row, stem)
                 if log:
                     row['log'] = log[-300:]
@@ -411,6 +418,7 @@ def main():
     parser.add_argument('--sculta',
                         help="Sculta's MCP server command, parts split by '|', e.g. node|<path>/bin/sculta-mcp.mjs")
     parser.add_argument('--gltf-transform', help="gltf-transform's command, parts split by '|', for Draco")
+    parser.add_argument('--stl-size', type=float, default=100.0, help='STL longest side in mm (0: no STL)')
     parser.add_argument('--methods', nargs='+',
                         default=['C_open3d_recolour', 'B_meshlab', 'B_meshlab_recolour', 'A_sculta',
                                  'A_sculta_recolour'])

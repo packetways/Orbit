@@ -363,6 +363,27 @@ def write_glb(path: str, vertices: np.ndarray, faces: np.ndarray, colors: np.nda
     return total
 
 
+def write_stl(path: str, vertices: np.ndarray, faces: np.ndarray, longest_mm: float = 100.0) -> dict:
+    """A binary STL for 3D printing. -> {'bytes', 'size_mm': [x, y, z]}.
+
+    STL holds the shape only (no colour) and has no unit; slicers read the numbers as millimetres. Idol's frame is
+    about 1 across, which a slicer would take as a 1 mm object, so the mesh is scaled to make its longest side
+    longest_mm, centred on x and y and set on z = 0 (Idol's frame is already z-up, as printers are). The faces keep
+    their winding (outward, as from the TSDF surface), and each gets the normal that winding gives."""
+    v = np.asarray(vertices, dtype=np.float64)
+    low, high = v.min(0), v.max(0)
+    v = (v - [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, low[2]]) * (longest_mm / (high - low).max())
+    triangles = v[np.asarray(faces)]
+    normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
+    records = np.zeros(len(triangles), dtype=[('normal', '<f4', 3), ('vertices', '<f4', (3, 3)), ('attribute', '<u2')])
+    records['normal'], records['vertices'] = normals, triangles
+    header = f'idol-compress mesh, mm, z up, longest side {longest_mm:g} mm'.encode()[:80].ljust(80, b' ')
+    with open(path, 'wb') as out:
+        out.write(header + np.uint32(len(records)).tobytes() + records.tobytes())
+    return {'bytes': 84 + 50 * len(records), 'size_mm': np.round(v.max(0) - v.min(0), 1).tolist()}
+
+
 def to_trimesh(vertices: np.ndarray, faces: np.ndarray, colors: np.ndarray = None, gltf_frame: bool = False):
     """A trimesh mesh; gltf_frame turns Idol's z-up frame into glTF's y-up frame."""
     import trimesh

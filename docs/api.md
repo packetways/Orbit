@@ -97,8 +97,10 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
     "model": { "url": "/media/jobs/p_20261216_140312_a1b2/model.ply", "format": "ply",
                "bytes": 8912896, "gaussians": 131072 },
     "camera": { "url": "/media/jobs/p_20261216_140312_a1b2/camera.json", "reliable": true },
-    "mesh": { "url": "/media/jobs/p_20261216_140312_a1b2/model.glb", "format": "glb",
-              "bytes": 48000, "faces": 20000, "draco": true },
+    "mesh": { "faces": 20000,
+              "glb": { "url": "/media/jobs/p_20261216_140312_a1b2/model.glb", "bytes": 48000, "draco": true },
+              "stl": { "url": "/media/jobs/p_20261216_140312_a1b2/model.stl", "bytes": 1000084,
+                       "size_mm": [58.2, 56.0, 100.0] } },
     "input_url": "/media/jobs/p_20261216_140312_a1b2/input.png",
     "thumbnail_url": "/media/jobs/p_20261216_140312_a1b2/thumb.jpg",
     "mode": "fast", "config": "distill2_k10_g131072",
@@ -120,10 +122,16 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
   [idol-lite.md](idol-lite.md)에 있다. 뷰어는 `ply.c2w`의 위치에서 방위각과 고도를 계산해 사진과 같은 방향에서 보여
   주기 시작할 수 있다([scripts/lite_app.py](../scripts/lite_app.py)의 `make`가 그렇게 한다). `reliable`이
   `false`면 카메라가 사진과 잘 맞지 않은 것이니, 첫 화면을 정면으로 둔다. 동영상 결과는 `camera`가 `null`일 수 있다.
-- **메시 (`mesh`, 12/12 추가)**: "3D 파일 내려받기"용 GLB다. 화면에 보여 주는 것은 위의 `model`(가우시안)이고, GLB는
-  내려받아 다른 3D 프로그램에서 쓰는 용도다. 가우시안을 메시로 바꾼 뒤 2만 면으로 줄이고 색을 다시 입혀 Draco로 줄인
-  것으로 48~72 KB다(README "가우시안 → 메시 → 가벼운 GLB 시험", Open3D·MIT). 만들지 못했으면 `null`이다. 작업마다 늘 만들지, 누를 때
-  만들지는 정할 것이다(TSDF 0.5초 + 면 줄이기 0.1~1.6초는 잰 값, Draco 인코딩은 지금 Node.js 도구로 한다).
+- **메시 (`mesh`, 12/12 추가)**: "3D 파일 내려받기"용 파일 두 개다. 화면에 보여 주는 것은 위의 `model`(가우시안)이고,
+  메시는 가우시안을 열지 못하는 곳에서 쓰는 용도다. 가우시안을 메시로 바꾼 뒤 2만 면으로 줄인 같은 메시를 두 형식으로
+  준다(README "가우시안 → 메시 → 가벼운 GLB 시험", Open3D·MIT).
+  - `glb`: 색이 있는 3D 파일. 블렌더, 게임 엔진, 휴대폰 AR 보기 등에서 연다. Draco로 줄여 47~71 KB다.
+  - `stl`: 3D 프린터용. 모양만 있고 색은 없다. 단위는 mm이고, 가장 긴 변을 100 mm로 맞춰 바닥(z = 0)에 세워 둔다.
+    `size_mm`은 가로·세로·높이다. 압축이 없어 2만 면이면 1.0 MB다.
+  - 둘 중 만들지 못한 것은 `null`이고, 둘 다 없으면 `mesh`가 `null`이다. 내려받기 링크가 다른 주소에서 열려도 파일로
+    저장되게 `Content-Disposition: attachment`를 붙인다.
+  - 작업마다 늘 만들지, 누를 때 만들지는 정할 것이다(TSDF 0.5초 + 면 줄이기 0.1~1.6초는 잰 값, Draco 인코딩은 지금
+    Node.js 도구로 한다).
 - **입력 (`input_url`)**: 모델이 실제로 본 1024×1024 이미지다(배경을 지우고 물체 둘레로 자른 것).
 - 사용자 사진과 결과는 공개 저장소에 올리지 않는다. 보관 기간과 지우는 방법은 정할 것.
 
@@ -251,7 +259,7 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
 8. 로그인: 시연용으로 같은 와이파이 안에서만 쓰고 인터넷에 열지 않는다는 전제로 지금은 없다
 9. 필드 값이 틀릴 때(`mode` 등)의 응답. 가짜 서버는 400 `bad_request`로 답한다. 동영상을 아직 받지 않을 때는
    501 `not_implemented`로 답한다
-10. GLB(`mesh`)를 작업마다 늘 만들지, 내려받기를 누를 때 만들지
+10. 내려받을 메시(`mesh`: GLB, STL)를 작업마다 늘 만들지, 내려받기를 누를 때 만들지. STL의 기본 크기(지금 가장 긴 변 100 mm)
 
 가짜 서버 [frontend/mock](../frontend/mock/README.md)는 이 문서대로 답한다. `frontend/mock/check.py --base <주소> --real`로
 진짜 백엔드가 같은 약속을 지키는지 점검할 수 있다.

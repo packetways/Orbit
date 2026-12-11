@@ -61,7 +61,7 @@ ERRORS = {
 TYPES = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html',
          '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg',
          '.webp': 'image/webp', '.ply': 'application/octet-stream', '.spz': 'application/octet-stream',
-         '.sog': 'application/octet-stream', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml'}
+         '.sog': 'application/octet-stream', '.glb': 'model/gltf-binary', '.stl': 'model/stl', '.svg': 'image/svg+xml'}
 
 
 def error_body(code: str, message: str = '') -> dict:
@@ -152,14 +152,19 @@ class Jobs:
 
     def result(self, job: dict) -> dict:
         item, base = self.items[job['example']], f"/media/jobs/{job['id']}/"
-        glb = item['glb']
+        mesh = item.get('mesh')
+        if mesh:  # the files to download: GLB for 3D programs, STL for 3D printers
+            glb, stl = mesh['glb'], mesh['stl']
+            mesh = {'faces': mesh['faces'],
+                    'glb': {'url': base + 'model.glb', 'bytes': glb['bytes'], 'draco': glb['draco']} if glb else None,
+                    'stl': {'url': base + 'model.stl', 'bytes': stl['bytes'], 'size_mm': stl['size_mm']} if stl
+                    else None}
         return {
             'model': {'url': base + 'model.ply', 'format': 'ply', 'bytes': item['ply_bytes'],
                       'gaussians': item['gaussians']},
             # reliable: the camera was fitted to the photo (fit_camera); without it the viewer starts from the front
             'camera': {'url': base + 'camera.json', 'reliable': job['fit_camera']},
-            'mesh': {'url': base + 'model.glb', 'format': 'glb', 'bytes': glb['bytes'], 'faces': glb['faces'],
-                     'draco': glb['draco']} if glb else None,
+            'mesh': mesh,
             'input_url': base + 'input.png', 'thumbnail_url': base + 'thumb.jpg',
             'mode': job['mode'], 'config': CONFIGS.get(job['mode'], self.catalog['config']),
             'seconds': round(job['end'] - job['start'], 1), 'wait_s': round(job['start'] - job['created'], 1)}
@@ -208,12 +213,14 @@ class Handler(BaseHTTPRequestHandler):
     def send_error_json(self, code: str, message: str = ''):
         self.send_json(ERRORS[code][0], error_body(code, message))
 
-    def send_file(self, path: str):
+    def send_file(self, path: str, download: str = ''):
         if not os.path.isfile(path):
             return self.send_error_json('not_found', '파일을 찾을 수 없습니다.')
         self.send_response(200)
         self.send_header('Content-Type', TYPES.get(os.path.splitext(path)[1].lower(), 'application/octet-stream'))
         self.send_header('Content-Length', str(os.path.getsize(path)))
+        if download:  # a link opened from another address still saves the file instead of showing it
+            self.send_header('Content-Disposition', f'attachment; filename="{download}"')
         self.send_header('Cache-Control', 'no-cache')
         self.cors()
         self.end_headers()
@@ -258,19 +265,19 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 limit = 5
             return self.send_json(200, self.jobs.similar(job_id, limit))
-        match = re.fullmatch(r'/media/jobs/([\w-]+)/(model\.ply|camera\.json|input\.png|thumb\.jpg|model\.glb)', path)
+        match = re.fullmatch(r'/media/jobs/([\w-]+)/(model\.(?:ply|glb|stl)|camera\.json|input\.png|thumb\.jpg)', path)
         if match:
             job = self.jobs.jobs.get(match.group(1))
             if not job or self.jobs.status(job['id'])['status'] != 'done':
                 return self.send_error_json('not_found', '파일을 찾을 수 없습니다.')
             item = self.jobs.items[job['example']]
-            key = {'model.ply': 'ply', 'camera.json': 'camera', 'input.png': 'input', 'thumb.jpg': 'thumbnail',
-                   'model.glb': 'glb'}[match.group(2)]
-            if key == 'glb':
-                target = item['glb']['path'] if item['glb'] else ''  # no GLB for this example: 404
-            else:
-                target = item[key]
-            return self.send_file(os.path.join(ROOT, target) if target else '')
+            name = match.group(2)
+            if name in ('model.glb', 'model.stl'):
+                kind = name[-3:]
+                found = (item.get('mesh') or {}).get(kind)  # none for this example: 404
+                return self.send_file(os.path.join(ROOT, found['path']) if found else '', f"{job['id']}.{kind}")
+            key = {'model.ply': 'ply', 'camera.json': 'camera', 'input.png': 'input', 'thumb.jpg': 'thumbnail'}[name]
+            return self.send_file(os.path.join(ROOT, item[key]))
         match = re.fullmatch(r'/media/catalog/demo/([\w-]+?)(\.ply|\.jpg|_camera\.json)', path)
         if match:
             item = self.jobs.items.get('demo:' + match.group(1))
