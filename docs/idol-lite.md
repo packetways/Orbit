@@ -3,6 +3,31 @@
 사진 한 장을 넣으면 3D 가우시안(`.ply`)과 그 사진을 찍은 카메라가 나온다. 원본 Idol에 INT8 양자화와 10스텝을 적용한
 설정(`configs/int8_steps10.yaml`)이고, 새로 학습한 가중치는 쓰지 않는다. 학습한 5스텝 모델은 2번의 "빠른 모드"다.
 
+## 0. 팀원이 할 일 (순서대로)
+
+- [ ] **1. Meta에 DINOv3를 신청한다.** 승인을 기다려야 할 수 있으니 가장 먼저 한다. 방법은 1번의 "DINOv3는 각자 Meta에 신청해야 한다".
+- [ ] **2. 저장소를 받아 설치한다.** [README.md](../README.md)의 "빠른 시작"에서 `requirements.txt` 줄까지. 이미 받아 둔 사람은 `git pull` 뒤에
+  `requirements.txt` 줄만 다시 실행한다.
+- [ ] **3. gsplat을 설치한다.** 먼저 Visual Studio 2022의 "C++를 사용한 데스크톱 개발"(빌드 도구)을 설치하고 `scripts\build_gsplat.py`를 실행한다(10~20분).
+- [ ] **4. 받은 DINOv3를 변환하고 검사한다.** `scripts\convert_dinov3.py`, 그다음 `scripts\check_env.py`가 모두 OK인지 본다.
+- [ ] **5. `try_idol.bat`을 더블클릭해 실행을 확인한다.** 예제 의자가 3D로 보이면 된 것이다. 그다음 아무 사진이나 하나 넣어 본다.
+- [ ] **6. CO3D 물체 3~5개를 보낸다.** 물체마다 다음이 필요하다.
+  - 사진(`images/`)과 마스크(`masks/`)
+  - `frame_annotations.jgz` (카메라가 들어 있다)
+  - **복원한 물체의 중심 위치** (CO3D 좌표). 사진 한 장으로는 물체까지의 거리를 알 수 없어서 필요하다([co3d-cameras.md](co3d-cameras.md)).
+
+CO3D는 CC BY-NC 4.0(비상업)이다. **이 공개 저장소에 올리지 말고** 따로 보낸다([licenses.md](licenses.md)).
+
+| 단계 | 개발 PC (Windows 10, RTX 5060 Ti) | 새 PC에서 처음부터 |
+|---|---|---|
+| 2. 저장소 받기와 패키지 설치 | 됨 | **아직 시험 안 함** |
+| 3. gsplat 빌드 | 됨 | **아직 시험 안 함** |
+| 4. DINOv3 변환과 검사 | 됨 | **아직 시험 안 함** |
+| 5. `try_idol.bat` | 같은 페이지를 명령으로 켜서 사진 한 장을 만들어 봄. 더블클릭으로 켜는 것은 **아직 시험 안 함** | **아직 시험 안 함** |
+| 6. 실제 CO3D 사진으로 생성하고 겹치기 | **아직 시험 안 함** (가짜 CO3D 카메라로만 검사) | |
+
+막히면 오류 메시지를 그대로 보낸다. 알려진 문제는 [setup-windows.md](setup-windows.md)에 있다.
+
 ## 1. 준비
 
 필요한 것: NVIDIA GPU(VRAM 8 GB 이상 권장), Python 3.12, 디스크 약 10 GB. 설치 명령은 [README.md](../README.md)의
@@ -76,7 +101,7 @@ idol.close()                            # GPU 메모리 반납
 
 ### 빠른 모드: 5스텝 학생
 
-생성이 약 12초에서 5초로 줄어든다. 대신 물체를 원본과 다른 방향으로 놓을 때가 있다(8장 중 2장, [README.md](../README.md)의 그림).
+생성이 약 12초에서 5초로 줄어든다. 대신 물체를 원본과 다른 방향으로 놓을 때가 있다(40장 중 4장, [README.md](../README.md)의 그림).
 학습한 가중치를 한 번 받고 `--config`만 바꾼다. 파이썬에서는 `IdolLite("configs/distill2_k5.yaml")`이다.
 
 ```powershell

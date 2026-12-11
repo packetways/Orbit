@@ -1,3 +1,5 @@
+# The parameter name mapping follows transformers' convert_dinov3_vit_to_hf.py:
+# Copyright 2025 The HuggingFace Team. All rights reserved. Licensed under the Apache License, Version 2.0.
 """DINOv3 ViT-H+/16 from Meta's own release (.pth), turned into the folder Idol loads.
 
 Idol loads DINOv3 with transformers' AutoModel from the gated Hub repo facebook/dinov3-vith16plus-pretrain-lvd1689m.

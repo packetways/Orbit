@@ -1,3 +1,6 @@
+# forward() restates LatentSeqMMFlowModel.forward of idol-sdk (idol/models/dit.py, Speridlabs, Apache-2.0), changed so that
+# blocks can be recomputed in the backward pass. That file is adapted from diffusers' transformer_wan.py:
+# Copyright 2025 The Wan Team and The HuggingFace Team. All rights reserved. Licensed under the Apache License, Version 2.0.
 """The student: a copy of Idol's DiT trained to take K steps, one forward each, where the teacher takes 50 steps with
 two forwards each (classifier-free guidance). Nothing in the model changes; only its weights are fine-tuned.
 

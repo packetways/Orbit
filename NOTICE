@@ -6,12 +6,20 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 This project measures and compresses Idol by Speridlabs (https://github.com/speridlabs/idol-sdk and
 https://huggingface.co/speridlabs/idol, Apache-2.0). The original code is linked as an unmodified git submodule in
 third_party/idol-sdk. Two files restate parts of it so that stages can be timed and trained separately:
-src/idol_compress/runner.py (IdolPipeline.__call__) and src/idol_compress/distill/student.py (the DiT's forward pass).
-The pictures in results/grids are renders of objects generated from that repository's demo images.
+src/idol_compress/runner.py (IdolPipeline.__call__) and src/idol_compress/distill/student.py (the DiT's forward pass). The
+DiT file is itself adapted from diffusers' transformer_wan.py, Copyright 2025 The Wan Team and The HuggingFace Team,
+Apache-2.0. Idol builds on TripoSplat (https://github.com/VAST-AI-Research/TripoSplat, Copyright (c) 2026 VAST, MIT).
+The pictures in results/grids are renders of objects generated from idol-sdk's demo images.
 
 Built with DINOv3. Idol reads its input image with DINOv3 (Meta, DINOv3 License,
 https://ai.meta.com/resources/models-and-libraries/dinov3-license/). No DINOv3 weights are part of this repository:
-each user requests them from Meta.
+each user requests them from Meta. The name mapping in src/idol_compress/dinov3_meta.py follows transformers'
+convert_dinov3_vit_to_hf.py, Copyright 2025 The HuggingFace Team, Apache-2.0.
 
 No model weights of any kind are part of this repository. FLUX.2 [klein] 4B (Black Forest Labs, Apache-2.0) is
 downloaded from Hugging Face for its autoencoder and for generating the distillation training images.
+
+src/idol_compress/co3d.py converts cameras of the CO3D dataset (Meta, CC BY-NC 4.0). It is our own code; neither CO3D
+code nor CO3D data is part of this repository.
+
+Licences and conditions of everything used, with sources: docs/licenses.md
