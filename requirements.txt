@@ -17,9 +17,9 @@ pyyaml==6.0.4
 # measurement harness (1-3): LPIPS (downloads AlexNet weights on first use), CLIP comes via transformers
 lpips==0.1.4
 scipy==1.18.1
-# mesh trial (지시 11, scripts/gs_to_mesh.py), optional: TSDF surface, decimation, GLB; open3d only for its comparison
+# mesh (지시 11·12, scripts/gs_to_mesh.py): TSDF surface (PyMCubes), decimation (open3d), GLB (trimesh).
+# pymeshlab (GPL-3.0) left this file on 12/12; install it on its own only to rerun the B comparison
 PyMCubes==0.1.6
-pymeshlab==2025.7.post1
 trimesh==5.2.4
 open3d==0.20.0
 -e ./third_party/idol-sdk

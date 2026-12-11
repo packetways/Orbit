@@ -21,7 +21,7 @@
 | Idol SDK 예제 이미지 | 평가 40장, 학습 54장 | `results/grids`의 그림 | Apache-2.0 (SDK 저장소에 포함) | 없음 | 출처 표기 |
 | three.js 0.187.0, Spark 2.4.0 | 3D 뷰어 (`frontend/viewer`) | `frontend/vendor`에 같이 둠 | MIT ([three.js](https://github.com/mrdoob/three.js), [Spark](https://github.com/sparkjsdev/spark)) | 없음 | 각 폴더의 LICENSE 유지 |
 | Draco 해독기 (three.js에 든 판) | GLB 메시 뷰어가 Draco GLB를 풂 | `frontend/vendor/three/addons/libs/draco/` | Apache-2.0 ([google/draco](https://github.com/google/draco)) | 없음 | 라이선스 사본. 저장소의 `LICENSE`가 같은 Apache-2.0 전문 |
-| pymeshlab 2025.7 | 메시 면 줄이기 B (`gs_to_mesh.py`) | 아니요. `requirements.txt`로 각자 pip 설치 | **GPL-3.0** ([PyMeshLab](https://github.com/cnr-isti-vclab/PyMeshLab)) | 없음 | 저장소 코드가 라이브러리로 불러온다(`decimate_meshlab` 한 곳). MIT인 Open3D로 바꾸는 안을 시험했다(README의 "pymeshlab 대신 Open3D"). 어떻게 할지는 팀이 정한다 |
+| pymeshlab 2025.7 | 메시 면 줄이기 B (`gs_to_mesh.py`, 지시 11 비교용) | 아니요. 12/12에 `requirements.txt`에서 뺐다. B 비교를 다시 돌릴 때만 각자 설치 | **GPL-3.0** ([PyMeshLab](https://github.com/cnr-isti-vclab/PyMeshLab)) | 없음 | 설치돼 있을 때만 스크립트가 불러온다(`decimate_meshlab` 한 곳). GLB로 가는 기본 경로는 Open3D(C)다 |
 | Open3D 0.20 | TSDF 비교, 메시 면 줄이기 C | 아니요. pip로 설치 | MIT ([Open3D](https://github.com/isl-org/Open3D)) | 없음 | 출처만 적음 |
 | Sculta (npm `sculta-3d` 0.4.6) | 메시 면 줄이기 A (지시 11 시험) | 아니요. 저장소 밖에 설치해 따로 실행 | **GPL-3.0** (npm 패키지) | 없음 | 코드나 실행 파일을 저장소에 넣지 않는다 |
 | trimesh, PyMCubes | 메시 읽기·쓰기, 마칭 큐브 | 아니요. pip로 설치 | MIT, BSD-3-Clause | 없음 | 출처만 적음 |

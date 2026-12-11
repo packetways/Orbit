@@ -4,14 +4,15 @@ tsdf      renders each result's Gaussians from 62 directions (colour + depth), f
           takes the surface (src/idol_compress/mesh.py). Writes <name>_tsdf.ply (Idol's z-up frame, colour per vertex),
           <name>_tsdf.glb and <name>_tsdf.json; with --open3d also the same fusion done by Open3D.
 decimate  cuts each TSDF mesh down to --faces triangles, three ways:
+            C: Open3D's quadric decimation (MIT), then the colour of the nearest points on the TSDF mesh put back.
+               The default way to a GLB since 12/12 (지시 12-1: pymeshlab is GPL-3.0 and left requirements.txt).
             B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex (averaged as points merge), and
-               the same mesh once more with the colour of the nearest points on the TSDF mesh put back;
+               the same mesh once more with the colour put back as for C. For comparison only: it runs when
+               pymeshlab is installed on its own (`pip install pymeshlab==2025.7.post1`), and is skipped otherwise;
             A: Sculta's `decimate` (an outside GPL-3.0 program, run through its MCP server; give its command with
                --sculta, nothing of it is in this repository). Sculta loads at most 200,000 faces, so bigger meshes
-               are cut to 200,000 by B first. Sculta drops vertex colour, so A is also written a second time with the
-               colour of the nearest point on the TSDF mesh put back.
-            C: Open3D's quadric decimation (MIT, already used for the fusion comparison), then the colour put back as
-               for A; the trial of a non-GPL replacement for B (지시 12-1).
+               are cut to 200,000 first (by B when pymeshlab is installed, as in the 지시 11 tables, else by C).
+               Sculta drops vertex colour, so A is also written a second time with the colour put back.
           GLBs (meshing.write_glb: unlit material, linear vertex colours) are written plain and, if gltf-transform
           is given (--gltf-transform), Draco-compressed.
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
@@ -122,6 +123,11 @@ def decimate_meshlab(vertices, faces, colors, target: int):
     return m.vertex_matrix(), m.face_matrix(), rgba
 
 
+def have_pymeshlab() -> bool:
+    import importlib.util
+    return importlib.util.find_spec('pymeshlab') is not None
+
+
 def decimate_open3d(vertices, faces, target: int):
     """C: Open3D's quadric edge collapse (MIT). Geometry only: the caller puts the colour back from the TSDF mesh.
     It refuses collapses that would break the mesh, so it keeps the TSDF mesh closed, in one piece and with the same
@@ -205,7 +211,10 @@ def cmd_decimate(args):
             except Exception as error:  # noqa: BLE001
                 row['draco_error'] = str(error)[:200]
 
-    rows = []
+    rows, meshlab = [], have_pymeshlab()
+    if not meshlab:
+        print('pymeshlab is not installed: B is skipped (it is a GPL-3.0 comparison, not in requirements.txt)',
+              flush=True)
     for name in args.objects:
         source = load_mesh(os.path.join(args.out, name + '_tsdf.ply'))
         row = {'object': name, 'method': 'tsdf', 'faces': int(len(source[1])), 'vertices': int(len(source[0])),
@@ -215,28 +224,30 @@ def cmd_decimate(args):
         print(json.dumps(row), flush=True)
         sculta_in, pre_seconds, pre_note = os.path.join(args.out, name + '_tsdf.glb'), 0.0, ''
         if args.sculta and len(source[1]) > SCULTA_MAX_FACES:
-            # over Sculta's import limit: cut to the limit with B first, then let Sculta do the rest
+            # over Sculta's import limit: cut to the limit with B (or C) first, then let Sculta do the rest
             start = time.perf_counter()
-            pre = decimate_meshlab(*source, SCULTA_MAX_FACES)
+            pre = decimate_meshlab(*source, SCULTA_MAX_FACES) if meshlab else decimate_open3d(*source[:2],
+                                                                                            SCULTA_MAX_FACES)
             pre_seconds = time.perf_counter() - start
             sculta_in = os.path.join(args.out, f'{name}_pre_{SCULTA_MAX_FACES}.glb')
-            meshing.to_trimesh(*pre, gltf_frame=True).export(sculta_in)
-            pre_note = (f'pymeshlab {len(source[1]):,} -> {len(pre[1]):,} faces first ({pre_seconds:.1f} s, '
-                        f'{json.dumps(mesh_stats(*pre[:2]))})')
+            meshing.to_trimesh(*pre[:2], gltf_frame=True).export(sculta_in)
+            pre_note = (f"{'pymeshlab' if meshlab else 'open3d'} {len(source[1]):,} -> {len(pre[1]):,} faces first "
+                        f'({pre_seconds:.1f} s, {json.dumps(mesh_stats(*pre[:2]))})')
         for target in args.faces:
             entries = []
             start = time.perf_counter()
-            v, f, c = decimate_meshlab(*source, target)
-            seconds = time.perf_counter() - start
-            entries.append(('B_meshlab', v, f, c, seconds, '', {}))
-            # the same mesh with its colours taken again from the TSDF mesh, as A gets them (B averages colours
-            # while it merges points, so they smear as the mesh gets coarser)
-            start = time.perf_counter()
-            entries.append(('B_meshlab_recolour', v, f, colour_from(source, v), seconds + time.perf_counter() - start,
-                            '', {}))
-            start = time.perf_counter()
             v, f = decimate_open3d(*source[:2], target)
             entries.append(('C_open3d_recolour', v, f, colour_from(source, v), time.perf_counter() - start, '', {}))
+            if meshlab:
+                start = time.perf_counter()
+                v, f, c = decimate_meshlab(*source, target)
+                seconds = time.perf_counter() - start
+                entries.append(('B_meshlab', v, f, c, seconds, '', {}))
+                # the same mesh with its colours taken again from the TSDF mesh, as A gets them (B averages colours
+                # while it merges points, so they smear as the mesh gets coarser)
+                start = time.perf_counter()
+                entries.append(('B_meshlab_recolour', v, f, colour_from(source, v),
+                                seconds + time.perf_counter() - start, '', {}))
             if args.sculta:
                 raw = os.path.join(args.out, f'{name}_A_sculta_raw_{target}.glb')
                 try:
@@ -401,8 +412,8 @@ def main():
                         help="Sculta's MCP server command, parts split by '|', e.g. node|<path>/bin/sculta-mcp.mjs")
     parser.add_argument('--gltf-transform', help="gltf-transform's command, parts split by '|', for Draco")
     parser.add_argument('--methods', nargs='+',
-                        default=['B_meshlab', 'B_meshlab_recolour', 'A_sculta', 'A_sculta_recolour',
-                                 'C_open3d_recolour'])
+                        default=['C_open3d_recolour', 'B_meshlab', 'B_meshlab_recolour', 'A_sculta',
+                                 'A_sculta_recolour'])
     parser.add_argument('--size', type=int, default=320, help='figure cell size')
     parser.add_argument('--suffix', default='', help='added to the figure file name')
     args = parser.parse_args()
