@@ -1,0 +1,9 @@
+# INT8 W8A8 DiT linear layers x Euler 20 steps, no training (지시 9): int8_steps10.yaml with twice the steps.
+extends: baseline.yaml
+name: int8_steps20
+compress:
+  - method: quantize
+    format: int8
+    activations: dynamic
+generation:
+  steps: 20

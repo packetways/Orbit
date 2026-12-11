@@ -1,16 +1,18 @@
-"""Pictures for a blind side-by-side: which of two configurations looks better, without knowing which is which.
+"""Pictures for a blind side-by-side: which of three configurations looks best, without knowing which is which.
 
 usage:
   python scripts/blind_compare.py            # 20 pictures, an answer key and an empty score sheet in results/blind
   python scripts/blind_compare.py --force    # make new pictures and a new answer key (after scoring: don't)
 
-Needs the .ply files of evaluate.py for the reference and both configurations (results/outputs/<config>).
+Needs the .ply files of evaluate.py for the reference and the three configurations (results/outputs/<config>).
 
 Fixed on 2026-12-11 before any picture was made:
   - Which images: the full evaluation set sorted by file name, every second one (2nd, 4th, ..., 40th).
-  - A and B: a coin flip per image from the operating system's random source, no seed. The draw is written only to
-    answer_key.csv, which stays closed until both people have scored.
-  - Every picture shows the input photo, then the reference, A and B from the same four cameras.
+  - A, B and C: a random order of the three configurations per image, from the operating system's random source, no
+    seed. The draw is written only to answer_key.csv, which stays closed until both people have scored.
+  - Every picture shows the input photo, then the reference, A, B and C from the same four cameras.
+The first version (the same morning) compared two configurations, A and B; int8 + 20 steps was added as a third
+(지시 9), and the pictures and the answer key were made again. Scores given to the A/B pictures do not carry over.
 
 The answer key and the score sheets are not committed (.gitignore): the repository is public."""
 import argparse
@@ -26,7 +28,8 @@ from idol_compress.grid import to_uint8
 from idol_compress.render import load_ply, orbit_cameras, render
 
 REFERENCE = 'baseline'
-COMPARED = ('int8_steps10', 'distill2_k10')
+COMPARED = ('int8_steps10', 'distill2_k10', 'int8_steps20')
+LABELS = 'ABC'
 AZIMUTHS, ELEVATION, DISTANCE, FOV = (60, 150, 240, 330), 15, 2.2, 36
 BACKGROUND = (0.5, 0.5, 0.5)   # grey: a black dumbbell and a white chair both stay visible
 CELL, LABEL, TITLE = 240, 120, 40
@@ -75,8 +78,8 @@ def main():
     out = os.path.join(REPO_ROOT, 'results', 'blind')
     key_path = os.path.join(out, 'answer_key.csv')
     if os.path.exists(key_path) and not args.force:
-        raise SystemExit(f'{key_path} exists: the pictures were already made. --force draws a new A/B for every image, '
-                         'so scores given to the old pictures would no longer match.')
+        raise SystemExit(f'{key_path} exists: the pictures were already made. --force draws a new order for every '
+                         'image, so scores given to the old pictures would no longer match.')
     os.makedirs(out, exist_ok=True)
 
     coin = random.SystemRandom()
@@ -84,21 +87,21 @@ def main():
     cameras = orbit_cameras(AZIMUTHS, ELEVATION, DISTANCE)
     key = []
     for number, name in enumerate(names, start=1):
-        a, b = coin.sample(COMPARED, 2)
+        order = dict(zip(LABELS, coin.sample(COMPARED, len(COMPARED))))
         file = f'{number:02d}_{name}.png'
-        picture(number, len(names), name, [('original\n50 steps', REFERENCE), ('A', a), ('B', b)], cameras).save(
+        picture(number, len(names), name, [('original\n50 steps', REFERENCE), *order.items()], cameras).save(
             os.path.join(out, file), optimize=True)
-        key.append({'image': name, 'file': file, 'A': a, 'B': b})
+        key.append({'image': name, 'file': file, **order})
         print(f'{file} written', flush=True)
 
     with open(key_path, 'w', encoding='utf-8', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=['image', 'file', 'A', 'B'])
+        writer = csv.DictWriter(f, fieldnames=['image', 'file', *LABELS])
         writer.writeheader()
         writer.writerows(key)
     with open(os.path.join(out, 'scores_template.csv'), 'w', encoding='utf-8-sig', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(['이미지', 'A 점수(1~5)', 'B 점수(1~5)', '메모'])
-        writer.writerows([[k['file'], '', '', ''] for k in key])
+        writer.writerow(['이미지', *(f'{label} 점수(1~5)' for label in LABELS), '메모'])
+        writer.writerows([[k['file'], *([''] * len(LABELS)), ''] for k in key])
     print(f'{len(key)} pictures, the answer key and an empty score sheet in {out}')
 
 

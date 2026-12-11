@@ -16,6 +16,8 @@ The rules were fixed on 2026-12-11, before the results existed. A is better than
 A student with int8 on top (fixed on 2026-12-11, before those runs) can be combined with int8 when, against the same
 student without int8, its mean LPIPS is at most 0.005 higher and its median time is lower. If either fails, it is not.
 
+20 steps and int8 + 20 steps (added on 2026-12-11) are measured only: no rule judges them.
+
 Turned objects. A result can be right and stand turned about the vertical axis. Every result is turned in steps of
 5 degrees; the best turn is the one with the lowest LPIPS against the reference. It counts as turned when that turn is
 more than 45 degrees and lowers LPIPS by at least 20%: objects that look alike all round match at any angle, so a
@@ -42,7 +44,8 @@ from idol_compress.render import load_ply, orbit_cameras, render
 PAIRS = (('distill2_k10', 'steps5'), ('distill2_k5', 'steps3'))
 COMBOS = (('distill2_k10_int8', 'distill2_k10'), ('distill2_k5_int8', 'distill2_k5'))
 COMBO_LPIPS = 0.005  # how much worse the mean LPIPS may get with int8
-CONFIGS = ('distill2_k10', 'steps5', 'distill2_k5', 'steps3', 'int8_steps10', 'distill2_k10_int8', 'distill2_k5_int8')
+CONFIGS = ('distill2_k10', 'steps5', 'distill2_k5', 'steps3', 'int8_steps10', 'distill2_k10_int8', 'distill2_k5_int8',
+           'steps20', 'int8_steps20')
 STEP = 5            # degrees between the turns that are tried
 COARSE = 15         # first every 15 degrees, then every 5 around the best
 TURNED_DEG = 45     # more than this ...

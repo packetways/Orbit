@@ -1,0 +1,5 @@
+# Euler 20 steps, no training (지시 9): 40 DiT forwards with guidance, the original takes 100 (50 steps).
+extends: baseline.yaml
+name: steps20
+generation:
+  steps: 20

@@ -1,0 +1,6 @@
+# K=10 student (distill2_k10.yaml) with 65536 Gaussians instead of 262,144: a smaller .ply for the web (지시 7, 1번).
+# Only the octree decoder samples fewer anchors; the DiT and its result are the same.
+extends: distill2_k10.yaml
+name: distill2_k10_g65536
+generation:
+  num_gaussians: 65536
