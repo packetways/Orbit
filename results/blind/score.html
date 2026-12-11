@@ -17,7 +17,9 @@
   #dots button.done { background:#dcfce7; border-color:var(--done); }
   #dots button.cur { outline:2px solid var(--pick); outline-offset:1px; }
   main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; padding:16px; }
-  #pic { background:var(--card); border:1px solid var(--line); border-radius:8px; display:flex; justify-content:center; align-items:flex-start; }
+  #pic { background:var(--card); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; align-items:center; min-height:120px; }
+  #pic p { margin:8px 12px; font-size:13px; color:var(--mute); }
+  #pic p#err { color:#b91c1c; font-size:15px; padding:24px 8px; }
   #pic img { max-width:100%; max-height:calc(100vh - 110px); object-fit:contain; cursor:zoom-in; }
   #pic img.big { max-height:none; cursor:zoom-out; }
   aside { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; align-self:start; position:sticky; top:16px; }
@@ -44,8 +46,16 @@
   <span id="count"></span>
   <button id="save">CSV로 저장</button>
 </header>
+<p id="volatile" hidden style="margin:0;padding:8px 16px;background:#fef3c7;border-bottom:1px solid #f59e0b">
+  이 화면에서는 점수가 브라우저에 저장되지 않는다. 다 끝내고 "CSV로 저장"을 누르기 전에 닫으면 점수가 사라진다.
+  <code>results/blind/score.html</code>을 Chrome이나 Edge로 직접 열면 저장된다.</p>
 <main>
-  <div id="pic"><img id="img" alt=""></div>
+  <div id="pic">
+    <p id="note" hidden>같은 폴더에서 그림을 찾지 못해 공개 저장소(GitHub)에서 불러왔다.</p>
+    <p id="err" hidden>그림을 불러오지 못했다. 이 페이지는 그림 20장이 함께 있는 <code>results/blind</code> 폴더 안에서
+      브라우저(Chrome, Edge)로 열어야 한다. 인터넷이 되면 공개 저장소에서 자동으로 불러온다.</p>
+    <img id="img" alt="">
+  </div>
   <aside>
     <h2 id="name"></h2>
     <div id="rows"></div>
@@ -60,7 +70,7 @@
       <tr><td>1</td><td>물체를 알아보기 어렵다</td></tr>
     </table>
     <p class="hint">그림을 누르면 원래 크기로 커진다. 키보드: ←/→ 이전·다음.
-      입력한 점수는 이 브라우저에 채점자 이름별로 저장되고, 다 끝나면 "CSV로 저장"으로 내려받는다.</p>
+      입력한 점수는 이 브라우저에 저장된다(채점자 칸은 저장할 파일 이름에만 쓴다). 다 끝나면 "CSV로 저장"으로 내려받는다.</p>
   </aside>
 </main>
 <script>
@@ -71,18 +81,41 @@ const FILES = ['01_fig-axolotl.png','02_fig-ghost.png','03_fig-robot-mech.png','
   '13_nb-castle-iso.png','14_obj-backpack.png','15_obj-boot-hiking.png','16_obj-mailbox.png',
   '17_obj-power-drill.png','18_toy-buddha.png','19_toy-submarine.png','20_x-minesweeper-mine.png'];
 const LABELS = ['A', 'B', 'C'];
+// When the page is opened away from the pictures (a single downloaded file, a preview pane), the same 20 pictures
+// are fetched from the public repository instead.
+const REMOTE = 'https://raw.githubusercontent.com/packetways/Orbit/main/results/blind/';
+let base = '';
+// Some views (a preview pane, a page opened as a single document) block browser storage: scores then live
+// only while the page is open, and the page says so.
+let STORE, persistent = false;
+try { localStorage.setItem('blind-abc:probe', '1'); localStorage.removeItem('blind-abc:probe'); STORE = localStorage; persistent = true; }
+catch (e) { const m = {}; STORE = { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; }
 const $ = id => document.getElementById(id);
 let cur = 0, data = {};
 
-const key = () => 'blind-abc:' + ($('who').value.trim() || '_');
-const load = () => { data = JSON.parse(localStorage.getItem(key()) || '{}'); };
-const store = () => localStorage.setItem(key(), JSON.stringify(data));
+// One score sheet per browser: the scorer's name only names the saved file, so typing it never swaps the sheet.
+// (Each person scores in their own browser.)
+const KEY = 'blind-abc:scores';
+const load = () => {
+  data = JSON.parse(STORE.getItem(KEY) || 'null');
+  if (data) return;
+  data = {};
+  // The first version kept one sheet per name ('blind-abc:<name>', '_' before a name was typed): take the fullest.
+  // The old entries stay where they are.
+  if (!persistent) return;
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('blind-abc:') || k === 'blind-abc:who') continue;
+    try { const d = JSON.parse(localStorage.getItem(k)); if (Object.keys(d).length > Object.keys(data).length) data = d; } catch (e) {}
+  }
+  if (Object.keys(data).length) store();
+};
+const store = () => STORE.setItem(KEY, JSON.stringify(data));
 const entry = f => (data[f] ||= { A: '', B: '', C: '', memo: '' });
 const done = f => data[f] && LABELS.every(l => data[f][l]);
 
 function show() {
   const f = FILES[cur], e = entry(f);
-  $('img').src = f; $('img').classList.remove('big');
+  $('img').src = base + f; $('img').classList.remove('big');
   $('name').textContent = `${cur + 1} / ${FILES.length} · ${f}`;
   $('rows').innerHTML = LABELS.map(l => `<div class="row"><b>${l}</b>` +
     [1, 2, 3, 4, 5].map(s => `<button data-l="${l}" data-s="${s}" class="${e[l] == s ? 'on' : ''}">${s}</button>`).join('') +
@@ -103,7 +136,12 @@ $('memo').oninput = () => { entry(FILES[cur]).memo = $('memo').value; store(); }
 $('prev').onclick = () => go(cur - 1);
 $('next').onclick = () => go(cur + 1);
 $('img').onclick = () => $('img').classList.toggle('big');
-$('who').oninput = () => { localStorage.setItem('blind-abc:who', $('who').value); load(); show(); };
+$('img').onload = () => { $('err').hidden = true; $('img').hidden = false; };
+$('img').onerror = () => {
+  if (!base) { base = REMOTE; $('note').hidden = false; $('img').src = base + FILES[cur]; return; }
+  $('err').hidden = false; $('img').hidden = true;
+};
+$('who').oninput = () => STORE.setItem('blind-abc:who', $('who').value);
 document.onkeydown = ev => {
   if (ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'INPUT') return;
   if (ev.key === 'ArrowLeft') go(cur - 1);
@@ -125,7 +163,8 @@ $('save').onclick = () => {
   a.click();
 };
 
-$('who').value = localStorage.getItem('blind-abc:who') || '';
+$('volatile').hidden = persistent;
+$('who').value = STORE.getItem('blind-abc:who') || '';
 load(); show();
 </script>
 </body>
