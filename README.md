@@ -171,6 +171,30 @@ DiT 계산 횟수는 물체 하나를 만들 때 DiT를 몇 번 돌리는지다.
 [results/csv/full_views.csv](results/csv/full_views.csv)에 있다. 다시 만드는 명령은 `scripts/evaluate.py`, `scripts/compare_full.py`,
 `scripts/report_figure.py`다.
 
+### 휴대폰 브라우저용 3D 뷰어 (12/11)
+
+결과 .ply를 브라우저에서 열고 손가락이나 마우스로 돌리고 확대하는 뷰어를 [frontend/viewer/](frontend/viewer/README.md)에
+만들었다. 라이브러리는 Spark 2.4.0 + three.js 0.187.0이다(고른 이유: [viewer-choice.md](docs/viewer-choice.md)). 시연장 인터넷이
+막혀도 돌도록 라이브러리 파일을 저장소에 같이 둔다(gzip 약 1.1 MiB).
+
+- 처음 시점은 카메라 파일(`_camera.json`)을 읽어 사진을 찍은 방향, 거리, 화각에 맞춘다. 컵케이크, 아보카도, 성 등에서 입력
+  사진과 같은 모습으로 서는 것을 눈으로 확인했다.
+- 두 결과를 나란히 놓으면 같이 돌고 같이 확대된다. 세로 화면에서는 위아래로 놓인다.
+- PC(RTX 5060 Ti, 같은 PC의 브라우저) 측정. 같은 PC에서 받으므로 받는 시간은 와이파이보다 짧다.
+
+| 결과 | 파일 | 받기 | 첫 화면 (불러오기 시작부터) | 자동 회전 중 |
+|---|---|---|---|---|
+| 빠른 모드, 가우시안 131,072개 | 8.5 MiB | 0.06~0.35초 | 0.27~0.66초 | 60 fps, 가장 긴 프레임 17~18 ms |
+| int8 + 20스텝, 262,144개 | 17.0 MiB | 0.6~1.2초 | 0.85~1.4초 | 60 fps, 가장 긴 프레임 18~19 ms |
+
+- 휴대폰에서는 아직 재지 않았다. 같은 와이파이에서 `python scripts/serve_viewer.py --lan`이 출력하는 주소를 휴대폰으로 열면
+  화면 아래에 같은 측정값이 나온다.
+
+```powershell
+python scripts\viewer_samples.py      # results\outputs의 결과 몇 개를 frontend\samples\로 복사 (커밋 안 함)
+python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
+```
+
 ## 구조
 
 ```
@@ -179,10 +203,12 @@ configs/            실행 설정 (YAML). baseline.yaml = 원본 기본값, 나�
 scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, bench_kernels, check_env,
                     check_wrapper, check_camera, build_gsplat, convert_dinov3,
                     (1-5 증류) make_train_images, make_trajectories, distill, check_distill, check_noise,
-                    (경량 Idol) idol_lite, lite_app, check_lite, check_camera_fit, check_co3d_cameras, report_figure)
+                    (경량 Idol) idol_lite, lite_app, check_lite, check_camera_fit, check_co3d_cameras, report_figure,
+                    (웹) serve_viewer, viewer_samples)
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/)
+frontend/           웹 화면: viewer/ 3D 뷰어(Spark), vendor/ 같이 두는 라이브러리(MIT), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
 third_party/idol-sdk  원본 추론 코드 (git 서브모듈, 52e558a 고정, 수정 금지)

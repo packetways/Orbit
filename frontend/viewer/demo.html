@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>경량 Idol 3D 뷰어 시험</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three/three.module.min.js",
+    "three/addons/": "../vendor/three/addons/",
+    "@sparkjsdev/spark": "../vendor/spark/spark.module.min.js"
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14161a; color: #e8e8e8;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px;
+    background: #1d1f24; border-bottom: 1px solid #2c2f36; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; }
+  button, select, label.file { font: inherit; color: inherit; background: #2a2d34; border: 1px solid #3a3e47;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; min-height: 34px; }
+  button[aria-pressed="true"] { background: #3d5afe; border-color: #3d5afe; }
+  label.file input { display: none; }
+  main { position: relative; flex: 1; min-height: 0; }
+  #stage { position: absolute; inset: 0; }
+  .stats { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 4px 8px;
+    border-radius: 6px; font-size: 12px; background: rgba(0, 0, 0, .55); pointer-events: none; }
+  .label { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 6px;
+    font-size: 12px; background: rgba(0, 0, 0, .55); pointer-events: none; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  #message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 90%;
+    padding: 12px 16px; border-radius: 8px; background: rgba(0, 0, 0, .7); text-align: center; }
+  #message.error { background: #5c1d1d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>3D 뷰어 시험</h1>
+  <button id="one" aria-pressed="true">하나 보기</button>
+  <button id="two" aria-pressed="false">나란히 보기</button>
+  <select id="samples" aria-label="예제"><option value="">예제 고르기</option></select>
+  <label class="file">왼쪽 파일<input id="fileA" type="file" accept=".ply,.spz,.sog,.splat,.ksplat,.json"
+    multiple></label>
+  <label class="file" id="fileBLabel" hidden>오른쪽 파일<input id="fileB" type="file"
+    accept=".ply,.spz,.sog,.splat,.ksplat,.json" multiple></label>
+  <button id="reset">처음 시점</button>
+  <button id="spin" aria-pressed="false">자동 회전</button>
+</header>
+<main>
+  <div id="stage"></div>
+  <div id="message">위에서 예제를 고르거나 .ply 파일을 여세요. 카메라 파일(_camera.json)을 같이 고르면 사진을 찍은
+    방향에서 보여 줍니다.</div>
+</main>
+<script type="module">
+import { createViewer, createCompare } from './viewer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+let mode = 'one', view = null, sources = [null, null], samples = [], spinning = false;
+
+function message(text, error = false) {
+  $('message').hidden = !text;
+  $('message').textContent = text || '';
+  $('message').classList.toggle('error', error);
+}
+
+function statsText(s) {
+  const parts = [];
+  if (s.downloadMs != null) parts.push(`받기 ${s.downloadMs} ms`);
+  if (s.firstFrameMs != null) parts.push(`첫 화면 ${s.firstFrameMs} ms`);
+  parts.push(`${s.fps} fps`, `가장 긴 프레임 ${s.longestFrameMs} ms`);
+  if (s.splats) parts.push(`가우시안 ${s.splats.toLocaleString()}개`);
+  if (s.bytes) parts.push(`${(s.bytes / 2 ** 20).toFixed(1)} MiB`);
+  return parts.join(' · ');
+}
+
+function overlay(pane, name) {
+  const stats = document.createElement('div');
+  stats.className = 'stats';
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.hidden = !name;
+  label.textContent = name || '';
+  pane.append(stats, label);
+  return { stats, label };
+}
+
+function build() {
+  if (view) view.dispose();
+  stage.replaceChildren();
+  if (mode === 'one') {
+    const pane = document.createElement('div');
+    pane.style.cssText = 'position:absolute;inset:0';
+    stage.appendChild(pane);
+    const o = overlay(pane);
+    const viewer = createViewer(pane, { onStats: s => { o.stats.textContent = statsText(s); } });
+    view = { viewers: [viewer], overlays: [o], dispose: () => viewer.dispose() };
+  } else {
+    const o = [];
+    const compare = createCompare(stage, {
+      onStatsLeft: s => { o[0].stats.textContent = statsText(s); },
+      onStatsRight: s => { o[1].stats.textContent = statsText(s); },
+    });
+    o.push(overlay(compare.panes[0]), overlay(compare.panes[1]));
+    view = { viewers: [compare.left, compare.right], overlays: o, dispose: () => compare.dispose() };
+  }
+  // linked viewers follow the left one, so only it turns by itself
+  view.viewers[0].setAutoRotate(spinning);
+}
+
+async function show(index) {
+  const source = sources[index], viewer = view && view.viewers[index];
+  if (!source || !viewer) return;
+  message('여는 중…');
+  try {
+    await viewer.load(source.model, { camera: source.camera });
+    view.overlays[index].label.hidden = !source.label;
+    view.overlays[index].label.textContent = source.label || '';
+    message('');
+  } catch (error) {
+    console.error(error);
+    message(error.message, true);
+  }
+}
+
+async function showAll() {
+  for (let i = 0; i < (mode === 'one' ? 1 : 2); i++) await show(i);
+}
+
+function setMode(next) {
+  mode = next;
+  $('one').setAttribute('aria-pressed', mode === 'one');
+  $('two').setAttribute('aria-pressed', mode === 'two');
+  fileButtons();
+  build();
+  showAll();
+}
+
+function fileButtons() {
+  $('fileBLabel').hidden = mode === 'one';
+  $('fileA').parentElement.firstChild.textContent = mode === 'one' ? '파일 열기' : '왼쪽 파일';
+}
+
+/** Files picked together: one 3D file and, optionally, its _camera.json. */
+function fromFiles(files) {
+  const list = [...files];
+  const model = list.find(f => !f.name.toLowerCase().endsWith('.json'));
+  const camera = list.find(f => f.name.toLowerCase().endsWith('.json')) || null;
+  return model ? { model, camera, label: model.name } : null;
+}
+
+$('one').onclick = () => setMode('one');
+$('two').onclick = () => setMode('two');
+$('reset').onclick = () => view && view.viewers.forEach(v => v.resetView());
+$('spin').onclick = () => {
+  spinning = !spinning;
+  $('spin').setAttribute('aria-pressed', spinning);
+  if (view) view.viewers[0].setAutoRotate(spinning);
+};
+$('fileA').onchange = e => { sources[0] = fromFiles(e.target.files); show(0); };
+$('fileB').onchange = e => { sources[1] = fromFiles(e.target.files); show(1); };
+$('samples').onchange = e => {
+  const sample = samples[Number(e.target.value)];
+  if (!sample) return;
+  sources = [sample.a, sample.b || null];
+  setMode(sample.b ? 'two' : 'one');
+};
+
+// ?a=<3D file>&ac=<camera json>&b=...&bc=...
+const query = new URLSearchParams(location.search);
+for (const [i, key] of [[0, 'a'], [1, 'b']]) {
+  if (query.get(key)) sources[i] = { model: query.get(key), camera: query.get(key + 'c'), label: query.get(key) };
+}
+
+try {
+  fileButtons();
+  build();
+} catch (error) {
+  message(error.message, true);
+}
+
+// samples/index.json, written by scripts/viewer_samples.py (not in the repository: results stay on this computer)
+fetch('../samples/index.json').then(r => (r.ok ? r.json() : [])).then(list => {
+  samples = list;
+  list.forEach((sample, i) => $('samples').add(new Option(sample.name, i)));
+  if (!sources[0] && list.length) $('samples').title = `${list.length}개`;
+}).catch(() => {});
+
+if (sources[1]) setMode('two'); else if (sources[0]) showAll();
+</script>
+</body>
+</html>

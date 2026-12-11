@@ -16,3 +16,6 @@ docs/review/
 # blind comparison: the answer key and the score sheets stay off the public repository
 results/blind/answer_key.csv
 results/blind/scores*.csv
+
+# viewer samples copied from results/outputs by scripts/viewer_samples.py
+frontend/samples/
