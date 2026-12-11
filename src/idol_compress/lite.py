@@ -28,6 +28,7 @@ from PIL import Image, ImageFilter, ImageOps
 
 from idol.preprocess import CROP_MARGIN, has_real_alpha
 
+from . import embedding as embedding_file
 from .camera_fit import Camera, fit_camera
 from .config import load_config
 from .env import REPO_ROOT
@@ -54,6 +55,7 @@ class LiteResult:
     input_path: str       # the 1024 x 1024 image the model saw
     run_path: str         # settings, seconds per stage, memory
     camera_reliable: Optional[bool]  # does the corrected camera fit the photo (IoU >= 0.85)? None: not corrected
+    embedding_path: Optional[str] = None  # <name>_embedding.json, the photo's feature vector (embedding.py)
 
 
 def load_photo(image: ImageLike) -> Image.Image:
@@ -205,16 +207,36 @@ class IdolLite:
         sx, sy = width / size[0], height / size[1]
         return photo, (width, height), [x0 * sx, y0 * sy, x1 * sx, y1 * sy], seen, source, dropped
 
+    def _prefix_tokens(self) -> int:
+        config = getattr(self.pipe.image_encoder.dinov3, 'config', None)
+        return 1 + getattr(config, 'num_register_tokens', embedding_file.PREFIX_TOKENS - 1)
+
+    @torch.no_grad()
+    def embed(self, image: ImageLike, mask: Optional[ImageLike] = None, mode: str = 'real',
+              drop_loose: bool = False) -> tuple:
+        """Only the feature vectors of a photo, without generating: the same object finding, crop and DINOv3 tokens
+        as generate(), skipping the FLUX.2 VAE and the DiT. -> ({kind: vector}, the 1024 x 1024 image encoded)."""
+        if self.pipe is None:
+            raise RuntimeError('this IdolLite is closed; create a new one')
+        photo = self._find_object(image, mask, CROP_MARGIN[mode], drop_loose)[0]
+        prepared = self.pipe.preprocess(photo, mode=mode, crop_margin=None)  # as StagedRunner, crop_margin=None
+        pixels = torch.from_numpy(np.array(prepared)).permute(2, 0, 1).float().div(255.0)[None].to(self.pipe.device)
+        tokens = self.pipe.image_encoder._dinov3_tokens(pixels)  # SDK helper: what ImageEncoder puts in feature1
+        prefix = self._prefix_tokens()
+        return {kind: embedding_file.from_tokens(tokens, kind, prefix) for kind in embedding_file.KINDS}, prepared
+
     def generate(self, image: ImageLike, out_dir: str, mask: Optional[ImageLike] = None, mode: str = 'real',
                  seed: int = 42, name: Optional[str] = None, fit_camera: bool = True,
-                 drop_loose: bool = False) -> LiteResult:
+                 drop_loose: bool = False, embedding: bool = True) -> LiteResult:
         """image: photo of one object (path or PIL image). Its alpha channel, if it has one, marks the object.
         mask: object mask of the same size (path or PIL image), used instead of the automatic background removal.
         mode: 'real' (photos: the crop is 1.7 x the object) or 'synthetic' (renders, generated images: 1.2 x).
         name: start of the output file names, default the photo's file name.
         fit_camera: correct the predicted camera so that the object renders onto the photo (3 to 4 s, needs gsplat).
         drop_loose: after the automatic background removal, drop small pieces that do not touch the object (bits of a
-        cluttered background). Off by default: the model then sees exactly what the original Idol would see."""
+        cluttered background). Off by default: the model then sees exactly what the original Idol would see.
+        embedding: also write <name>_embedding.json, the photo's feature vector for similar objects (embedding.py),
+        taken from the DINOv3 tokens the generation computes anyway."""
         if self.pipe is None:
             raise RuntimeError('this IdolLite is closed; create a new one')
         if mode not in CROP_MARGIN:
@@ -235,7 +257,14 @@ class IdolLite:
                                                                                  drop_loose)
         object_seconds = time.perf_counter() - start
         peak = torch.cuda.max_memory_allocated(self.pipe.device) / GIB if cuda else 0.0
-        output, report = self.runner(photo, gen)
+        kept = {}
+
+        def keep_vector(cond):  # the class token of the DINOv3 tokens, before the DiT runs
+            start = time.perf_counter()
+            kept['vector'] = embedding_file.from_tokens(cond['feature1'], 'cls', self._prefix_tokens())
+            kept['seconds'] = time.perf_counter() - start
+
+        output, report = self.runner(photo, gen, on_encoded=keep_vector if embedding else None)
         seconds, peak = object_seconds + report.total_seconds, max(peak, report.peak_allocated_gib)
 
         os.makedirs(out_dir, exist_ok=True)
@@ -243,6 +272,12 @@ class IdolLite:
                  (('ply', '.ply'), ('camera', '_camera.json'), ('input', '_input.png'), ('run', '_run.json'))}
         output.gaussian.save_ply(paths['ply'])
         output.preprocessed_image.save(paths['input'])
+        embedding_path, embedding_seconds = None, 0.0
+        if embedding:
+            start = time.perf_counter()
+            embedding_path = os.path.join(out_dir, name + '_embedding.json')
+            embedding_file.save(embedding_path, kept['vector'], 'cls', mode)
+            embedding_seconds = kept['seconds'] + time.perf_counter() - start
         fitted = fit_report = None
         fit_seconds = 0.0
         if fit_camera:
@@ -257,7 +292,7 @@ class IdolLite:
             'config': self.config.name, 'compress': self.config.compress,
             'generation': dataclasses.asdict(gen), 'seconds': round(seconds, 3),
             'peak_vram_gib': round(peak, 3), 'find_object_s': round(object_seconds, 4),
-            'fit_camera_s': round(fit_seconds, 4), **report.row(),
+            'fit_camera_s': round(fit_seconds, 4), 'embedding_s': round(embedding_seconds, 5), **report.row(),
             'gpu': torch.cuda.get_device_name(self.pipe.device) if cuda else 'cpu', 'torch': torch.__version__,
         }
         for key, record in (('camera', camera), ('run', run)):
@@ -265,7 +300,8 @@ class IdolLite:
                 json.dump(record, f, indent=2, ensure_ascii=False)
         return LiteResult(ply_path=paths['ply'], camera=camera, seconds=seconds, peak_vram_gib=peak,
                           camera_path=paths['camera'], input_path=paths['input'], run_path=paths['run'],
-                          camera_reliable=fit_report['reliable'] if fit_report else None)
+                          camera_reliable=fit_report['reliable'] if fit_report else None,
+                          embedding_path=embedding_path)
 
     def _fit_camera(self, ply_path: str, output, seen: np.ndarray) -> tuple:
         device = self.pipe.device

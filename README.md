@@ -195,6 +195,45 @@ python scripts\viewer_samples.py      # results\outputs의 결과 몇 개를 fro
 python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
 ```
 
+### 비슷한 물체 추천 v1: 사진의 특징 벡터 (12/11)
+
+사진을 숫자 1,280개로 줄인 요약(특징 벡터)을 만들고, 두 벡터가 가리키는 방향이 얼마나 같은지(코사인 유사도, 1이면 같은 방향,
+0 근처면 무관)로 비슷한 물체를 찾는다. 벡터는 Idol이 3D를 만들려고 어차피 계산하는 DINOv3 출력에서 클래스 토큰(사진 전체를
+요약하도록 학습된 토큰)을 떼어 길이 1로 맞춘 것이다([embedding.py](src/idol_compress/embedding.py), 형식은
+[api.md](docs/api.md) 8절).
+
+- **생성에 붙는 비용:** 생성할 때마다 `<이름>_embedding.json`(7.2 KB)이 같이 나온다. 더 드는 시간은 1~3.5 ms다. 같은 사진의
+  .ply는 이 기능을 넣기 전과 바이트까지 같고, 생성 때 저장한 벡터는 따로 계산한 벡터와 같다(코사인 1.000000, 3장).
+- **데모 DB:** Idol 데모 예제 94장(Apache-2.0)을 `scripts/similar.py build`로 넣었다. 모델을 올리는 데 81초, 사진 한 장에 0.84초
+  (중앙값, 물체 찾기 + DINOv3만)다. DB 파일은 DINOv3 가중치로 만든 것이라 공개 저장소에 올리지 않고, 각자 다시 만든다.
+- **결과 그림:** 94장 각각과 가장 비슷한 5장을 [results/grids/similar/](results/grids/similar/)에 두었다
+  (`demo94_cls_1.jpg`~`_6.jpg`). 수치로 판정하지 않고 눈으로 본 것만 적는다.
+
+눈으로 본 것:
+
+- **같은 물체를 재질이나 색만 바꾼 것끼리는 아주 높다.** 흰 대리석, 검은 대리석, 금 로고가 0.93~0.97이다. 현미경 두 개는 0.985,
+  체스 킹 두 개는 0.956, 컵케이크 두 개는 0.90이다.
+- **종류끼리 모인다.** 피규어끼리(0.2~0.75), 의자와 소파끼리, 집 모양끼리(새집, 나무 위 집, 생강빵 집, 성), 로봇 셋이 모인다.
+  손잡이 달린 상자(여행 가방 ↔ 도시락 0.45), 기사 ↔ 투구(0.54), 여우 ↔ 코기(0.51)도 짝이 맞는다.
+- **이상한 경우 1: DB에 비슷한 것이 없으면 점수가 0.15 아래로 낮고 5개가 거의 아무거나다.** 새 → 눈사람, 불상이 나오고,
+  붐박스 → 핸드백, 양철 로봇이 나온다. 향수 → 트로피, 물뿌리개 → 빈백, 스쿠터 → 벨벳 의자, 전동 드릴 → 믹서도 그렇다.
+  사진마다 가장 높은 점수의 중앙값은 0.36이고, 가장 낮은 것은 0.07이다.
+- **이상한 경우 2: 음식은 서로 잘 안 모인다.** 아보카도의 1위는 망고(0.19)지만 2~5위는 믹서, 아령, 소파, 스쿠터다. 빵은 프레첼
+  다음이 헬멧, 지구본 바다.
+- **이상한 경우 3: 뜻보다 모양을 본다.** 버섯 → 성, 체스 킹이 나오고, 노란 잠수함 → 둥근 몸에 돌기가 난 지뢰가 나온다.
+- **이상한 경우 4: 데모 예제 안에 거의 같은 그림이 있다.** `scene-garden-a`는 이름과 달리 노란 안락의자이고, `nb-armchair`와
+  0.993이다.
+- **다른 후보(조각 토큰의 평균)와 비교했다.** 상위 5개 중 평균 2.1개만 겹친다. 음식은 더 잘 모인다(아보카도 → 빵, 도넛, 프레첼,
+  포도). 하지만 모든 점수가 0.87~0.98에 몰려 "비슷한 것 없음"을 가를 수 없다. 아보카도 → 데이베드, 막대사탕 → 의자 같은
+  경우도 있다([demo94_patch_mean_2.jpg](results/grids/similar/demo94_patch_mean_2.jpg)). v1은 클래스 토큰으로 둔다.
+- **화면에 쓸 제안(정할 것):** 가장 높은 점수가 낮으면(그림으로는 0.2 아래) 5개를 억지로 보이지 않고 "비슷한 물체 없음"을
+  보인다. 0.98을 넘는 것은 같은 그림으로 보고 뺀다. 두 숫자는 그림을 보고 고른 것이지 잰 기준이 아니다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\similar.py build --images third_party\idol-sdk\demo\examples --db results\outputs\embeddings\demo94.npz
+.\.venv\Scripts\python.exe scripts\similar.py query --db results\outputs\embeddings\demo94.npz --embedding out\사진_embedding.json
+```
+
 ## 구조
 
 ```
@@ -204,10 +243,10 @@ scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, b
                     check_wrapper, check_camera, build_gsplat, convert_dinov3,
                     (1-5 증류) make_train_images, make_trajectories, distill, check_distill, check_noise,
                     (경량 Idol) idol_lite, lite_app, check_lite, check_camera_fit, check_co3d_cameras, report_figure,
-                    (웹) serve_viewer, viewer_samples)
+                    (웹) serve_viewer, viewer_samples, (추천) similar)
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
-                    (1-5) 스텝 증류(distill/)
+                    (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py)
 frontend/           웹 화면: viewer/ 3D 뷰어(Spark), vendor/ 같이 두는 라이브러리(MIT), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)

@@ -2,9 +2,10 @@
 
 usage: python scripts/idol_lite.py --image <photo or folder> --out <folder>
                                    [--mask <mask or folder>] [--mode real|synthetic] [--seed 42] [--config YAML]
-                                   [--no-fit-camera] [--drop-loose]
+                                   [--no-fit-camera] [--drop-loose] [--no-embedding]
 
-For each photo writes <name>.ply, <name>_camera.json, <name>_input.png and <name>_run.json. Masks in a folder are
+For each photo writes <name>.ply, <name>_camera.json, <name>_input.png, <name>_run.json and <name>_embedding.json
+(the photo's feature vector for similar objects). Masks in a folder are
 matched by file name without the extension (images/frame000001.jpg <-> masks/frame000001.png, the CO3D layout).
 The models load once, so give a folder instead of starting the script for every photo."""
 import argparse
@@ -53,6 +54,7 @@ def main():
     parser.add_argument('--config', default=DEFAULT_CONFIG, help=f'default: {DEFAULT_CONFIG}')
     parser.add_argument('--drop-loose', action='store_true',
                         help='drop bits of background that the automatic background removal left next to the object')
+    parser.add_argument('--no-embedding', action='store_true', help='do not write <name>_embedding.json')
     parser.add_argument('--no-fit-camera', action='store_true',
                         help='keep the camera as Idol predicts it (does not fit the photo); works without gsplat')
     args = parser.parse_args()
@@ -78,7 +80,8 @@ def main():
         for i, (image, mask) in enumerate(zip(images, masks), 1):
             try:
                 result = idol.generate(image, args.out, mask=mask, mode=args.mode, seed=args.seed,
-                                       fit_camera=not args.no_fit_camera, drop_loose=args.drop_loose)
+                                       fit_camera=not args.no_fit_camera, drop_loose=args.drop_loose,
+                                       embedding=not args.no_embedding)
             except (ValueError, OSError) as error:  # a bad photo or mask: report it and go on with the others
                 failed.append(image)
                 print(f'[{i}/{len(images)}] {os.path.basename(image)}: FAILED, {error}', flush=True)

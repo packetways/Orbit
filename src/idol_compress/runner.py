@@ -73,7 +73,10 @@ class StagedRunner:
             report.peak_gib[name] = 0.0
 
     @torch.no_grad()
-    def __call__(self, image: Union[str, Image.Image], gen: GenerationConfig) -> tuple[IdolOutput, StageReport]:
+    def __call__(self, image: Union[str, Image.Image], gen: GenerationConfig,
+                 on_encoded=None) -> tuple[IdolOutput, StageReport]:
+        """on_encoded(cond): called after the encode stage with the image tokens (cond['feature1'] = DINOv3), e.g. to
+        keep a feature vector (embedding.py). Its time counts in total_seconds but in no stage; it must not change cond."""
         pipe, report = self.pipe, StageReport()
         self._sync()
         start = time.perf_counter()
@@ -85,6 +88,8 @@ class StagedRunner:
         with self._stage('encode', report):
             torch.manual_seed(gen.seed)
             cond = pipe.image_encoder(pixels)
+        if on_encoded is not None:
+            on_encoded(cond)
 
         with self._stage('denoise', report):
             noise = TensorDict({

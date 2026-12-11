@@ -144,16 +144,33 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
 
 ## 8. 특징 벡터를 넘기는 형식 (모델 → 백엔드)
 
-지시 10의 3번에서 채운다. 지금 정해 둔 것은 이렇다.
+생성할 때 `<name>_embedding.json`이 같이 나온다(`src/idol_compress/embedding.py`). 3D를 만들려고 계산한 DINOv3 출력에서
+떼어 내므로 신경망을 더 돌리지 않는다.
 
 ```json
-{ "embedding": { "model": "dinov3-vith16plus", "output": "(3번에서 정함)", "dim": "(3번에서 정함)",
-                 "dtype": "float32", "normalized": true, "vector_b64": "(float32 리틀엔디언 바이트를 base64로)" } }
+{
+ "format": "idol-lite embedding v1",
+ "model": "facebook/dinov3-vith16plus-pretrain-lvd1689m",
+ "output": "class token of the layer-normalised last hidden state",
+ "kind": "cls",
+ "input": "the image Idol encodes: object cropped, background removed, 1024 x 1024 (<name>_input.png)",
+ "mode": "real",
+ "dim": 1280, "dtype": "float32", "byte_order": "little", "normalized": true,
+ "vector_b64": "(float32 1280개 = 5,120바이트를 base64로, 6,828자)"
+}
 ```
 
-- `normalized: true`면 길이가 1이라, 백엔드는 내적만으로 코사인 유사도를 얻는다.
-- 모델이나 뽑는 위치가 바뀌면 `model`과 `output`이 달라진다. 값이 다른 벡터끼리는 비교하지 않는다.
-- 저장과 검색은 백엔드 담당이 맡는다.
+- **어느 출력인가:** Idol은 물체를 잘라 배경을 지운 1024×1024 사진을 DINOv3 ViT-H+/16에 넣고, 마지막 층 출력에 layer norm을
+  한 번 더 건다. 그 결과는 토큰 4,101개(클래스 토큰 1, 레지스터 4, 16×16 조각마다 1 = 4,096)이고 토큰마다 1,280개 값이다.
+  이 중 클래스 토큰(사진 전체를 요약하도록 학습된 토큰)을 길이 1로 맞춰 쓴다.
+- `normalized: true`라서 백엔드는 내적만으로 코사인 유사도를 얻는다.
+- `mode`는 사진을 자른 방식이다(`real`: 물체의 1.7배, `synthetic`: 1.2배). 자르는 폭이 다르면 벡터도 조금 달라지므로 DB와
+  질문 사진을 같은 방식으로 만든다. 데모 DB는 `real`로 만들었다.
+- `model`, `kind`, `mode` 중 하나라도 다른 벡터끼리는 비교하지 않는다.
+- 데모 예제 DB는 `python scripts/similar.py build --images third_party/idol-sdk/demo/examples --db <파일.npz>`로 만든다.
+  DINOv3 가중치는 쓰는 사람이 Meta에서 직접 받으므로, DB도 각자 만들고 공개 저장소에 올리지 않는다.
+- 저장과 검색은 백엔드 담당이 맡는다. 94개쯤은 numpy 내적 한 번이면 충분하고, 수만 개를 넘으면 pgvector나 FAISS 같은
+  벡터 검색을 쓴다.
 
 ## 9. 사진 처리 쪽에서 백엔드가 알아야 할 것
 
@@ -199,8 +216,8 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
 **실패하는 경우.** 사진에서 물체를 찾지 못하면 `ValueError`가 나고 메시지에 `object`가 들어 있다. 이것은 `no_object`로,
 나머지 예외는 `failed`로 돌려준다. 어떤 사진이 와도 작업자는 죽지 않고 다음 작업으로 넘어가야 한다.
 
-**만드는 파일.** `IdolLite.generate`는 `<이름>.ply`, `<이름>_camera.json`, `<이름>_input.png`, `<이름>_run.json`을
-쓴다. `_run.json`에 단계별 시간과 메모리가 있다.
+**만드는 파일.** `IdolLite.generate`는 `<이름>.ply`, `<이름>_camera.json`, `<이름>_input.png`, `<이름>_run.json`,
+`<이름>_embedding.json`(8절)을 쓴다. `_run.json`에 단계별 시간과 메모리가 있다.
 
 ## 10. 프런트를 어디서 띄울지 (정할 것)
 
@@ -218,7 +235,8 @@ HTTPS가 아니어도 된다(브라우저 안에서 카메라 화면을 직접 �
    한 작업자에 둘지
 2. 동영상 형식·크기·길이 상한, 동영상의 `stage` 이름
 3. 대기열 상한, 예열 중 사진을 받아 둘지
-4. 추천: 동영상 작업도 할지, 다른 사용자 결과(`user`)를 넣을지, 몇 개를 줄지
+4. 추천: 동영상 작업도 할지, 다른 사용자 결과(`user`)를 넣을지, 몇 개를 줄지. 가장 높은 점수가 낮을 때(데모 그림으로 보면
+   0.2 아래) "비슷한 물체 없음"으로 보일지, 0.98을 넘는 거의 같은 그림을 뺄지(README "비슷한 물체 추천 v1")
 5. 상태를 묻는 방식: 처음에는 1초 폴링, 필요하면 나중에 SSE나 WebSocket
 6. 결과 보관 기간과 지우는 방법
 7. 프런트를 Django가 같이 줄지, 따로 띄울지
