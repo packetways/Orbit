@@ -19,6 +19,12 @@
 | CO3D 데이터 | 아직 쓰지 않음 | 아니요 | **CC BY-NC 4.0** ([내려받기 페이지의 약관](https://ai.meta.com/datasets/co3d-downloads/)) | **비상업만** | 사진이나 그것으로 만든 그림을 공개하면 출처, 라이선스 링크, 바꿨다는 표시 |
 | BiRefNet | 배경 지우기 | 아니요. Idol 저장소에서 내려받음 | MIT ([모델 카드](https://huggingface.co/ZhengPeng7/BiRefNet)) | 없음 | 배포하지 않으므로 출처만 적음 |
 | Idol SDK 예제 이미지 | 평가 40장, 학습 54장 | `results/grids`의 그림 | Apache-2.0 (SDK 저장소에 포함) | 없음 | 출처 표기 |
+| three.js 0.187.0, Spark 2.4.0 | 3D 뷰어 (`frontend/viewer`) | `frontend/vendor`에 같이 둠 | MIT ([three.js](https://github.com/mrdoob/three.js), [Spark](https://github.com/sparkjsdev/spark)) | 없음 | 각 폴더의 LICENSE 유지 |
+| Draco 해독기 (three.js에 든 판) | GLB 메시 뷰어가 Draco GLB를 풂 | `frontend/vendor/three/addons/libs/draco/` | Apache-2.0 ([google/draco](https://github.com/google/draco)) | 없음 | 라이선스 사본. 저장소의 `LICENSE`가 같은 Apache-2.0 전문 |
+| pymeshlab 2025.7 | 메시 면 줄이기 B (`gs_to_mesh.py`) | 아니요. 각자 pip로 설치 | **GPL-3.0** ([PyMeshLab](https://github.com/cnr-isti-vclab/PyMeshLab)) | 없음 | 저장소 코드는 불러 쓰기만 한다. 서버에서 돌리기만 하는 것은 배포가 아니다. 프로그램에 묶어 나눠 주면 GPL-3.0 조건(소스 공개)이 따라온다 |
+| Sculta (npm `sculta-3d` 0.4.6) | 메시 면 줄이기 A (지시 11 시험) | 아니요. 저장소 밖에 설치해 따로 실행 | **GPL-3.0** (npm 패키지) | 없음 | 코드나 실행 파일을 저장소에 넣지 않는다 |
+| trimesh, PyMCubes | 메시 읽기·쓰기, 마칭 큐브 | 아니요. pip로 설치 | MIT, BSD-3-Clause | 없음 | 출처만 적음 |
+| gltf-transform 4.5.1 (Draco 인코더 포함) | GLB를 Draco로 줄임 | 아니요. 저장소 밖에 설치 | MIT ([gltf-transform](https://github.com/donmccurdy/glTF-Transform)), Draco는 Apache-2.0 | 없음 | 출처만 적음 |
 
 ## 확인 못 한 것
 

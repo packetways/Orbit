@@ -18,7 +18,7 @@ ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 TYPES = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html',
          '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg',
          '.webp': 'image/webp', '.ply': 'application/octet-stream', '.spz': 'application/octet-stream',
-         '.sog': 'application/octet-stream', '.splat': 'application/octet-stream'}
+         '.sog': 'application/octet-stream', '.splat': 'application/octet-stream', '.glb': 'model/gltf-binary'}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -50,9 +50,10 @@ def main():
     args = parser.parse_args()
     host = '0.0.0.0' if args.lan else '127.0.0.1'
     server = ThreadingHTTPServer((host, args.port), functools.partial(Handler, directory=ROOT))
-    print(f'http://localhost:{args.port}/viewer/demo.html', flush=True)
+    print(f'http://localhost:{args.port}/viewer/demo.html  (meshes: /viewer/glb.html)', flush=True)
     if args.lan:
-        print(f'phone (same Wi-Fi): http://{lan_address()}:{args.port}/viewer/demo.html', flush=True)
+        print(f'phone (same Wi-Fi): http://{lan_address()}:{args.port}/viewer/demo.html  (meshes: /viewer/glb.html)',
+              flush=True)
     print('Ctrl+C stops it', flush=True)
     try:
         server.serve_forever()

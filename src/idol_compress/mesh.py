@@ -297,6 +297,72 @@ def render_mesh(vertices: np.ndarray, faces: np.ndarray, colors: np.ndarray, w2c
     return torch.stack(images).clamp(0, 1)
 
 
+def srgb_to_linear(colors: np.ndarray) -> np.ndarray:
+    """uint8 sRGB -> uint8 linear light (glTF's vertex colours are linear)."""
+    c = colors.astype(np.float64) / 255
+    linear = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return np.round(linear * 255).astype(np.uint8)
+
+
+def write_glb(path: str, vertices: np.ndarray, faces: np.ndarray, colors: np.ndarray = None, unlit: bool = True,
+              generator: str = 'idol-compress') -> int:
+    """A GLB in glTF's y-up frame that ordinary viewers show as meant. -> its size in bytes.
+
+    Written here rather than by trimesh for three things viewers need or can use:
+    - a material. Without one a viewer takes glTF's default (white metal), which shows the colours dark, or black
+      when the viewer has no environment light;
+    - vertex colours (COLOR_0) as linear light, which is how glTF reads them; given as sRGB they look washed out;
+    - 16-bit indices when there are fewer than 65,536 vertices (a third less file for a 20k-face mesh).
+    The colours were seen under the light of the Gaussian render, so with colours the material is unlit
+    (KHR_materials_unlit): shown as stored, like the Gaussians. Without colours (or unlit=False) it is a plain matte
+    material, so viewers shade the shape. 8-bit linear colour keeps fewer steps in the darkest tones."""
+    import json
+    import struct
+
+    v = np.ascontiguousarray((vertices @ GLTF_FROM_IDOL.T).astype(np.float32))
+    f = np.ascontiguousarray(faces.astype(np.uint16 if len(v) < 65536 else np.uint32))
+    parts, views, accessors = [], [], []
+
+    def add(array: np.ndarray, target: int, accessor: dict):
+        offset = sum(len(p) for p in parts)
+        data = array.tobytes()
+        parts.append(data + b'\0' * (-len(data) % 4))
+        views.append({'buffer': 0, 'byteOffset': offset, 'byteLength': len(data), 'target': target})
+        accessors.append({'bufferView': len(views) - 1, **accessor})
+        return len(accessors) - 1
+
+    attributes = {}
+    indices = add(f.reshape(-1), 34963, {'componentType': 5123 if f.dtype == np.uint16 else 5125,
+                                         'count': int(f.size), 'type': 'SCALAR'})
+    attributes['POSITION'] = add(v, 34962, {'componentType': 5126, 'count': len(v), 'type': 'VEC3',
+                                            'min': v.min(0).tolist(), 'max': v.max(0).tolist()})
+    if colors is not None:
+        rgba = np.full((len(v), 4), 255, np.uint8)
+        rgba[:, :3] = srgb_to_linear(np.asarray(colors)[:, :3])
+        attributes['COLOR_0'] = add(rgba, 34962, {'componentType': 5121, 'normalized': True, 'count': len(v),
+                                                  'type': 'VEC4'})
+    material = {'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1] if colors is not None else [.6, .6, .6, 1],
+                                         'metallicFactor': 0.0, 'roughnessFactor': 1.0},
+                'doubleSided': False}
+    document = {'asset': {'version': '2.0', 'generator': generator}, 'scene': 0, 'scenes': [{'nodes': [0]}],
+                'nodes': [{'mesh': 0}],
+                'meshes': [{'primitives': [{'attributes': attributes, 'indices': indices, 'material': 0, 'mode': 4}]}],
+                'materials': [material], 'accessors': accessors, 'bufferViews': views,
+                'buffers': [{'byteLength': sum(len(p) for p in parts)}]}
+    if unlit and colors is not None:
+        material['extensions'] = {'KHR_materials_unlit': {}}
+        document['extensionsUsed'] = ['KHR_materials_unlit']
+    text = json.dumps(document, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    binary = b''.join(parts)
+    total = 12 + 8 + len(text) + 8 + len(binary)
+    with open(path, 'wb') as out:
+        out.write(struct.pack('<III', 0x46546C67, 2, total))
+        out.write(struct.pack('<II', len(text), 0x4E4F534A) + text)
+        out.write(struct.pack('<II', len(binary), 0x004E4942) + binary)
+    return total
+
+
 def to_trimesh(vertices: np.ndarray, faces: np.ndarray, colors: np.ndarray = None, gltf_frame: bool = False):
     """A trimesh mesh; gltf_frame turns Idol's z-up frame into glTF's y-up frame."""
     import trimesh

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLB 메시 시험</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three/three.module.min.js",
+    "three/addons/": "../vendor/three/addons/"
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14161a; color: #e8e8e8;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px;
+    background: #1d1f24; border-bottom: 1px solid #2c2f36; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; }
+  button, select, label.file { font: inherit; color: inherit; background: #2a2d34; border: 1px solid #3a3e47;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; min-height: 34px; max-width: 100%; }
+  button[aria-pressed="true"] { background: #3d5afe; border-color: #3d5afe; }
+  label.file input { display: none; }
+  main { position: relative; flex: 1; min-height: 0; }
+  #stage { position: absolute; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .stats { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 4px 8px;
+    border-radius: 6px; font-size: 12px; background: rgba(0, 0, 0, .55); pointer-events: none; }
+  .label { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 6px;
+    font-size: 12px; background: rgba(0, 0, 0, .55); pointer-events: none; }
+  #message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 90%;
+    padding: 12px 16px; border-radius: 8px; background: rgba(0, 0, 0, .7); text-align: center; }
+  #message.error { background: #5c1d1d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GLB 메시 시험</h1>
+  <select id="samples" aria-label="예제"><option value="">예제 고르기</option></select>
+  <label class="file">파일 열기<input id="file" type="file" accept=".glb"></label>
+  <button id="reset">처음 시점</button>
+  <button id="spin" aria-pressed="false">자동 회전</button>
+  <button id="light" aria-pressed="false" title="파일의 재질 대신 카메라 쪽에서 빛을 비춰 모양을 봅니다">빛 비추기</button>
+</header>
+<main>
+  <div id="stage"></div>
+  <div class="label" id="label" hidden></div>
+  <div class="stats" id="stats"></div>
+  <div id="message">위에서 예제를 고르거나 .glb 파일을 여세요.</div>
+</main>
+<script type="module">
+// GLB written by scripts/gs_to_mesh.py, opened the way an ordinary three.js page would (GLTFLoader + DRACOLoader,
+// the file's own material), with the numbers a phone check needs. Samples: scripts/viewer_samples.py --mesh.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const $ = id => document.getElementById(id);
+const FOV = 40, MAX_PIXEL_RATIO = 1.5; // same cap as viewer.js: phones have 3, which costs a lot for little
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+renderer.setClearColor(new THREE.Color('#1d1f24'));
+$('stage').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 100);
+scene.add(camera);
+// "빛 비추기": soft light from the camera, so the colour stays close to the file and the faces turned away darken
+// (the same idea as the figures of scripts/gs_to_mesh.py). Lit materials only; an unlit file ignores lights.
+const ambient = new THREE.AmbientLight(0xffffff, 0.65 * Math.PI);
+const headlight = new THREE.DirectionalLight(0xffffff, 0.35 * Math.PI);
+headlight.position.set(0, 0, 0);
+headlight.target.position.set(0, 0, -1);
+camera.add(headlight, headlight.target);
+scene.add(ambient);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.rotateSpeed = 0.8;
+
+const draco = new DRACOLoader().setDecoderPath('../vendor/three/addons/libs/draco/gltf/');
+draco.setDecoderConfig({ type: 'wasm' });
+const loader = new GLTFLoader().setDRACOLoader(draco);
+
+let model = null, original = new Map(), lit = false, home = null, radius = 0.87;
+const stats = { downloadMs: null, parseMs: null, firstFrameMs: null, fps: 0, longestFrameMs: 0, bytes: null,
+  faces: 0, vertices: 0 };
+let loadStart = null, waitingFirstFrame = false, frames = 0, lastReport = performance.now(), lastFrame = null,
+  longest = 0;
+
+function message(text, error = false) {
+  $('message').hidden = !text;
+  $('message').textContent = text || '';
+  $('message').classList.toggle('error', error);
+}
+
+function statsText(s) {
+  const parts = [];
+  if (s.downloadMs != null) parts.push(`받기 ${s.downloadMs} ms`);
+  if (s.parseMs != null) parts.push(`풀기 ${s.parseMs} ms`);
+  if (s.firstFrameMs != null) parts.push(`첫 화면 ${s.firstFrameMs} ms`);
+  parts.push(`${s.fps} fps`, `가장 긴 프레임 ${s.longestFrameMs} ms`);
+  if (s.faces) parts.push(`면 ${s.faces.toLocaleString()}개 · 점 ${s.vertices.toLocaleString()}개`);
+  if (s.bytes) parts.push(s.bytes >= 1e6 ? `${(s.bytes / 1e6).toFixed(2)} MB` : `${Math.round(s.bytes / 1e3)} KB`);
+  return parts.join(' · ');
+}
+
+function resize() {
+  const width = Math.max(1, $('stage').clientWidth), height = Math.max(1, $('stage').clientHeight);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  // on a tall screen keep the angle across the narrow (horizontal) side, as viewer.js does
+  camera.fov = camera.aspect >= 1 ? FOV
+    : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV) / 2) / camera.aspect));
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+
+function fitDistance() {
+  const vertical = THREE.MathUtils.degToRad(camera.fov);
+  const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
+  return 1.1 * radius / Math.sin(Math.min(vertical, horizontal) / 2);
+}
+
+/** Idol's camera file gives the photo's yaw and pitch in Idol's z-up frame; the GLB is in glTF's y-up frame,
+ *  (x, y, z) -> (x, z, -y). Without it: from the front (+z) and a little above. */
+function homeDirection(record) {
+  if (!record || record.yaw == null) return new THREE.Vector3(0, 0.34, 0.94).normalize();
+  const yaw = record.yaw, pitch = record.pitch || 0;
+  const idol = [Math.sin(yaw) * Math.cos(pitch), Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)];
+  return new THREE.Vector3(idol[0], idol[2], -idol[1]).normalize();
+}
+
+function resetView() {
+  if (!home) return;
+  camera.position.copy(home.center).addScaledVector(home.direction, fitDistance());
+  controls.target.copy(home.center);
+  controls.minDistance = radius * 0.6;
+  controls.maxDistance = fitDistance() * 4;
+  controls.update();
+}
+
+/** "빛 비추기" swaps each mesh's material for a lit one with the same vertex colours; off puts the file's back. */
+function applyLight() {
+  if (!model) return;
+  model.traverse(object => {
+    if (!object.isMesh) return;
+    if (!original.has(object)) original.set(object, object.material);
+    const colours = !!object.geometry.attributes.color;
+    object.material = lit ? new THREE.MeshLambertMaterial({ vertexColors: colours, color: colours ? 0xffffff : 0xc8c8c8,
+      side: THREE.DoubleSide, flatShading: !object.geometry.attributes.normal }) : original.get(object);
+  });
+}
+
+async function load(source, cameraSource) {
+  message('여는 중…');
+  try {
+    loadStart = performance.now();
+    Object.assign(stats, { downloadMs: null, parseMs: null, firstFrameMs: null });
+    const bytes = source instanceof File ? await source.arrayBuffer() : await (await fetch(source)).arrayBuffer();
+    stats.bytes = bytes.byteLength;
+    stats.downloadMs = Math.round(performance.now() - loadStart);
+    const record = cameraSource ? await fetch(cameraSource).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      : null;
+    const parseStart = performance.now();
+    const gltf = await loader.parseAsync(bytes, '');
+    stats.parseMs = Math.round(performance.now() - parseStart);
+    if (model) {
+      scene.remove(model);
+      model.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+    }
+    model = gltf.scene;
+    original = new Map();
+    scene.add(model);
+    stats.faces = stats.vertices = 0;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry;
+      stats.vertices += g.attributes.position.count;
+      stats.faces += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    });
+    applyLight();
+    const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+    radius = Math.max(sphere.radius, 0.05);
+    home = { center: sphere.center, direction: homeDirection(record) };
+    resetView();
+    waitingFirstFrame = true;
+    message('');
+  } catch (error) {
+    console.error(error);
+    message(`열지 못했습니다: ${error.message || error}`, true);
+  }
+}
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  frames += 1;
+  const now = performance.now();
+  if (lastFrame !== null) longest = Math.max(longest, now - lastFrame);
+  lastFrame = now;
+  if (waitingFirstFrame) {
+    waitingFirstFrame = false;
+    stats.firstFrameMs = Math.round(now - loadStart);
+  }
+  if (now - lastReport >= 1000) {
+    stats.fps = Math.round(frames * 1000 / (now - lastReport));
+    stats.longestFrameMs = Math.round(longest);
+    frames = 0;
+    longest = 0;
+    lastReport = now;
+    $('stats').textContent = statsText(stats);
+  }
+});
+
+let samples = [];
+$('samples').onchange = e => {
+  const sample = samples[Number(e.target.value)];
+  if (!sample) return;
+  $('label').hidden = false;
+  $('label').textContent = sample.name;
+  load(sample.model, sample.camera);
+};
+$('file').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $('label').hidden = false;
+  $('label').textContent = file.name;
+  load(file, null);
+};
+$('reset').onclick = resetView;
+$('spin').onclick = () => {
+  controls.autoRotate = !controls.autoRotate;
+  controls.autoRotateSpeed = 4; // one turn in 15 s at 60 fps
+  $('spin').setAttribute('aria-pressed', controls.autoRotate);
+};
+$('light').onclick = () => {
+  lit = !lit;
+  $('light').setAttribute('aria-pressed', lit);
+  applyLight();
+};
+
+// ?glb=<file>&camera=<camera json>
+const query = new URLSearchParams(location.search);
+fetch('../samples/mesh/index.json').then(r => (r.ok ? r.json() : [])).then(list => {
+  samples = list;
+  list.forEach((sample, i) => $('samples').add(new Option(sample.name, i)));
+}).catch(() => {});
+if (query.get('glb')) {
+  $('label').hidden = false;
+  $('label').textContent = query.get('glb');
+  load(query.get('glb'), query.get('camera'));
+}
+</script>
+</body>
+</html>

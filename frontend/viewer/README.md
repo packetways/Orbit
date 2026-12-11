@@ -6,6 +6,9 @@
 
 - `viewer.js`: 뷰어 모듈. 페이지나 Vue 컴포넌트가 이것만 부른다.
 - `demo.html`: 시험 페이지. 예제 고르기, 파일 열기, 하나 보기와 나란히 보기, 자동 회전, 측정값 표시.
+- `glb.html`: 메시 GLB 시험 페이지(지시 11). three.js의 GLTFLoader와 DRACOLoader로 연다. 예제는
+  `python scripts/viewer_samples.py --mesh results/outputs/mesh128 --only-mesh`로 `samples/mesh/`에 복사한다.
+  주소 뒤에 `?glb=<파일>&camera=<카메라 json>`을 붙이면 바로 연다.
 
 ## 해 보기
 

@@ -234,7 +234,7 @@ python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
 .\.venv\Scripts\python.exe scripts\similar.py query --db results\outputs\embeddings\demo94.npz --embedding out\사진_embedding.json
 ```
 
-### 가우시안 → 메시 → 가벼운 GLB 시험 (12/11, 진행 중)
+### 가우시안 → 메시 → 가벼운 GLB 시험 (12/11, 휴대폰 측정과 최종 판정 남음)
 
 가우시안 결과는 표면이 없는 점 구름이라 일반 3D 프로그램이나 GLB 뷰어에서 열 수 없다. 그래서 표면 있는 삼각형 메시로 바꾸고
 면 수를 줄여 가벼운 GLB로 만들 수 있는지 시험한다. 대상은 K=10 학생 결과(`distill2_k10_g131072`) 3개이고, 결과를 보기 전에
@@ -280,7 +280,8 @@ python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
   sandboxed mode"). 그래서 같은 패키지에 든 MCP 서버(`bin/sculta-mcp.mjs`)에 표준 입출력으로 스크립트를 보낸다.
   Sculta는 점 색을 버린다. 그래서 줄인 메시의 각 점에 원래 메시에서 가장 가까운 점 4개의 색을 거리 가중 평균으로 다시 넣은
   판(`A_sculta_recolour`)도 만든다.
-- B: pymeshlab의 QEM 면 줄이기. 점 색을 유지하고, 경계와 위상(구멍·고리 수)도 유지한다. GLB는 trimesh로 쓴다.
+- B: pymeshlab의 QEM 면 줄이기. 점 색을 유지하고, 경계와 위상(구멍·고리 수)도 유지한다. GLB는 trimesh로 썼다(3단계에서
+  직접 쓰는 방식으로 바꿨다. 아래 표의 GLB 크기는 바꾸기 전 값이다).
 - Draco 압축은 gltf-transform(`@gltf-transform/cli@4.5.1`, MIT, 저장소 밖 설치)의 `draco` 명령으로 한다. 점 색도 함께 압축된다.
 
 **QEM이란:** 모서리 하나를 점 하나로 합쳐 면 2개를 없애는 일을 되풀이한다. 점마다 "원래 주변 면들까지 거리 제곱의 합"을
@@ -345,6 +346,107 @@ python scripts\serve_viewer.py        # http://localhost:8795/viewer/demo.html
     --sculta "node|<sculta-3d 설치 폴더>/bin/sculta-mcp.mjs" --gltf-transform "node|<@gltf-transform/cli 설치 폴더>/bin/cli.js"
 ```
 
+**3단계: 비교표, 같은 4방향 그림, 휴대폰 뷰어.**
+
+먼저 GLB를 쓰는 방식을 고쳤다. 2단계의 GLB를 보통의 three.js 페이지(GLTFLoader)로 열어 보니 색이 어둡고 탁했다.
+
+- trimesh가 쓴 GLB에는 재질이 없다. 그러면 뷰어는 glTF 기본값인 흰 금속을 쓴다. 금속은 주변 빛을 비춰 보이므로, 주변 빛이
+  없는 뷰어에서는 거의 검게 나온다.
+- glTF는 점 색을 선형 빛 값으로 읽는다. 그런데 sRGB 값(화면에 보이는 값)이 그대로 들어가 있었다.
+
+그래서 GLB를 직접 쓰도록 바꿨다([mesh.py](src/idol_compress/mesh.py)의 `write_glb`).
+
+- 재질은 빛 계산 없이 색을 그대로 보이는 것(`KHR_materials_unlit`)을 쓴다. 점 색이 이미 가우시안을 그린 빛 아래에서 본
+  색이기 때문이다.
+- 점 색은 선형 값으로 바꿔 넣는다.
+- 점이 65,536개보다 적으면 면 번호를 16비트로 쓴다.
+- 색이 없는 A는 회색 무광 재질로 써서, 뷰어가 음영을 넣는다.
+
+Khronos glTF-Validator(`gltf-transform validate`)로 검사했고 오류와 경고가 없었다. 2만 면 GLB는 0.40 MB에서 0.28 MB로 줄었고,
+Draco 크기는 거의 그대로다. 8비트 선형 색은 아주 어두운 쪽 단계가 성기다(sRGB 40 근처에서 3~4씩 뛴다). 의자 다리의 검은색에서는
+눈에 띄지 않았다. 2단계와 같은 명령으로 다시 만든 결과는 아래와 같다. 면 수와 메시 상태는 2단계와 같다.
+
+| 물체 | 방법 | 면 | GLB | Draco GLB | 색 | 시간 | 메시 상태 |
+|---|---|---:|---:|---:|---|---:|---|
+| 기차 | 줄이기 전 (TSDF 128³) | 101,148 | 1.42 MB | 245 KB | 있음 | 6.9 s (GPU) | 닫힘, 터널 22 |
+| | B pymeshlab | 20,000 | 280 KB | 63 KB | 있음 | 3.9 s | 닫힘, 터널 22 |
+| | A Sculta | 20,000 | 240 KB | 39 KB | 없음 (Sculta가 버림) | 1.2 s | 닫힘, 면 관통 |
+| | A Sculta + 색 다시 입힘 | 20,000 | 280 KB | 62 KB | 다시 입힘 | 1.3 s | 닫힘, 면 관통 |
+| | B pymeshlab | 5,000 | 70 KB | 18 KB | 있음 | 1.7 s | 닫힘 |
+| | A Sculta + 색 다시 입힘 | 5,000 | 70 KB | 18 KB | 다시 입힘 | 0.9 s | 닫힘, 면 관통 |
+| 생강빵 집 | 줄이기 전 (TSDF 128³) | 158,160 | **3.16 MB** | 447 KB | 있음 | 1.2 s (GPU) | 닫힘, 터널 191 |
+| | B pymeshlab | 20,000 | 275 KB | 71 KB | 있음 | 2.6 s | 닫힘 |
+| | A Sculta + 색 다시 입힘 | 20,000 | 275 KB | 72 KB | 다시 입힘 | 1.4 s | 깨진 모서리 3 |
+| | B pymeshlab | 5,000 | 65 KB | 19 KB | 있음 | 2.8 s | 닫힘 |
+| | A Sculta + 색 다시 입힘 | 5,000 | 65 KB | 19 KB | 다시 입힘 | 1.5 s | 깨진 모서리 3 |
+| 의자 | 줄이기 전 (TSDF 128³) | 37,252 | 523 KB | 77 KB | 있음 | 0.5 s (GPU) | 닫힘, 터널 4 |
+| | B pymeshlab | 20,000 | 281 KB | 51 KB | 있음 | 0.4 s | 닫힘 |
+| | A Sculta + 색 다시 입힘 | 20,000 | 281 KB | 48 KB | 다시 입힘 | 0.5 s | 닫힘 |
+| | B pymeshlab | 5,000 | 71 KB | 16 KB | 있음 | 0.5 s | 닫힘 |
+| | A Sculta + 색 다시 입힘 | 5,000 | 71 KB | 16 KB | 다시 입힘 | 0.5 s | 닫힘 |
+
+- 표는 `gs_to_mesh.py table`이 `decimate.json`에서 뽑는다. 색 없는 A는 5천 면 기준 56~61 KB(Draco 11~12 KB)이고, 나머지 행은
+  표에서 뺐다.
+- "면 관통"은 Sculta의 검사 결과로, A의 로그에만 있다. B도 2단계에서 같은 검사기로 보면 기차와 생강빵 집에 면 관통이 있었다.
+- 시간은 한 번 잰 값이라 흔들린다. 기차는 처음 실행이라 준비 시간이 들어갔다(2단계에서는 TSDF 2.2 s, B 2만 1.3 s).
+
+그림은 세 물체 모두 같은 4방향이다. 사진을 찍은 방향부터 90°씩 돈다. 위에서부터 가우시안, 줄이기 전 메시, 그리고 2만 면과
+5천 면 각각 B, A(색 없음), A + 색이다:
+[기차](results/grids/mesh/toy-train_step3.jpg), [생강빵 집](results/grids/mesh/food-gingerbread-house_step3.jpg),
+[의자](results/grids/mesh/fur-bar-stool_step3.jpg).
+
+눈으로 본 것:
+
+- **기차:** 2만 면은 B와 A + 색 모두 원래와 거의 같다. 5천 면에서는 B의 빨강이 노랑·파랑 쪽으로 번지고, A + 색은 경계가
+  깨끗하다.
+- **생강빵 집:** 2만 면이면 둘 다 지붕 사탕과 창문을 알아볼 수 있고, A + 색 쪽 사탕 색이 조금 더 또렷하다. 5천 면에서는 둘 다
+  사탕이 얼룩이 되지만 집, 지붕, 창문 자리는 남는다.
+- **의자:** 5천 면까지 모두 원래와 구별하기 어렵다.
+- 줄이기 전 메시부터 가우시안보다 색이 조금 탁하다(1단계에서 본 것). 면을 줄이면 거기서 더 잃는다.
+- A + 색이 더 또렷한 이유: B는 점을 합칠 때 색도 평균 내므로 줄일수록 번진다. A + 색은 줄인 뒤 원래 메시에서 색을 다시
+  가져온다. B로 줄인 다음 색만 다시 입히는 조합은 아직 시험하지 않았다.
+
+**휴대폰 GLB 뷰어:** [frontend/viewer/glb.html](frontend/viewer/glb.html)을 만들었다.
+
+- 보통의 three.js 페이지처럼 GLTFLoader와 DRACOLoader로 GLB를 연다. 재질은 파일에 든 것을 그대로 쓴다.
+- 읽는 파일 6개(three.js 0.187.0, 0.44 MB)를 [frontend/vendor](frontend/vendor/README.md)에 더했다. 받은 뒤 크기와 SHA-256이
+  jsDelivr 목록과 같은지 확인했다. Draco 해독기는 Apache-2.0, 나머지는 MIT다.
+- 할 수 있는 것: 예제 42개(물체 3 × 방법 × 면 수 × Draco 여부) 고르기, 파일 열기, 자동 회전, "빛 비추기"(모양을 보려고
+  카메라 쪽에서 빛을 비춤).
+- 화면 아래에 받기, 풀기(Draco 해독 포함), 첫 화면, fps, 가장 긴 프레임, 면·점 수, 파일 크기가 나온다.
+
+PC 브라우저에서 휴대폰 화면 크기(375×812)로 흉내 내 확인한 것:
+
+- 42개 모두 열렸고, 면 수와 색 유무가 파일과 같았다.
+- 풀기 시간은 Draco 없는 GLB가 0~3 ms, Draco GLB가 2~59 ms다. 줄이기 전 10만~16만 면 메시가 가장 오래 걸렸다.
+- 첫 화면은 70~130 ms였고, 60 fps(화면 한계)였다.
+- 진짜 휴대폰에서는 아직 재지 않았다.
+
+**기준과 비교:** 결과를 보기 전에 정한 기준은 GLB 3 MB 이하, 색 유지, 물체를 알아볼 수 있음이다.
+
+| | 기차 | 생강빵 집 | 의자 |
+|---|---|---|---|
+| 2만 면, B 또는 A + 색 (GLB 0.28 MB, Draco 48~72 KB) | 충족 | 충족 | 충족 |
+| 5천 면, B 또는 A + 색 (GLB 65~71 KB, Draco 16~19 KB) | 충족 (B는 색 경계 번짐) | 경계선: 집은 알아보지만 사탕 무늬가 얼룩 | 충족 |
+| A만 (색 없음) | 미달 (색) | 미달 (색) | 미달 (색) |
+| 줄이기 전 메시 | 충족 (1.42 MB) | 일반 GLB는 3.16 MB로 초과, Draco면 447 KB로 충족 | 충족 (0.52 MB) |
+
+제안은 **2만 면 + Draco**(48~72 KB)를 기본 후보로 두는 것이다. 최종 판정은 휴대폰에서 직접 본 뒤 팀이 한다. 두 방법의
+차이는 아래와 같다.
+
+- 크기와 시간은 거의 같다.
+- B는 파이썬 안에서 끝나고 색을 그대로 둔다.
+- A는 Node.js와 저장소 밖 GPL 프로그램이 필요하다. 20만 면 제한이 있고, 색을 다시 입혀야 한다. 생강빵 집에서는 읽어 들일 때
+  깨진 모서리 3곳이 생긴다.
+- 색은 5천 면에서 A + 색이 낫다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py table --out results\outputs\mesh128
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab A_sculta A_sculta_recolour --size 240 --suffix _step3
+.\.venv\Scripts\python.exe scripts\viewer_samples.py --mesh results\outputs\mesh128 --only-mesh   # GLB를 frontend\samples\mesh로 (커밋 안 함)
+.\.venv\Scripts\python.exe scripts\serve_viewer.py --lan --port 8796   # 휴대폰에서 출력된 주소의 /viewer/glb.html
+```
+
 ## 구조
 
 ```
@@ -358,7 +460,8 @@ scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, b
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py), 가우시안→메시(mesh.py)
-frontend/           웹 화면: viewer/ 3D 뷰어(Spark), vendor/ 같이 두는 라이브러리(MIT), samples/ 로컬 예제(커밋 안 함)
+frontend/           웹 화면: viewer/ 3D 뷰어(Spark)와 GLB 시험 페이지, vendor/ 같이 두는 라이브러리(MIT, Draco 해독기만
+                    Apache-2.0), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
 third_party/idol-sdk  원본 추론 코드 (git 서브모듈, 52e558a 고정, 수정 금지)

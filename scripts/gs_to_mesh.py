@@ -4,19 +4,22 @@ tsdf      renders each result's Gaussians from 62 directions (colour + depth), f
           takes the surface (src/idol_compress/mesh.py). Writes <name>_tsdf.ply (Idol's z-up frame, colour per vertex),
           <name>_tsdf.glb and <name>_tsdf.json; with --open3d also the same fusion done by Open3D.
 decimate  cuts each TSDF mesh down to --faces triangles, two ways:
-            B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex, GLB written by trimesh;
+            B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex;
             A: Sculta's `decimate` (an outside GPL-3.0 program, run through its MCP server; give its command with
                --sculta, nothing of it is in this repository). Sculta loads at most 200,000 faces, so bigger meshes
                are cut to 200,000 by B first. Sculta drops vertex colour, so A is also written a second time with the
                colour of the nearest point on the TSDF mesh put back.
-          GLBs are written plain and, if gltf-transform is given (--gltf-transform), Draco-compressed.
+          GLBs (meshing.write_glb: unlit material, linear vertex colours) are written plain and, if gltf-transform
+          is given (--gltf-transform), Draco-compressed.
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
+table     the comparison table (Markdown) from <out>/decimate.json and the <name>_tsdf.json files.
 
 Usage (from the repository root):
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py tsdf --open3d
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py decimate --faces 20000 5000 `
       --sculta "node|<sculta-3d>/bin/sculta-mcp.mjs" --gltf-transform "node|<gltf-transform-cli>/bin/cli.js"
-  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py figure"""
+  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py figure
+  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py table"""
 import argparse
 import json
 import math
@@ -53,10 +56,12 @@ def load_mesh(path: str):
     return np.asarray(mesh.vertices), np.asarray(mesh.faces), np.asarray(mesh.visual.vertex_colors)
 
 
-def save_mesh(stem: str, vertices, faces, colors) -> dict:
-    """<stem>.ply in Idol's frame (for this script) and <stem>.glb in glTF's y-up frame. -> sizes in bytes."""
+def save_mesh(stem: str, vertices, faces, colors, glb_colours: bool = True) -> dict:
+    """<stem>.ply in Idol's frame (for this script) and <stem>.glb in glTF's y-up frame, with an unlit material and
+    linear vertex colours (meshing.write_glb; glb_colours=False: no colours, a matte grey). -> sizes in bytes."""
     meshing.to_trimesh(vertices, faces, colors).export(stem + '.ply')
-    meshing.to_trimesh(vertices, faces, colors, gltf_frame=True).export(stem + '.glb')
+    meshing.write_glb(stem + '.glb', vertices, faces, colors if glb_colours else None,
+                      generator='idol-compress scripts/gs_to_mesh.py')
     return {'ply_bytes': os.path.getsize(stem + '.ply'), 'glb_bytes': os.path.getsize(stem + '.glb')}
 
 
@@ -225,7 +230,7 @@ def cmd_decimate(args):
                 stem = os.path.join(args.out, f'{name}_{method}_{target}')
                 row = {'object': name, 'method': method, 'target': target, 'faces': int(len(f)),
                        'vertices': int(len(v)), 'seconds': round(seconds, 3), **mesh_stats(v, f),
-                       **save_mesh(stem, v, f, c), **extra}
+                       **save_mesh(stem, v, f, c, glb_colours=method != 'A_sculta'), **extra}
                 draco(row, stem)
                 if log:
                     row['log'] = log[-300:]
@@ -235,40 +240,87 @@ def cmd_decimate(args):
         json.dump(rows, f, indent=1)
 
 
+LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'tsdf_open3d': 'TSDF Open3D', 'B_meshlab': 'B pymeshlab',
+          'A_sculta': 'A Sculta (색 없음)', 'A_sculta_recolour': 'A Sculta + 색 다시 입힘'}
+
+
+def size_text(n: int) -> str:
+    return f'{n / 1e6:.2f} MB' if n >= 1e6 else f'{n / 1e3:.0f} KB'
+
+
 def cmd_figure(args):
     from PIL import Image, ImageDraw, ImageFont
     os.makedirs(args.figures, exist_ok=True)
     size = args.size
     try:
-        font = ImageFont.truetype('malgun.ttf', 18)
+        font = ImageFont.truetype('malgun.ttf', 17)
     except OSError:
         font = ImageFont.load_default()
     for name in args.objects:
         views = figure_views(os.path.join(args.results, name + '_camera.json'))
-        rows = [('Gaussians', render(load_ply(os.path.join(args.results, name + '.ply')), views, 30, size,
-                                     background=(1, 1, 1))[0])]
-        stems = [('TSDF', name + '_tsdf')] + ([('TSDF Open3D', name + '_tsdf_open3d')] if args.open3d else [])
-        for label, stem in stems + [(f'{m} {t}', f'{name}_{m}_{t}') for t in args.faces for m in args.methods]:
+        rows = [('가우시안 (Idol 결과)', render(load_ply(os.path.join(args.results, name + '.ply')), views, 30, size,
+                                          background=(1, 1, 1))[0])]
+        stems = [('tsdf', name + '_tsdf')] + ([('tsdf_open3d', name + '_tsdf_open3d')] if args.open3d else [])
+        for key, stem in stems + [(m, f'{name}_{m}_{t}') for t in args.faces for m in args.methods]:
             path = os.path.join(args.out, stem + '.ply')
             if not os.path.exists(path):
                 continue
             v, f, c = load_mesh(path)
-            rows.append((f'{label} ({len(f):,} faces)', meshing.render_mesh(v, f, c, views, 30, size)))
-        label_w = 230
+            label = f'{LABELS.get(key, key)}\n{len(f):,}면'
+            glb = os.path.join(args.out, stem + '.glb')
+            if os.path.exists(glb):
+                label += f'\nGLB {size_text(os.path.getsize(glb))}'
+                if os.path.exists(os.path.join(args.out, stem + '_draco.glb')):
+                    label += f' · Draco {size_text(os.path.getsize(os.path.join(args.out, stem + "_draco.glb")))}'
+            rows.append((label, meshing.render_mesh(v, f, c, views, 30, size)))
+        label_w = 250
         sheet = Image.new('RGB', (label_w + 4 * size, len(rows) * size), 'white')
         draw = ImageDraw.Draw(sheet)
         for r, (label, images) in enumerate(rows):
             strip = (torch.cat(list(images), 1).cpu().numpy() * 255).astype(np.uint8)
             sheet.paste(Image.fromarray(strip), (label_w, r * size))
-            draw.text((10, r * size + size // 2 - 10), label, fill='black', font=font)
+            lines = label.count('\n') + 1
+            draw.multiline_text((10, r * size + size // 2 - 12 * lines), label, fill='black', font=font, spacing=6)
         path = os.path.join(args.figures, f'{name}{args.suffix}.jpg')
         sheet.save(path, quality=86)
         print(path, flush=True)
 
 
+COLOUR = {'tsdf': '있음', 'B_meshlab': '있음', 'A_sculta': '없음 (Sculta가 버림)', 'A_sculta_recolour': '다시 입힘'}
+
+
+def cmd_table(args):
+    """Markdown: one row per object and method. Time: TSDF on the GPU (render + fuse + surface), decimation on the CPU
+    (A: the whole Sculta run, node start included; A + colour: and the recolouring)."""
+    with open(os.path.join(args.out, 'decimate.json'), encoding='utf-8') as f:
+        rows = json.load(f)
+    print('| 물체 | 방법 | 면 | GLB | Draco GLB | 색 | 시간 | 메시 상태 |')
+    print('|---|---|---:|---:|---:|---|---:|---|')
+    for row in rows:
+        if 'error' in row:
+            print(f"| {row['object']} | {row['method']} {row.get('target', '')} | | | | | | 실패: {row['error'][:80]} |")
+            continue
+        if row['method'] == 'tsdf':
+            with open(os.path.join(args.out, row['object'] + '_tsdf.json'), encoding='utf-8') as f:
+                seconds = f"{json.load(f)['seconds']['total']:.1f} s (GPU)"
+        else:
+            seconds = f"{row['seconds']:.1f} s"
+        state = []
+        if row.get('boundary_edges') or row.get('nonmanifold_edges'):
+            state.append(f"열린 모서리 {row['boundary_edges']} · 깨진 모서리 {row['nonmanifold_edges']}")
+        else:
+            state.append(f"닫힘, 터널 {row['genus']}")
+        if 'SELF_INTERSECTION' in row.get('log', ''):
+            state.append('Sculta: 면끼리 뚫음')
+        draco = size_text(row['draco_glb_bytes']) if 'draco_glb_bytes' in row else ''
+        print(f"| {row['object']} | {LABELS.get(row['method'], row['method'])} | {row['faces']:,} | "
+              f"{size_text(row['glb_bytes'])} | {draco} | {COLOUR.get(row['method'], '')} | {seconds} | "
+              f"{'; '.join(state)} |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['tsdf', 'decimate', 'figure'])
+    parser.add_argument('command', choices=['tsdf', 'decimate', 'figure', 'table'])
     parser.add_argument('--objects', nargs='+', default=OBJECTS)
     parser.add_argument('--results', default=RESULTS, help='folder of light Idol results (.ply + _camera.json)')
     parser.add_argument('--out', default=OUT)
@@ -284,7 +336,7 @@ def main():
     parser.add_argument('--size', type=int, default=320, help='figure cell size')
     parser.add_argument('--suffix', default='', help='added to the figure file name')
     args = parser.parse_args()
-    {'tsdf': cmd_tsdf, 'decimate': cmd_decimate, 'figure': cmd_figure}[args.command](args)
+    {'tsdf': cmd_tsdf, 'decimate': cmd_decimate, 'figure': cmd_figure, 'table': cmd_table}[args.command](args)
 
 
 if __name__ == '__main__':
