@@ -1,0 +1,6 @@
+# int8 + 20 steps (int8_steps20.yaml) with 131,072 Gaussians instead of 262,144: the "quality mode" proposed in
+# docs/api.md (지시 10). Only the octree decoder samples fewer anchors; the DiT and its result are the same. Not measured.
+extends: int8_steps20.yaml
+name: int8_steps20_g131072
+generation:
+  num_gaussians: 131072
