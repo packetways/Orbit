@@ -3,13 +3,15 @@
 tsdf      renders each result's Gaussians from 62 directions (colour + depth), fuses them into a TSDF voxel grid and
           takes the surface (src/idol_compress/mesh.py). Writes <name>_tsdf.ply (Idol's z-up frame, colour per vertex),
           <name>_tsdf.glb and <name>_tsdf.json; with --open3d also the same fusion done by Open3D.
-decimate  cuts each TSDF mesh down to --faces triangles, two ways:
+decimate  cuts each TSDF mesh down to --faces triangles, three ways:
             B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex (averaged as points merge), and
                the same mesh once more with the colour of the nearest points on the TSDF mesh put back;
             A: Sculta's `decimate` (an outside GPL-3.0 program, run through its MCP server; give its command with
                --sculta, nothing of it is in this repository). Sculta loads at most 200,000 faces, so bigger meshes
                are cut to 200,000 by B first. Sculta drops vertex colour, so A is also written a second time with the
                colour of the nearest point on the TSDF mesh put back.
+            C: Open3D's quadric decimation (MIT, already used for the fusion comparison), then the colour put back as
+               for A; the trial of a non-GPL replacement for B (지시 12-1).
           GLBs (meshing.write_glb: unlit material, linear vertex colours) are written plain and, if gltf-transform
           is given (--gltf-transform), Draco-compressed.
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
@@ -120,6 +122,18 @@ def decimate_meshlab(vertices, faces, colors, target: int):
     return m.vertex_matrix(), m.face_matrix(), rgba
 
 
+def decimate_open3d(vertices, faces, target: int):
+    """C: Open3D's quadric edge collapse (MIT). Geometry only: the caller puts the colour back from the TSDF mesh.
+    It refuses collapses that would break the mesh, so it keeps the TSDF mesh closed, in one piece and with the same
+    tunnels, like B with topology kept."""
+    import open3d as o3d
+    mesh = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(np.asarray(vertices, dtype=np.float64)),
+                                     o3d.utility.Vector3iVector(np.asarray(faces, dtype=np.int32)))
+    mesh = mesh.simplify_quadric_decimation(target_number_of_triangles=target)
+    mesh.remove_unreferenced_vertices()
+    return np.asarray(mesh.vertices, dtype=np.float32), np.asarray(mesh.triangles, dtype=np.int64)
+
+
 SCULTA_MAX_FACES = 200_000  # Sculta refuses to load a mesh with more faces than this
 
 
@@ -220,6 +234,9 @@ def cmd_decimate(args):
             start = time.perf_counter()
             entries.append(('B_meshlab_recolour', v, f, colour_from(source, v), seconds + time.perf_counter() - start,
                             '', {}))
+            start = time.perf_counter()
+            v, f = decimate_open3d(*source[:2], target)
+            entries.append(('C_open3d_recolour', v, f, colour_from(source, v), time.perf_counter() - start, '', {}))
             if args.sculta:
                 raw = os.path.join(args.out, f'{name}_A_sculta_raw_{target}.glb')
                 try:
@@ -252,7 +269,7 @@ def cmd_decimate(args):
 
 LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'tsdf_open3d': 'TSDF Open3D', 'B_meshlab': 'B pymeshlab',
           'B_meshlab_recolour': 'B pymeshlab + 색 다시 입힘', 'A_sculta': 'A Sculta (색 없음)',
-          'A_sculta_recolour': 'A Sculta + 색 다시 입힘'}
+          'A_sculta_recolour': 'A Sculta + 색 다시 입힘', 'C_open3d_recolour': 'C Open3D + 색 다시 입힘'}
 
 
 def size_text(n: int) -> str:
@@ -337,7 +354,7 @@ def cmd_score(args):
 
 
 COLOUR = {'tsdf': '있음', 'B_meshlab': '있음', 'B_meshlab_recolour': '다시 입힘', 'A_sculta': '없음 (Sculta가 버림)',
-          'A_sculta_recolour': '다시 입힘'}
+          'A_sculta_recolour': '다시 입힘', 'C_open3d_recolour': '다시 입힘'}
 
 
 def cmd_table(args):
@@ -384,7 +401,8 @@ def main():
                         help="Sculta's MCP server command, parts split by '|', e.g. node|<path>/bin/sculta-mcp.mjs")
     parser.add_argument('--gltf-transform', help="gltf-transform's command, parts split by '|', for Draco")
     parser.add_argument('--methods', nargs='+',
-                        default=['B_meshlab', 'B_meshlab_recolour', 'A_sculta', 'A_sculta_recolour'])
+                        default=['B_meshlab', 'B_meshlab_recolour', 'A_sculta', 'A_sculta_recolour',
+                                 'C_open3d_recolour'])
     parser.add_argument('--size', type=int, default=320, help='figure cell size')
     parser.add_argument('--suffix', default='', help='added to the figure file name')
     args = parser.parse_args()

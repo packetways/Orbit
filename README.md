@@ -444,13 +444,13 @@ Draco 크기는 거의 그대로다. 8비트 선형 색은 아주 어두운 쪽 
 - 보통의 three.js 페이지처럼 GLTFLoader와 DRACOLoader로 GLB를 연다. 재질은 파일에 든 것을 그대로 쓴다.
 - 읽는 파일 6개(three.js 0.187.0, 0.44 MB)를 [frontend/vendor](frontend/vendor/README.md)에 더했다. 받은 뒤 크기와 SHA-256이
   jsDelivr 목록과 같은지 확인했다. Draco 해독기는 Apache-2.0, 나머지는 MIT다.
-- 할 수 있는 것: 예제(물체 3 × 방법 × 면 수 × Draco 여부, B + 색을 더해 54개) 고르기, 파일 열기, 자동 회전, "빛 비추기"(모양을 보려고
+- 할 수 있는 것: 예제(물체 3 × 방법 × 면 수 × Draco 여부, B + 색과 C + 색을 더해 66개) 고르기, 파일 열기, 자동 회전, "빛 비추기"(모양을 보려고
   카메라 쪽에서 빛을 비춤).
 - 화면 아래에 받기, 풀기(Draco 해독 포함), 첫 화면, fps, 가장 긴 프레임, 면·점 수, 파일 크기가 나온다.
 
 PC 브라우저에서 휴대폰 화면 크기(375×812)로 흉내 내 확인한 것:
 
-- 54개(B + 색 12개 포함) 모두 열렸고, 면 수와 색 유무가 파일과 같았다.
+- 66개(B + 색, C + 색 각 12개 포함) 모두 열렸고, 면 수와 색 유무가 파일과 같았다.
 - 풀기 시간은 Draco 없는 GLB가 0~3 ms, Draco GLB가 2~59 ms다. 줄이기 전 10만~16만 면 메시가 가장 오래 걸렸다.
 - 첫 화면은 70~130 ms였고, 60 fps(화면 한계)였다.
 - 진짜 휴대폰에서는 아직 재지 않았다.
@@ -484,10 +484,55 @@ PC 브라우저에서 휴대폰 화면 크기(375×812)로 흉내 내 확인한 
 그래서 메시는 화질이 아니라 호환성을 위한 것이다. 가우시안을 열 수 없는 곳(일반 3D 프로그램, 게임 엔진, AR 보기, 3D 출력)에
 GLB로 내보내는 용도다. 웹 화면에서 보여 주기에는 가우시안 뷰어가 낫다. 메시를 어디에 쓸지는 팀이 정한다.
 
+**pymeshlab 대신 Open3D (12/12).** pymeshlab은 GPL-3.0이고, B는 저장소 코드가 이를 라이브러리로 직접 불러온다. A의 Sculta는
+저장소 밖에서 따로 실행되는 프로그램으로만 썼으니, B도 같은 기준으로 다시 봤다. 법률 판단은 하지 않고 확인한 사실과 선택지만
+적는다.
+
+- pymeshlab 2025.7.post1의 라이선스는 GPL-3.0이다(PyPI 정보 "GPL3"). 이 저장소는 Apache-2.0이다.
+- pymeshlab을 불러오는 곳은 `scripts/gs_to_mesh.py`의 `decimate_meshlab` 한 곳뿐이다(그 함수 안에서 불러온다).
+  본체 패키지 `src/idol_compress`와 `frontend`는 불러오지 않는다.
+- 다만 `requirements.txt`에 들어 있어서, 설치하면 같이 깔린다. 저장소에는 pymeshlab의 코드나 실행 파일이 없다.
+
+대체 후보로 이미 설치돼 있는 Open3D 0.20(MIT)의 `simplify_quadric_decimation`을 시험했다(C). 모양만 줄이고 색은 B + 색과 같은
+방법으로 다시 입힌다. fast-simplification(MIT, trimesh의 면 줄이기도 이것을 쓴다)은 설치가 필요해서 시험하지 않았다.
+
+| 물체 | 면 | 색 PSNR: B + 색 / C + 색 | 차이 | 윤곽 차이: B + 색 / C + 색 | Draco GLB: B + 색 / C + 색 | 시간: B + 색 / C + 색 |
+|---|---:|---:|---:|---:|---:|---:|
+| 기차 | 20,000 | 33.9 / 33.7 | −0.25 dB | 0.25% / 0.23% | 62 / 62 KB | 3.8 / 1.6 s |
+| 생강빵 집 | 20,000 | 24.7 / 24.3 | −0.48 dB | 0.44% / 0.54% | 71 / 72 KB | 2.3 / 1.4 s |
+| 의자 | 20,000 | 46.8 / 44.6 | **−2.23 dB** | 0.43% / 0.19% | 50 / 48 KB | 0.3 / 0.1 s |
+| 기차 | 5,000 | 27.4 / 27.1 | −0.34 dB | 0.73% / 0.92% | 18 / 18 KB | 1.5 / 0.8 s |
+| 생강빵 집 | 5,000 | 18.6 / 18.5 | −0.07 dB | 1.59% / 2.05% | 19 / 19 KB | 2.8 / 1.5 s |
+| 의자 | 5,000 | 39.5 / 38.8 | −0.74 dB | 1.77% / 1.50% | 16 / 16 KB | 0.5 / 0.2 s |
+
+- 메시 상태는 둘이 같다. 닫혀 있고, 한 덩어리이고, 줄이기 전과 같은 수의 터널(22 · 191 · 4)을 유지한다. 일반 GLB 크기도 같다.
+- 면끼리 뚫고 지나가는 곳은 줄이기 전 메시에 이미 있다(기차, 생강빵 집). 기차에서 B는 이것이 없어졌고, C는 남았다.
+- 기준은 2만 면에서 색 PSNR 차이 0.5 dB 안쪽이다. 기차와 생강빵 집은 안쪽이고, 의자는 2.2 dB 차이로 밖이다. 그래서
+  바로 바꾸지 않고 팀 결정으로 넘겼다.
+- 의자는 둘 다 44 dB가 넘는다. 아래 그림에서도 두 줄이 구별되지 않는다. 윤곽은 C가 더 가깝고(0.19% 대 0.43%), 가우시안과
+  비교한 PSNR도 C가 조금 높다(15.36 대 15.20 dB).
+
+선택지(팀이 고른다):
+
+- 가. C로 바꾸고 `requirements.txt`에서 pymeshlab을 뺀다. B는 비교용으로 스크립트에만 남긴다(pymeshlab을 따로 깔았을
+  때만 돈다). 의자의 차이는 받아들인다. 제안하는 쪽이다. C가 더 빠르고, Open3D는 이미 쓰고 있다.
+- 나. B + 색을 유지하되 떼어 둔다. pymeshlab을 `requirements.txt`에서 빼서 따로 설치하게 한다. GLB 변환은 지금처럼 별도
+  스크립트로만 둔다. 서버는 그 스크립트를 따로 실행해 결과 파일만 받고, pymeshlab을 직접 불러오지 않는다.
+- 다. fast-simplification을 설치해 더 시험한다. C와 같은 계열(QEM)이라 결과가 크게 다르지 않을 수 있다.
+
+그림은 같은 4방향에서 위부터 가우시안, 줄이기 전 메시, 2만 면 B + 색 · C + 색, 5천 면 B + 색 · C + 색이다.
+
+![의자: 가우시안, 줄이기 전 메시, 2만 면과 5천 면의 B + 색, C + 색](results/grids/mesh/fur-bar-stool_open3d.jpg)
+
+![기차: 같은 순서](results/grids/mesh/toy-train_open3d.jpg)
+
+![생강빵 집: 같은 순서](results/grids/mesh/food-gingerbread-house_open3d.jpg)
+
 ```powershell
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py table --out results\outputs\mesh128
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab A_sculta A_sculta_recolour --size 240 --suffix _step3
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab B_meshlab_recolour A_sculta_recolour --size 240 --suffix _recolour
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab_recolour C_open3d_recolour --suffix _open3d
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py score --out results\outputs\mesh128 --size 512
 .\.venv\Scripts\python.exe scripts\viewer_samples.py --mesh results\outputs\mesh128 --only-mesh   # GLB를 frontend\samples\mesh로 (커밋 안 함)
 .\.venv\Scripts\python.exe scripts\serve_viewer.py --lan --port 8796   # 휴대폰에서 출력된 주소의 /viewer/glb.html

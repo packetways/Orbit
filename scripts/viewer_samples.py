@@ -44,6 +44,7 @@ def copy_result(folder: str, name: str) -> dict:
 
 
 MESH_LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'B_meshlab': 'B pymeshlab', 'B_meshlab_recolour': 'B + 색 다시 입힘',
+               'C_open3d_recolour': 'C Open3D + 색',
                'A_sculta_recolour': 'A Sculta + 색 다시 입힘', 'A_sculta': 'A Sculta (색 없음)'}
 
 
