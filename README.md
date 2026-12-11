@@ -543,6 +543,40 @@ GLB로 내보내는 용도다. 웹 화면에서 보여 주기에는 가우시안
 .\.venv\Scripts\python.exe scripts\serve_viewer.py --lan --port 8796   # 휴대폰에서 출력된 주소의 /viewer/glb.html
 ```
 
+### 가짜 백엔드 (12/12)
+
+휴대폰 화면을 백엔드보다 먼저 만들려고 [docs/api.md](docs/api.md) 초안대로 답하는 가짜 서버를 만들었다
+([frontend/mock](frontend/mock/README.md)). 3D는 만들지 않고, 미리 만든 예제 결과 40개 중 하나를 돌려준다. 화면은 진짜
+백엔드가 준비되면 주소만 바꾼다.
+
+- 흐름은 진짜와 같다. 사진을 올리면 작업 번호가 바로 오고, 화면이 1초마다 상태를 묻는다(폴링). 작업자 하나가 차례로
+  처리하는 것처럼 대기 순번 → 처리 중(배경 지우기 → 3D 만들기 → 카메라 맞추기 → 저장) → 완료로 바뀐다. 빠른 모드는
+  한 작업에 8초다.
+- 결과에는 가우시안 .ply, 카메라, 입력 사진, 썸네일, GLB, 생성 시간, 모드가 들어 있다. 비슷한 물체 5개는 DINOv3 클래스
+  토큰의 코사인 유사도로 미리 계산해 둔다.
+- 실패도 흉내 낸다. 파일 이름이나 주소에 표시를 하면 "물체를 찾지 못함"으로 끝난다. 사진이 아닌 파일이나 HEIC는 400,
+  60 MB를 넘으면 413, 대기열이 차면 503을 준다.
+- 올린 파일은 형식과 크기만 보고 버린다. 저장하지 않는다. 표준 라이브러리만 쓴다.
+
+예제 40개의 GLB는 이번에 C + 색(Open3D, 2만 면, Draco)으로 만들었다. 모두 닫힌 메시이고, 크기는 47~71 KB다. TSDF는
+0.4~4.0 s(처음 하나가 가장 오래 걸림), 면 줄이기와 색 입히기는 0.1~1.6 s다.
+
+점검 스크립트(`frontend/mock/check.py`)가 올리기부터 오류까지 26가지를 확인한다. 가짜 서버에서 26개 모두 통과했다.
+두 작업을 연달아 올리면 두 번째가 순번 1로 기다렸다가, 단계를 하나씩 거쳐 16 s 안에 둘 다 끝났다. PC 브라우저에서는
+다른 주소(뷰어 시험 서버)의 페이지가 CORS 허용을 받아 사진을 올리고, 결과 .ply와 GLB를 지시 10의 두 뷰어로 열었다.
+콘솔 오류는 없었다. 같은 점검을 `--base <주소> --real`로 진짜 백엔드에 돌리면 약속을 지키는지 볼 수 있다.
+
+api.md에 더한 것은 결과의 `mesh`(GLB)와 비슷한 물체의 `camera_url`이다. GLB를 작업마다 만들지와, 값이 틀린 필드의
+응답 코드는 "정할 것"에 넣었다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py tsdf --objects <이름들> --resolution 128 --out results\outputs\mesh_demo
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py decimate --objects <이름들> --out results\outputs\mesh_demo --faces 20000 --gltf-transform "node|<gltf-transform-cli>/bin/cli.js"
+.\.venv\Scripts\python.exe frontend\mock\prepare.py      # frontend\samples\mock\catalog.json (커밋 안 함)
+.\.venv\Scripts\python.exe frontend\mock\server.py       # http://localhost:8797
+.\.venv\Scripts\python.exe frontend\mock\check.py        # 다른 창에서
+```
+
 ## 구조
 
 ```
@@ -556,8 +590,8 @@ scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, b
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py), 가우시안→메시(mesh.py)
-frontend/           웹 화면: viewer/ 3D 뷰어(Spark)와 GLB 시험 페이지, vendor/ 같이 두는 라이브러리(MIT, Draco 해독기만
-                    Apache-2.0), samples/ 로컬 예제(커밋 안 함)
+frontend/           웹 화면: viewer/ 3D 뷰어(Spark)와 GLB 시험 페이지, mock/ 가짜 백엔드(api.md대로 답함), vendor/ 같이
+                    두는 라이브러리(MIT, Draco 해독기만 Apache-2.0), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
 third_party/idol-sdk  원본 추론 코드 (git 서브모듈, 52e558a 고정, 수정 금지)

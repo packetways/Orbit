@@ -1,0 +1,70 @@
+# 가짜 백엔드 (`frontend/mock/`)
+
+[docs/api.md](../../docs/api.md) 초안과 같은 주소에 같은 JSON으로 답하는 작은 서버다. 3D를 실제로 만들지는 않는다. 사진을
+받으면 미리 만든 예제 결과 하나를 돌려준다. 그래서 GPU나 Django 없이도 휴대폰 화면을 끝까지 만들고 시험할 수 있다.
+
+## 두 가지 개념
+
+- **올리고 나서 주기적으로 묻기(폴링).** 사진은 `POST /api/v1/jobs/photo` 한 번으로 올린다. 3D를 만드는 데 10초 넘게
+  걸리므로, 서버는 그동안 연결을 붙잡지 않고 작업 번호만 바로 돌려준다. 그 뒤 화면이 1초마다
+  `GET /api/v1/jobs/{번호}`로 상태를 묻고, `done`이나 `failed`가 오면 멈춘다. 서버가 먼저 알려 주는 방식(SSE,
+  WebSocket)보다 단순하다. 휴대폰 연결이 잠깐 끊겨도 다음 물음에서 이어진다.
+- **가짜 서버로 먼저 만드는 이유.** 약속(api.md)만 같으면 화면과 백엔드를 따로, 동시에 만들 수 있다. 실패나 긴
+  대기열처럼 진짜 서버에서는 일부러 만들기 어려운 경우도 마음대로 만들어 화면을 시험할 수 있다. 진짜 백엔드가
+  준비되면 화면은 주소만 바꾼다. 같은 점검(`check.py`)을 진짜 서버에도 돌려 약속을 지키는지 확인한다.
+
+## 해 보기
+
+```powershell
+# 1. 예제 목록 만들기 (한 번만). results/outputs의 결과 40개, GLB, 비슷한 물체 목록을 frontend/samples/mock/catalog.json에 적는다
+.\.venv\Scripts\python.exe frontend\mock\prepare.py
+# 2. 서버 켜기 (표준 라이브러리만 쓴다)
+.\.venv\Scripts\python.exe frontend\mock\server.py               # http://localhost:8797
+# 3. 다른 창에서 흐름 점검: 올리기 → 대기 → 처리 중 → 완료 → 파일 → 비슷한 물체 → 오류들
+.\.venv\Scripts\python.exe frontend\mock\check.py
+```
+
+- 결과 파일(.ply 등)은 복사하지 않고 있는 자리에서 읽는다. `catalog.json`에 적힌 파일만 내준다.
+- GLB는 `scripts/gs_to_mesh.py`의 `tsdf --resolution 128`과 `decimate --faces 20000`으로 만든 C + 색 Draco GLB다
+  (`results/outputs/mesh_demo`). 없으면 그 예제의 `mesh`가 `null`이다.
+- 비슷한 물체는 `scripts/similar.py build`로 만든 DB(`results/outputs/embeddings/demo94.npz`)가 있으면 진짜
+  코사인 유사도를 쓴다. 없으면 같은 종류(`food-`, `fur-` 등)끼리 높게 나오는 대신 값이다.
+- `frontend/samples/`는 git에 올라가지 않는다. 결과 파일은 저장소에 없고, 유사도 목록은 각자 받은 DINOv3로 만든 것이기
+  때문이다. 사용자 사진 폴더(`results/outputs/app`)는 `prepare.py`가 거부한다.
+- 같은 와이파이의 휴대폰에서 열려면 `--lan`을 붙인다. Windows가 방화벽 허용을 한 번 묻는다.
+
+## 흉내 내는 것
+
+| 주소 | 하는 일 |
+|---|---|
+| `GET /api/v1/health` | `{"photo_worker": "ready", "mock": true}`. `--warmup 30`이면 켠 뒤 30초 동안 `warming_up` |
+| `POST /api/v1/jobs/photo` | 파일 앞부분으로 JPG·PNG·WEBP인지 보고, 크기를 본 뒤 버린다(저장하지 않는다). 예제 이름과 같은 파일(예: `food-avocado.webp`)이면 그 예제를, 아니면 파일 내용으로 하나를 고른다. 같은 사진은 늘 같은 결과다 |
+| `GET /api/v1/jobs/{번호}` | 작업자 하나가 차례로 처리하는 것처럼 시계로 계산한다. `queued`(순번, 어림 대기 시간) → `running`(`find_object` 1초 → `generate` 4초, quality는 8초 → `fit_camera` 2초 → `saving` 1초) → `done`. `--speed 0.2`면 다섯 배 빠르다 |
+| `GET /api/v1/jobs/{번호}/similar?limit=5` | 미리 계산한 상위 목록. 끝나기 전에는 409 `not_ready` |
+| `/media/jobs/{번호}/...`, `/media/catalog/demo/...` | 결과 파일과 추천 물체의 파일 |
+| 그 밖의 주소 | `frontend/` 아래 파일(예: `/viewer/demo.html`). 화면과 API가 같은 주소라 CORS가 필요 없다 |
+
+실패를 보려면:
+
+- 파일 이름에 `no_object`나 `fail`이 들어 있거나, 폼 필드 `mock_outcome=no_object|failed`, 또는 올리는 주소에
+  `?mock=no_object|failed`를 붙인다. 작업이 진짜처럼 `failed`와 `error`로 끝난다.
+- 사진이 아닌 파일이나 아이폰 HEIC는 400 `bad_file`, 60 MB를 넘으면 413 `too_large`다.
+- 기다리는 작업이 `--queue-max`(기본 20)개면 503 `queue_full`이다.
+
+## 초안(api.md)에 더한 것
+
+- 결과의 `mesh`: GLB 파일(C + 색, 2만 면, Draco). "3D 파일 내려받기"에 쓴다. 지시 12에서 더했고 api.md에도 적었다.
+- 비슷한 물체의 `camera_url`: 누르면 그 물체를 사진 방향에서 보여 주려고 더했다. api.md에도 적었다.
+- 값이 틀린 필드(`mode` 등)는 400 `bad_request`, 동영상 올리기는 501 `not_implemented`(준비 중)로 답한다. 둘 다
+  진짜 백엔드와 맞출 것이다(api.md의 "정할 것").
+
+## 진짜 백엔드로 바꿀 때
+
+화면은 API 주소 하나만 바꾼다. 같은 점검을 진짜 서버에도 돌린다. `--real`은 일부러 실패시키는 단계를 건너뛴다.
+
+```powershell
+.\.venv\Scripts\python.exe frontend\mock\check.py --base http://<백엔드 주소> --real
+```
+
+화면을 다른 주소에서 띄우면(예: Vite 개발 서버), 백엔드가 그 주소를 CORS로 허용해야 한다. 가짜 서버에서는
+`--allow-origin http://localhost:5173`처럼 정확한 주소를 준다(`*`는 쓰지 않는다).
