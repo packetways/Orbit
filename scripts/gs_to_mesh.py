@@ -5,15 +5,17 @@ tsdf      renders each result's Gaussians from 62 directions (colour + depth), f
           <name>_tsdf.glb and <name>_tsdf.json; with --open3d also the same fusion done by Open3D.
 decimate  cuts each TSDF mesh down to --faces triangles, two ways:
             B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex, GLB written by trimesh;
-            A: Sculta's `decimate` (an outside GPL-3.0 command; give its path with --sculta, nothing of it is in this
-               repository). Sculta drops vertex colour, so A is also written a second time with the colour of the
-               nearest point on the TSDF mesh put back.
+            A: Sculta's `decimate` (an outside GPL-3.0 program, run through its MCP server; give its command with
+               --sculta, nothing of it is in this repository). Sculta loads at most 200,000 faces, so bigger meshes
+               are cut to 200,000 by B first. Sculta drops vertex colour, so A is also written a second time with the
+               colour of the nearest point on the TSDF mesh put back.
           GLBs are written plain and, if gltf-transform is given (--gltf-transform), Draco-compressed.
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
 
 Usage (from the repository root):
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py tsdf --open3d
-  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py decimate --faces 20000 5000 --sculta <sculta.mjs>
+  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py decimate --faces 20000 5000 `
+      --sculta "node|<sculta-3d>/bin/sculta-mcp.mjs" --gltf-transform "node|<gltf-transform-cli>/bin/cli.js"
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py figure"""
 import argparse
 import json
@@ -93,82 +95,138 @@ def gltf_transform_draco(path_in: str, path_out: str, tool: str) -> float:
 
 
 def decimate_meshlab(vertices, faces, colors, target: int):
-    """B: quadric edge collapse with vertex colour kept (MeshLab's filter), boundary kept, no flips."""
+    """B: quadric edge collapse with vertex colour kept (MeshLab's filter), boundary and topology kept, no flips.
+
+    Keeping topology stops the collapse from pinching thin parts into edges shared by 3+ faces (non-manifold) and from
+    closing tunnels; the price is that a mesh with many small tunnels cannot get below a certain face count."""
     import pymeshlab
     ms = pymeshlab.MeshSet()
     ms.add_mesh(pymeshlab.Mesh(vertex_matrix=vertices, face_matrix=faces,
                                v_color_matrix=np.asarray(colors, dtype=np.float64) / 255))
     ms.meshing_decimation_quadric_edge_collapse(targetfacenum=target, preservenormal=True, preserveboundary=True,
-                                                optimalplacement=True, planarquadric=True, qualitythr=0.3)
+                                                preservetopology=True, optimalplacement=True, planarquadric=True,
+                                                qualitythr=0.3)
     m = ms.current_mesh()
     rgba = (np.clip(m.vertex_color_matrix(), 0, 1) * 255).round().astype(np.uint8)
     return m.vertex_matrix(), m.face_matrix(), rgba
 
 
+SCULTA_MAX_FACES = 200_000  # Sculta refuses to load a mesh with more faces than this
+
+
 def decimate_sculta(glb_in: str, glb_out: str, target: int, sculta: str):
-    """A: Sculta's decimate on the GLB (y-up), run as its own program. -> (vertices in Idol's frame, faces, log)."""
+    """A: Sculta's decimate on the GLB (y-up), run as its own program. -> (vertices in Idol's frame, faces, log).
+
+    Sculta's npm build refuses to read files from disk in its plain `eval` command ("filesystem import disabled in
+    sandboxed mode"); its MCP server, shipped in the same package (bin/sculta-mcp.mjs), reads the files a script names.
+    So the script goes to that server as two JSON lines on stdin (initialize, then the eval tool) and the answer comes
+    back on stdout. Nothing of Sculta is imported here: it stays a separate program."""
     import trimesh
     folder = os.path.dirname(os.path.abspath(glb_out))
-    script = os.path.join(folder, os.path.basename(glb_out) + '.sculta')
-    with open(script, 'w', encoding='utf-8') as f:
-        f.write(f'part = load("{os.path.basename(glb_in)}") | decimate(faces={target})\n')
     if os.path.dirname(os.path.abspath(glb_in)) != folder:
         shutil.copyfile(glb_in, os.path.join(folder, os.path.basename(glb_in)))
-    run = subprocess.run([*sculta.split('|'), 'eval', '--no-strict', '--out', os.path.basename(glb_out),
-                          os.path.basename(script)], cwd=folder, capture_output=True, text=True, encoding='utf-8')
-    if run.returncode != 0:
-        raise RuntimeError(f'sculta failed ({run.returncode}): {run.stderr.strip() or run.stdout.strip()}')
+    code = f'part = load("{os.path.basename(glb_in)}") | decimate(faces={target})'
+    requests = [
+        {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+         'params': {'protocolVersion': '2024-11-05', 'capabilities': {},
+                    'clientInfo': {'name': 'gs_to_mesh', 'version': '1'}}},
+        {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+         'params': {'name': 'eval', 'arguments': {'code': code, 'strict': False,
+                                                  'out': [os.path.basename(glb_out)]}}},
+    ]
+    if os.path.exists(glb_out):
+        os.remove(glb_out)
+    run = subprocess.run(sculta.split('|'), input=''.join(json.dumps(r) + '\n' for r in requests), cwd=folder,
+                         capture_output=True, text=True, encoding='utf-8', timeout=1800)
+    answer = next((json.loads(line) for line in run.stdout.splitlines() if line.strip().startswith('{')
+                   and json.loads(line).get('id') == 2), None)
+    text = '' if answer is None else '\n'.join(c.get('text', '') for c in answer.get('result', {}).get('content', []))
+    if answer is None or answer.get('result', {}).get('isError') or not os.path.exists(glb_out):
+        raise RuntimeError(f'sculta failed: {(text or run.stderr or run.stdout).strip()[:500]}')
     mesh = trimesh.load(glb_out, force='mesh', process=False)
+    mesh.merge_vertices()  # Sculta writes a vertex per face corner; weld them back by position
     vertices = np.asarray(mesh.vertices) @ meshing.GLTF_FROM_IDOL  # back to Idol's z-up frame
-    return vertices, np.asarray(mesh.faces), (run.stdout + run.stderr).strip()
+    return vertices, np.asarray(mesh.faces), f'{code}\n{text}'.strip()
 
 
-def colour_from(reference, vertices) -> np.ndarray:
-    """Colour of the nearest point on the reference mesh (barycentric on its nearest face)."""
-    import trimesh
-    ref_v, ref_f, ref_c = reference
-    mesh = trimesh.Trimesh(ref_v, ref_f, process=False)
-    closest, _, face = trimesh.proximity.closest_point(mesh, vertices)
-    bary = trimesh.triangles.points_to_barycentric(mesh.triangles[face], closest)
-    rgb = (bary[:, :, None] * ref_c[ref_f[face]][:, :, :3].astype(np.float64)).sum(1)
+def colour_from(reference, vertices, k: int = 4) -> np.ndarray:
+    """Colour from the reference mesh: its k nearest vertices, weighted by 1/distance. The TSDF mesh has a vertex about
+    every voxel (4.3 mm), so its nearest vertices stand in well for the nearest surface point."""
+    from scipy.spatial import cKDTree
+    ref_v, _, ref_c = reference
+    distance, index = cKDTree(ref_v).query(vertices, k=k)
+    weight = 1 / np.maximum(distance, 1e-6)
+    rgb = (weight[:, :, None] * ref_c[index][:, :, :3].astype(np.float64)).sum(1) / weight.sum(1, keepdims=True)
     return np.concatenate([np.clip(rgb, 0, 255).round().astype(np.uint8), np.full((len(rgb), 1), 255, np.uint8)], 1)
 
 
+def mesh_stats(vertices, faces) -> dict:
+    """Edges with one face (holes), with 3+ faces (non-manifold), and the genus (tunnels) from V - E + F = 2 - 2g, which
+    holds for a closed mesh in one piece."""
+    edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
+    _, count = np.unique(edges, axis=0, return_counts=True)
+    stats = {'boundary_edges': int((count == 1).sum()), 'nonmanifold_edges': int((count > 2).sum())}
+    if stats['boundary_edges'] == 0 and stats['nonmanifold_edges'] == 0:
+        used = len(np.unique(faces))
+        stats['genus'] = int((2 - (used - len(count) + len(faces))) // 2)
+    return stats
+
+
 def cmd_decimate(args):
+    def draco(row, stem):
+        if args.gltf_transform:
+            try:
+                row['draco_seconds'] = round(gltf_transform_draco(stem + '.glb', stem + '_draco.glb',
+                                                                  args.gltf_transform), 3)
+                row['draco_glb_bytes'] = os.path.getsize(stem + '_draco.glb')
+            except Exception as error:  # noqa: BLE001
+                row['draco_error'] = str(error)[:200]
+
     rows = []
     for name in args.objects:
         source = load_mesh(os.path.join(args.out, name + '_tsdf.ply'))
+        row = {'object': name, 'method': 'tsdf', 'faces': int(len(source[1])), 'vertices': int(len(source[0])),
+               **mesh_stats(*source[:2]), 'glb_bytes': os.path.getsize(os.path.join(args.out, name + '_tsdf.glb'))}
+        draco(row, os.path.join(args.out, name + '_tsdf'))  # the whole mesh, Draco only, for comparison
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+        sculta_in, pre_seconds, pre_note = os.path.join(args.out, name + '_tsdf.glb'), 0.0, ''
+        if args.sculta and len(source[1]) > SCULTA_MAX_FACES:
+            # over Sculta's import limit: cut to the limit with B first, then let Sculta do the rest
+            start = time.perf_counter()
+            pre = decimate_meshlab(*source, SCULTA_MAX_FACES)
+            pre_seconds = time.perf_counter() - start
+            sculta_in = os.path.join(args.out, f'{name}_pre_{SCULTA_MAX_FACES}.glb')
+            meshing.to_trimesh(*pre, gltf_frame=True).export(sculta_in)
+            pre_note = (f'pymeshlab {len(source[1]):,} -> {len(pre[1]):,} faces first ({pre_seconds:.1f} s, '
+                        f'{json.dumps(mesh_stats(*pre[:2]))})')
         for target in args.faces:
             entries = []
             start = time.perf_counter()
             v, f, c = decimate_meshlab(*source, target)
-            entries.append(('B_meshlab', v, f, c, time.perf_counter() - start, ''))
+            entries.append(('B_meshlab', v, f, c, time.perf_counter() - start, '', {}))
             if args.sculta:
+                raw = os.path.join(args.out, f'{name}_A_sculta_raw_{target}.glb')
                 try:
                     start = time.perf_counter()
-                    v, f, log = decimate_sculta(os.path.join(args.out, name + '_tsdf.glb'),
-                                                os.path.join(args.out, f'{name}_A_sculta_raw_{target}.glb'),
-                                                target, args.sculta)
-                    seconds = time.perf_counter() - start
+                    v, f, log = decimate_sculta(sculta_in, raw, target, args.sculta)
+                    seconds = pre_seconds + time.perf_counter() - start
+                    extra = {'sculta_glb_bytes': os.path.getsize(raw), 'pre_reduced': pre_note}
                     grey = np.tile(np.array([[200, 200, 200, 255]], np.uint8), (len(v), 1))
-                    entries.append(('A_sculta', v, f, grey, seconds, log))
+                    entries.append(('A_sculta', v, f, grey, seconds, log, extra))
                     start = time.perf_counter()
                     entries.append(('A_sculta_recolour', v, f, colour_from(source, v),
-                                    seconds + time.perf_counter() - start, log))
+                                    seconds + time.perf_counter() - start, log, extra))
                 except Exception as error:  # noqa: BLE001 - recorded in the table
-                    rows.append({'object': name, 'method': 'A_sculta', 'target': target, 'error': str(error)})
+                    rows.append({'object': name, 'method': 'A_sculta', 'target': target, 'error': str(error),
+                                 'pre_reduced': pre_note})
                     print(name, target, 'A_sculta failed:', error, flush=True)
-            for method, v, f, c, seconds, log in entries:
+            for method, v, f, c, seconds, log, extra in entries:
                 stem = os.path.join(args.out, f'{name}_{method}_{target}')
                 row = {'object': name, 'method': method, 'target': target, 'faces': int(len(f)),
-                       'vertices': int(len(v)), 'seconds': round(seconds, 3), **save_mesh(stem, v, f, c)}
-                if args.gltf_transform:
-                    try:
-                        row['draco_seconds'] = round(gltf_transform_draco(stem + '.glb', stem + '_draco.glb',
-                                                                          args.gltf_transform), 3)
-                        row['draco_glb_bytes'] = os.path.getsize(stem + '_draco.glb')
-                    except Exception as error:  # noqa: BLE001
-                        row['draco_error'] = str(error)[:200]
+                       'vertices': int(len(v)), 'seconds': round(seconds, 3), **mesh_stats(v, f),
+                       **save_mesh(stem, v, f, c), **extra}
+                draco(row, stem)
                 if log:
                     row['log'] = log[-300:]
                 rows.append(row)
@@ -219,7 +277,8 @@ def main():
     parser.add_argument('--image-size', type=int, default=512, help='render size for the fusion')
     parser.add_argument('--open3d', action='store_true', help='also fuse with Open3D, for comparison')
     parser.add_argument('--faces', type=int, nargs='+', default=[20000, 5000])
-    parser.add_argument('--sculta', help="Sculta's command, parts split by '|', e.g. node|<path>/bin/sculta.mjs")
+    parser.add_argument('--sculta',
+                        help="Sculta's MCP server command, parts split by '|', e.g. node|<path>/bin/sculta-mcp.mjs")
     parser.add_argument('--gltf-transform', help="gltf-transform's command, parts split by '|', for Draco")
     parser.add_argument('--methods', nargs='+', default=['B_meshlab', 'A_sculta', 'A_sculta_recolour'])
     parser.add_argument('--size', type=int, default=320, help='figure cell size')
