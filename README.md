@@ -404,20 +404,46 @@ Draco 크기는 거의 그대로다. 8비트 선형 색은 아주 어두운 쪽 
 - **의자:** 5천 면까지 모두 원래와 구별하기 어렵다.
 - 줄이기 전 메시부터 가우시안보다 색이 조금 탁하다(1단계에서 본 것). 면을 줄이면 거기서 더 잃는다.
 - A + 색이 더 또렷한 이유: B는 점을 합칠 때 색도 평균 내므로 줄일수록 번진다. A + 색은 줄인 뒤 원래 메시에서 색을 다시
-  가져온다. B로 줄인 다음 색만 다시 입히는 조합은 아직 시험하지 않았다.
+  가져온다. 그래서 B로 줄인 다음 색만 다시 입히는 조합(B + 색)도 시험했다(아래).
+
+**B + 색 다시 입히기.** B로 줄인 메시는 그대로 두고, 점마다 줄이기 전 메시에서 가장 가까운 점 4개의 색을 거리 가중 평균으로
+다시 넣는다(A + 색과 같은 방법). 면, GLB 크기, 메시 상태는 B와 같고, 더 드는 시간은 0.1 s 안쪽이다.
+
+눈대중을 넘으려고 수치로도 쟀다(`gs_to_mesh.py score`). 메시를 8방향(45°마다, 20° 위)에서 빛 없이 512×512로 그려
+줄이기 전 메시와 비교한다. 두 가지를 따로 본다.
+
+- 색: 둘 다 물체가 보이는 픽셀에서 잰 PSNR(높을수록 같다).
+- 윤곽: 한쪽에만 물체가 보이는 픽셀의 비율. 가는 부분이 한 픽셀만 움직여도 PSNR이 크게 떨어지므로 따로 본다.
+
+| 물체 | 면 | 색 PSNR: B | B + 색 | A + 색 | 윤곽 차이: B (= B + 색) | A + 색 |
+|---|---:|---:|---:|---:|---:|---:|
+| 기차 | 20,000 | 31.2 | **33.9** | 33.7 | 0.25% | 0.23% |
+| | 5,000 | 24.7 | **27.4** | 27.4 | 0.73% | 0.90% |
+| 생강빵 집 | 20,000 | 22.3 | **24.7** | 24.1 | 0.44% | 0.54% |
+| | 5,000 | 17.2 | **18.6** | 18.3 | 1.59% | 2.01% |
+| 의자 | 20,000 | 44.8 | **46.8** | 44.8 | 0.43% | 0.19% |
+| | 5,000 | 36.0 | **39.5** | 38.3 | 1.77% | 1.51% |
+
+- 색은 여섯 경우 모두 B + 색이 가장 좋다. B보다 1.4~3.5 dB, A + 색보다 0.1~2.0 dB 높다.
+- 윤곽은 의자에서 A가 낫다. 가는 다리의 테두리가 B에서 조금 더 움직인다. 그림으로는 구별이 안 된다.
+- 가우시안과 직접 비교한 PSNR(색과 윤곽을 같이 봄)에서도 B + 색이 기차와 생강빵 집에서 B보다 0.4~1.0 dB 높다. 의자는
+  세 방법이 15.1~15.5 dB로 비슷하다. 가우시안과 메시는 다리 굵기부터 달라서 이 값은 물체끼리 비교하지 않는다.
+- 그림([기차](results/grids/mesh/toy-train_recolour.jpg), [생강빵 집](results/grids/mesh/food-gingerbread-house_recolour.jpg),
+  [의자](results/grids/mesh/fur-bar-stool_recolour.jpg))에서도 기차 5천 면의 번진 빨강이 B + 색에서 사라진다. 생강빵 집 2만
+  면의 사탕도 B보다 또렷하다.
 
 **휴대폰 GLB 뷰어:** [frontend/viewer/glb.html](frontend/viewer/glb.html)을 만들었다.
 
 - 보통의 three.js 페이지처럼 GLTFLoader와 DRACOLoader로 GLB를 연다. 재질은 파일에 든 것을 그대로 쓴다.
 - 읽는 파일 6개(three.js 0.187.0, 0.44 MB)를 [frontend/vendor](frontend/vendor/README.md)에 더했다. 받은 뒤 크기와 SHA-256이
   jsDelivr 목록과 같은지 확인했다. Draco 해독기는 Apache-2.0, 나머지는 MIT다.
-- 할 수 있는 것: 예제 42개(물체 3 × 방법 × 면 수 × Draco 여부) 고르기, 파일 열기, 자동 회전, "빛 비추기"(모양을 보려고
+- 할 수 있는 것: 예제(물체 3 × 방법 × 면 수 × Draco 여부, B + 색을 더해 54개) 고르기, 파일 열기, 자동 회전, "빛 비추기"(모양을 보려고
   카메라 쪽에서 빛을 비춤).
 - 화면 아래에 받기, 풀기(Draco 해독 포함), 첫 화면, fps, 가장 긴 프레임, 면·점 수, 파일 크기가 나온다.
 
 PC 브라우저에서 휴대폰 화면 크기(375×812)로 흉내 내 확인한 것:
 
-- 42개 모두 열렸고, 면 수와 색 유무가 파일과 같았다.
+- 54개(B + 색 12개 포함) 모두 열렸고, 면 수와 색 유무가 파일과 같았다.
 - 풀기 시간은 Draco 없는 GLB가 0~3 ms, Draco GLB가 2~59 ms다. 줄이기 전 10만~16만 면 메시가 가장 오래 걸렸다.
 - 첫 화면은 70~130 ms였고, 60 fps(화면 한계)였다.
 - 진짜 휴대폰에서는 아직 재지 않았다.
@@ -426,23 +452,24 @@ PC 브라우저에서 휴대폰 화면 크기(375×812)로 흉내 내 확인한 
 
 | | 기차 | 생강빵 집 | 의자 |
 |---|---|---|---|
-| 2만 면, B 또는 A + 색 (GLB 0.28 MB, Draco 48~72 KB) | 충족 | 충족 | 충족 |
-| 5천 면, B 또는 A + 색 (GLB 65~71 KB, Draco 16~19 KB) | 충족 (B는 색 경계 번짐) | 경계선: 집은 알아보지만 사탕 무늬가 얼룩 | 충족 |
+| 2만 면, B · B + 색 · A + 색 (GLB 0.28 MB, Draco 48~72 KB) | 충족 | 충족 | 충족 |
+| 5천 면, B · B + 색 · A + 색 (GLB 65~71 KB, Draco 16~19 KB) | 충족 (B만 색 경계 번짐) | 경계선: 집은 알아보지만 사탕 무늬가 얼룩 | 충족 |
 | A만 (색 없음) | 미달 (색) | 미달 (색) | 미달 (색) |
 | 줄이기 전 메시 | 충족 (1.42 MB) | 일반 GLB는 3.16 MB로 초과, Draco면 447 KB로 충족 | 충족 (0.52 MB) |
 
-제안은 **2만 면 + Draco**(48~72 KB)를 기본 후보로 두는 것이다. 최종 판정은 휴대폰에서 직접 본 뒤 팀이 한다. 두 방법의
-차이는 아래와 같다.
+제안은 **B + 색, 2만 면, Draco**(50~71 KB)를 기본 후보로 두는 것이다. 최종 판정은 휴대폰에서 직접 본 뒤 팀이 한다. 고른
+이유는 아래와 같다.
 
-- 크기와 시간은 거의 같다.
-- B는 파이썬 안에서 끝나고 색을 그대로 둔다.
-- A는 Node.js와 저장소 밖 GPL 프로그램이 필요하다. 20만 면 제한이 있고, 색을 다시 입혀야 한다. 생강빵 집에서는 읽어 들일 때
-  깨진 모서리 3곳이 생긴다.
-- 색은 5천 면에서 A + 색이 낫다.
+- 크기와 시간은 세 방법이 거의 같다.
+- B + 색은 파이썬 안에서 끝나고 색이 가장 좋다.
+- A는 Node.js와 저장소 밖 GPL 프로그램이 필요하다. 20만 면 제한이 있고, 생강빵 집에서는 읽어 들일 때 깨진 모서리 3곳이
+  생긴다. 가는 부분의 윤곽은 A가 조금 낫다(의자).
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py table --out results\outputs\mesh128
 .\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab A_sculta A_sculta_recolour --size 240 --suffix _step3
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py figure --out results\outputs\mesh128 --methods B_meshlab B_meshlab_recolour A_sculta_recolour --size 240 --suffix _recolour
+.\.venv\Scripts\python.exe scripts\gs_to_mesh.py score --out results\outputs\mesh128 --size 512
 .\.venv\Scripts\python.exe scripts\viewer_samples.py --mesh results\outputs\mesh128 --only-mesh   # GLB를 frontend\samples\mesh로 (커밋 안 함)
 .\.venv\Scripts\python.exe scripts\serve_viewer.py --lan --port 8796   # 휴대폰에서 출력된 주소의 /viewer/glb.html
 ```

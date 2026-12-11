@@ -43,8 +43,8 @@ def copy_result(folder: str, name: str) -> dict:
     return entry
 
 
-MESH_LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'B_meshlab': 'B pymeshlab', 'A_sculta_recolour': 'A Sculta + 색 다시 입힘',
-               'A_sculta': 'A Sculta (색 없음)'}
+MESH_LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'B_meshlab': 'B pymeshlab', 'B_meshlab_recolour': 'B + 색 다시 입힘',
+               'A_sculta_recolour': 'A Sculta + 색 다시 입힘', 'A_sculta': 'A Sculta (색 없음)'}
 
 
 def copy_meshes(folder: str, cameras: str) -> int:

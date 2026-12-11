@@ -4,7 +4,8 @@ tsdf      renders each result's Gaussians from 62 directions (colour + depth), f
           takes the surface (src/idol_compress/mesh.py). Writes <name>_tsdf.ply (Idol's z-up frame, colour per vertex),
           <name>_tsdf.glb and <name>_tsdf.json; with --open3d also the same fusion done by Open3D.
 decimate  cuts each TSDF mesh down to --faces triangles, two ways:
-            B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex;
+            B: pymeshlab quadric edge collapse (QEM) with colour kept per vertex (averaged as points merge), and
+               the same mesh once more with the colour of the nearest points on the TSDF mesh put back;
             A: Sculta's `decimate` (an outside GPL-3.0 program, run through its MCP server; give its command with
                --sculta, nothing of it is in this repository). Sculta loads at most 200,000 faces, so bigger meshes
                are cut to 200,000 by B first. Sculta drops vertex colour, so A is also written a second time with the
@@ -13,13 +14,16 @@ decimate  cuts each TSDF mesh down to --faces triangles, two ways:
           is given (--gltf-transform), Draco-compressed.
 figure    Gaussians, TSDF mesh and decimated meshes from the same 4 directions.
 table     the comparison table (Markdown) from <out>/decimate.json and the <name>_tsdf.json files.
+score     how close the meshes stay, from unshaded renders in 8 directions: PSNR against the Gaussians, and colour
+          PSNR and outline difference against the TSDF mesh; writes <out>/score.json.
 
 Usage (from the repository root):
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py tsdf --open3d
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py decimate --faces 20000 5000 `
       --sculta "node|<sculta-3d>/bin/sculta-mcp.mjs" --gltf-transform "node|<gltf-transform-cli>/bin/cli.js"
   .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py figure
-  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py table"""
+  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py table
+  .venv\\Scripts\\python.exe scripts\\gs_to_mesh.py score --size 512"""
 import argparse
 import json
 import math
@@ -42,12 +46,12 @@ OUT = 'results/outputs/mesh'
 FIGURES = 'results/grids/mesh'
 
 
-def figure_views(camera_file: str, distance: float = 2.5, elevation: float = 20.0):
-    """4 directions around the object, starting from the side the photo was taken from."""
+def figure_views(camera_file: str, distance: float = 2.5, elevation: float = 20.0, turns: int = 4):
+    """`turns` directions around the object (4: every 90°), starting from the side the photo was taken from."""
     with open(camera_file, encoding='utf-8') as f:
         yaw = json.load(f)['yaw']
-    return torch.stack([look_at(distance * direction(yaw + math.radians(a), math.radians(elevation)))
-                        for a in (0, 90, 180, 270)])
+    return torch.stack([look_at(distance * direction(yaw + 2 * math.pi * i / turns, math.radians(elevation)))
+                        for i in range(turns)])
 
 
 def load_mesh(path: str):
@@ -209,7 +213,13 @@ def cmd_decimate(args):
             entries = []
             start = time.perf_counter()
             v, f, c = decimate_meshlab(*source, target)
-            entries.append(('B_meshlab', v, f, c, time.perf_counter() - start, '', {}))
+            seconds = time.perf_counter() - start
+            entries.append(('B_meshlab', v, f, c, seconds, '', {}))
+            # the same mesh with its colours taken again from the TSDF mesh, as A gets them (B averages colours
+            # while it merges points, so they smear as the mesh gets coarser)
+            start = time.perf_counter()
+            entries.append(('B_meshlab_recolour', v, f, colour_from(source, v), seconds + time.perf_counter() - start,
+                            '', {}))
             if args.sculta:
                 raw = os.path.join(args.out, f'{name}_A_sculta_raw_{target}.glb')
                 try:
@@ -241,7 +251,8 @@ def cmd_decimate(args):
 
 
 LABELS = {'tsdf': 'TSDF 메시 (줄이기 전)', 'tsdf_open3d': 'TSDF Open3D', 'B_meshlab': 'B pymeshlab',
-          'A_sculta': 'A Sculta (색 없음)', 'A_sculta_recolour': 'A Sculta + 색 다시 입힘'}
+          'B_meshlab_recolour': 'B pymeshlab + 색 다시 입힘', 'A_sculta': 'A Sculta (색 없음)',
+          'A_sculta_recolour': 'A Sculta + 색 다시 입힘'}
 
 
 def size_text(n: int) -> str:
@@ -286,7 +297,47 @@ def cmd_figure(args):
         print(path, flush=True)
 
 
-COLOUR = {'tsdf': '있음', 'B_meshlab': '있음', 'A_sculta': '없음 (Sculta가 버림)', 'A_sculta_recolour': '다시 입힘'}
+def psnr(image: torch.Tensor, reference: torch.Tensor, mask: torch.Tensor) -> float:
+    """PSNR in dB over the pixels in `mask` (images in [0, 1])."""
+    mse = ((image - reference) ** 2).mean(-1)[mask].mean().item()
+    return 10 * math.log10(1 / max(mse, 1e-12))
+
+
+def cmd_score(args):
+    """How close each mesh stays, as numbers: render it from 8 directions (every 45°, 20° up) without shading and
+    compare with
+    - the Gaussians: PSNR over the pixels where either picture shows the object (colour and outline together);
+    - the TSDF mesh before decimation, which is what decimation itself loses, split in two: colour = PSNR over the
+      pixels both show; outline = % of the object's pixels that only one of them shows (thin parts weigh a lot in
+      a PSNR, a dark leg moved by a pixel on white)."""
+    size, rows = args.size, []
+    for name in args.objects:
+        views = figure_views(os.path.join(args.results, name + '_camera.json'), turns=8)
+        gauss, alpha = render(load_ply(os.path.join(args.results, name + '.ply')), views, 30, size,
+                              background=(1, 1, 1))
+        tsdf = meshing.render_mesh(*load_mesh(os.path.join(args.out, name + '_tsdf.ply')), views, 30, size, shade=0)
+        mask_tsdf = (tsdf < 0.999).any(-1)
+        stems = [('tsdf', None, name + '_tsdf')] + [(m, t, f'{name}_{m}_{t}') for t in args.faces for m in args.methods]
+        for method, target, stem in stems:
+            path = os.path.join(args.out, stem + '.ply')
+            if not os.path.exists(path):
+                continue
+            image = meshing.render_mesh(*load_mesh(path), views, 30, size, shade=0)
+            seen = (image < 0.999).any(-1)
+            row = {'object': name, 'method': method, 'target': target,
+                   'psnr_vs_gaussians': round(psnr(image, gauss, seen | (alpha > 0.5)), 2)}
+            if method != 'tsdf':
+                row['colour_psnr_vs_tsdf'] = round(psnr(image, tsdf, seen & mask_tsdf), 2)
+                row['outline_diff_percent'] = round(100 * (seen ^ mask_tsdf).sum().item()
+                                                    / (seen | mask_tsdf).sum().item(), 2)
+            rows.append(row)
+            print(json.dumps(row), flush=True)
+    with open(os.path.join(args.out, 'score.json'), 'w', encoding='utf-8') as f:
+        json.dump(rows, f, indent=1)
+
+
+COLOUR = {'tsdf': '있음', 'B_meshlab': '있음', 'B_meshlab_recolour': '다시 입힘', 'A_sculta': '없음 (Sculta가 버림)',
+          'A_sculta_recolour': '다시 입힘'}
 
 
 def cmd_table(args):
@@ -320,7 +371,7 @@ def cmd_table(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['tsdf', 'decimate', 'figure', 'table'])
+    parser.add_argument('command', choices=['tsdf', 'decimate', 'figure', 'table', 'score'])
     parser.add_argument('--objects', nargs='+', default=OBJECTS)
     parser.add_argument('--results', default=RESULTS, help='folder of light Idol results (.ply + _camera.json)')
     parser.add_argument('--out', default=OUT)
@@ -332,11 +383,14 @@ def main():
     parser.add_argument('--sculta',
                         help="Sculta's MCP server command, parts split by '|', e.g. node|<path>/bin/sculta-mcp.mjs")
     parser.add_argument('--gltf-transform', help="gltf-transform's command, parts split by '|', for Draco")
-    parser.add_argument('--methods', nargs='+', default=['B_meshlab', 'A_sculta', 'A_sculta_recolour'])
+    parser.add_argument('--methods', nargs='+',
+                        default=['B_meshlab', 'B_meshlab_recolour', 'A_sculta', 'A_sculta_recolour'])
     parser.add_argument('--size', type=int, default=320, help='figure cell size')
     parser.add_argument('--suffix', default='', help='added to the figure file name')
     args = parser.parse_args()
-    {'tsdf': cmd_tsdf, 'decimate': cmd_decimate, 'figure': cmd_figure, 'table': cmd_table}[args.command](args)
+    commands = {'tsdf': cmd_tsdf, 'decimate': cmd_decimate, 'figure': cmd_figure, 'table': cmd_table,
+                'score': cmd_score}
+    commands[args.command](args)
 
 
 if __name__ == '__main__':
