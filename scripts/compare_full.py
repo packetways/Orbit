@@ -4,6 +4,7 @@ usage:
   python scripts/compare_full.py              # verdicts from runs.csv, then turns and cameras (renders, about 20 min)
   python scripts/compare_full.py --csv-only   # verdicts only, no GPU
   python scripts/compare_full.py --self-test  # can the turn search find a known turn? (reference outputs only)
+  python scripts/compare_full.py --only distill2_k10_int8 distill2_k5_int8   # turns and cameras of these configs only
 
 Needs evaluate.py runs on the full set. Writes results/csv/full_views.csv (one row per config and image).
 
@@ -11,6 +12,9 @@ The rules were fixed on 2026-12-11, before the results existed. A is better than
   1. mean and median LPIPS against the reference are both lower
   2. A has the lower LPIPS on more than half of the images (a tie is not a win)
   3. mean CLIP against the reference (clip_ref) is not lower
+
+A student with int8 on top (fixed on 2026-12-11, before those runs) can be combined with int8 when, against the same
+student without int8, its mean LPIPS is at most 0.005 higher and its median time is lower. If either fails, it is not.
 
 Turned objects. A result can be right and stand turned about the vertical axis. Every result is turned in steps of
 5 degrees; the best turn is the one with the lowest LPIPS against the reference. It counts as turned when that turn is
@@ -36,7 +40,9 @@ from idol_compress.metrics import Metrics
 from idol_compress.render import load_ply, orbit_cameras, render
 
 PAIRS = (('distill2_k10', 'steps5'), ('distill2_k5', 'steps3'))
-CONFIGS = ('distill2_k10', 'steps5', 'distill2_k5', 'steps3', 'int8_steps10')
+COMBOS = (('distill2_k10_int8', 'distill2_k10'), ('distill2_k5_int8', 'distill2_k5'))
+COMBO_LPIPS = 0.005  # how much worse the mean LPIPS may get with int8
+CONFIGS = ('distill2_k10', 'steps5', 'distill2_k5', 'steps3', 'int8_steps10', 'distill2_k10_int8', 'distill2_k5_int8')
 STEP = 5            # degrees between the turns that are tried
 COARSE = 15         # first every 15 degrees, then every 5 around the best
 TURNED_DEG = 45     # more than this ...
@@ -74,6 +80,14 @@ def verdicts(names: list):
             f'CLIP {ca:.4f} >= {cb:.4f}': ca >= cb,
         }
         print(f'\n{a} against {b}: {"BETTER" if all(checks.values()) else "not better"} by the rules')
+        for text, ok in checks.items():
+            print(f'  {"yes" if ok else "NO ":3s} {text}')
+    for a, b in COMBOS:
+        la, lb = st.mean(values(a, 'lpips_ref')), st.mean(values(b, 'lpips_ref'))
+        ta, tb = st.median(values(a, 'total_s')), st.median(values(b, 'total_s'))
+        checks = {f'LPIPS mean {la:.4f} - {lb:.4f} = {la - lb:+.4f} <= {COMBO_LPIPS}': la - lb <= COMBO_LPIPS,
+                  f'median time {ta:.2f} s < {tb:.2f} s': ta < tb}
+        print(f'\n{a} against {b}: {"can be combined" if all(checks.values()) else "do not combine"} by the rule')
         for text, ok in checks.items():
             print(f'  {"yes" if ok else "NO ":3s} {text}')
 
@@ -148,6 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--csv-only', action='store_true')
     parser.add_argument('--self-test', action='store_true')
+    parser.add_argument('--only', nargs='+', help='measure turns and cameras of these configs and keep the other rows')
     args = parser.parse_args()
     harness = H.load_harness(os.path.join(REPO_ROOT, 'configs', 'harness.yaml'))
     reference = harness['reference']
@@ -162,7 +177,7 @@ def main():
     refs = {n: search.views(load(reference, n), search.r['azimuths']).cpu() for n in names}
     print(f'\n{"config":14s} {"turned":>6s} {"LPIPS mean after turning":>24s} {"yaw error median / max":>22s} '
           f'{"pitch":>11s} {"images":>6s}')
-    for config in (reference, *CONFIGS):
+    for config in args.only or (reference, *CONFIGS):
         mine = []
         for name in names:
             splats, row = load(config, name), {'config': config, 'image': name}
@@ -179,9 +194,10 @@ def main():
         after = f'{st.mean(r["lpips_after_turn"] for r in mine):.4f}' if config != reference else '-'
         print(f'{config:14s} {len(turned):6d} {after:>24s} {st.median(yaw):14.1f} / {max(yaw):5.1f} '
               f'{st.median(pitch):4.1f} / {max(pitch):4.1f} {len(ok):6d}  {" ".join(turned)}', flush=True)
+    kept = [r for r in H.read_csv(OUT) if r['config'] not in args.only] if args.only else []
     if os.path.exists(OUT):
         os.remove(OUT)
-    H.append_csv(OUT, rows)
+    H.append_csv(OUT, kept + rows)
     print('wrote', OUT)
 
 

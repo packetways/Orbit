@@ -12,3 +12,7 @@ results/outputs/
 # personal work logs: this repository is public
 docs/log/
 docs/review/
+
+# blind comparison: the answer key and the score sheets stay off the public repository
+results/blind/answer_key.csv
+results/blind/scores*.csv

@@ -1,0 +1,14 @@
+# The K=10 student (distill2_k10.yaml) with the same int8 quantization as int8_steps10.yaml on top. The student's
+# weights are loaded first, then its linear layers are quantized. Judged against distill2_k10 by the rule in
+# scripts/compare_full.py (fixed 2026-12-11, before the run).
+extends: baseline.yaml
+name: distill2_k10_int8
+compress:
+  - method: distilled
+    checkpoint: .cache/distill/runs2/k10/student.safetensors
+  - method: quantize
+    format: int8
+    activations: dynamic
+generation:
+  steps: 10
+  cfg_strength: 0     # the student has the guidance in its weights: one forward per step
