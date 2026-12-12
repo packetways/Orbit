@@ -1,0 +1,134 @@
+/* Plain and clean on purpose (지시 12): decoration comes later. Phone portrait first; on a computer the page stays
+   phone-wide in the middle. Colours are here only. */
+:root {
+  --bg: #ffffff;
+  --page: #f3f4f6;
+  --text: #1d2330;
+  --muted: #5b6475;
+  --line: #e4e7ec;
+  --soft: #f6f7f9;
+  --accent: #2f5bea;
+  --ok: #2b8a3e;
+  --error-bg: #fdecec;
+  --error-line: #f3b8b8;
+  --error-text: #8a1c1c;
+  --viewer: #1d1f24;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--page); color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+#app {
+  max-width: 480px; min-height: 100dvh; margin: 0 auto; background: var(--bg);
+  display: flex; flex-direction: column;
+}
+h1, h2, p { margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+
+/* top bar */
+.bar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
+  height: 48px; padding: 0 16px; padding-top: env(safe-area-inset-top);
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.bar h1 { font-size: 17px; font-weight: 700; }
+.bar .link { margin-left: auto; }
+main { flex: 1; display: flex; flex-direction: column; }
+
+/* buttons */
+button, .button {
+  font: inherit; font-weight: 600; color: var(--text); background: var(--soft);
+  border: 1px solid #cfd4dd; border-radius: 10px; min-height: 46px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.soon { color: #9aa1ad; background: #f3f4f6; border-style: dashed; }
+button.link { min-height: 36px; padding: 0 6px; border: none; background: none; color: var(--accent); font-weight: 500; }
+.pair { display: flex; gap: 8px; }
+.pair > * { flex: 1; }
+
+/* screens */
+.screen { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.hint { color: var(--muted); font-size: 14px; }
+
+.photo {
+  height: min(52dvh, 360px); border-radius: 12px; background: var(--soft); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.photo img { width: 100%; height: 100%; object-fit: contain; }
+.photo.empty span { color: var(--muted); font-size: 14px; }
+
+.error {
+  background: var(--error-bg); border: 1px solid var(--error-line); color: var(--error-text);
+  border-radius: 10px; padding: 12px 14px; font-size: 14px;
+}
+
+/* waiting */
+.summary { display: flex; gap: 14px; align-items: center; }
+.thumb {
+  width: 88px; height: 88px; flex: none; border-radius: 10px; overflow: hidden;
+  background: var(--soft); border: 1px solid var(--line);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb.faded { opacity: .6; }
+.big { font-size: 22px; font-weight: 700; }
+
+.steps { list-style: none; margin: 4px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+  display: flex; flex-direction: column; gap: 10px; }
+.steps li { display: flex; align-items: center; gap: 10px; }
+.steps .dot {
+  width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #cfd4dd;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px;
+}
+.steps .done .dot { background: var(--ok); border-color: var(--ok); }
+.steps .now { font-weight: 700; }
+.steps .now .dot { background: var(--accent); border-color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.steps .todo { color: #9aa1ad; }
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* result */
+.result { padding: 0; gap: 0; }
+.viewer { position: relative; height: 52dvh; min-height: 280px; background: var(--viewer); color: #e8e8e8; }
+.viewer .stage { position: absolute; inset: 0; }
+.viewer .label, .viewer .overlay, .viewer .tools button { font-size: 12px; }
+.viewer .label {
+  position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 6px;
+  background: rgba(0, 0, 0, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.viewer .overlay {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 85%;
+  padding: 10px 14px; border-radius: 8px; background: rgba(0, 0, 0, .6); text-align: center; pointer-events: none;
+}
+.viewer .error-text { background: rgba(92, 29, 29, .9); }
+.viewer .tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.viewer .tools button {
+  min-height: 32px; padding: 0 10px; color: #e8e8e8; background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; font-weight: 500;
+}
+.viewer .tools button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.below { display: flex; flex-direction: column; gap: 18px; padding: 14px 16px 24px; }
+.below h2 { font-size: 15px; margin-bottom: 8px; }
+.below h2 .muted { font-weight: 400; margin-left: 4px; }
+
+.cards { list-style: none; margin: 0 -16px; padding: 0 16px 4px; display: flex; gap: 8px; overflow-x: auto;
+  scroll-snap-type: x proximity; }
+.cards li { flex: none; scroll-snap-align: start; }
+.cards button {
+  width: 96px; min-height: 0; padding: 0 0 6px; flex-direction: column; align-items: stretch; gap: 2px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-weight: 400;
+}
+.cards button.selected { border: 2px solid var(--accent); }
+.cards img { width: 100%; height: 80px; object-fit: cover; background: var(--soft); display: block; }
+.cards .name, .cards .muted { padding: 0 6px; font-size: 11px; text-align: left; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+
+.downloads .file { flex-direction: column; gap: 0; min-height: 56px; }
+.downloads .file small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.downloads .file.off { opacity: .5; }
+.downloads .pair + .muted { margin-top: 6px; }

@@ -287,23 +287,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(os.path.join(ROOT, item[key]))
         if path.startswith(('/api/', '/media/')):
             return self.send_error_json('not_found', '없는 주소입니다.')
-        return self.static(path)
+        return self.static(path, url.query)
 
-    def static(self, path: str):
+    def static(self, path: str, query: str = ''):
         """frontend/ as it is (the page and the viewer). '/' says what this is."""
         if path == '/':
             text = ('idol-compress 가짜 백엔드 (frontend/mock/server.py). 주소는 docs/api.md 그대로다:\n'
                     'GET  /api/v1/health\nPOST /api/v1/jobs/photo\nGET  /api/v1/jobs/{job_id}\n'
                     'GET  /api/v1/jobs/{job_id}/similar?limit=5\n'
-                    'frontend/ 아래 파일도 같은 주소에서 연다 (예: /viewer/demo.html).\n').encode('utf-8')
+                    'frontend/ 아래 파일도 같은 주소에서 연다. 휴대폰 화면: /app/\n').encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
             self.send_header('Content-Length', str(len(text)))
             self.end_headers()
             return self.wfile.write(text)
         full = os.path.realpath(os.path.join(FRONTEND, unquote(path).lstrip('/')))
-        if not full.startswith(os.path.realpath(FRONTEND) + os.sep) or os.path.isdir(full):
+        if not full.startswith(os.path.realpath(FRONTEND) + os.sep):
             return self.send_error_json('not_found', '없는 주소입니다.')
+        if os.path.isdir(full):  # a folder opens its index.html (/app/ is the phone page)
+            if not path.endswith('/'):  # so that the page's relative links resolve inside the folder
+                self.send_response(301)
+                self.send_header('Location', path + '/' + ('?' + query if query else ''))
+                self.send_header('Content-Length', '0')
+                return self.end_headers()
+            full = os.path.join(full, 'index.html')
+            if not os.path.isfile(full):
+                return self.send_error_json('not_found', '없는 주소입니다.')
         return self.send_file(full)
 
     def do_POST(self):

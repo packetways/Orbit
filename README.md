@@ -591,6 +591,28 @@ api.md에 더한 것은 결과의 `mesh`(GLB와 STL)와 비슷한 물체의 `cam
 .\.venv\Scripts\python.exe frontend\mock\check.py        # 다른 창에서
 ```
 
+### 휴대폰 화면 v1 (12/12)
+
+사진을 올려 3D를 보고, 비슷한 물체를 보고, 3D 파일을 내려받는 화면을 Vue로 만들었다([frontend/app](frontend/app/README.md)).
+빌드 단계 없이 Vue 3.5.47 파일 하나를 import map으로 불러 쓴다. 3D는 지시 10의 `viewer.js`를 고치지 않고 감싼다. 서버와는
+api.md 약속대로만 말하므로, 진짜 백엔드로 갈 때는 `api.js`의 서버 주소만 바꾼다.
+
+![화면 다섯 개: 올리기, 기다리기, 결과, 비슷한 물체 보기, 실패](results/grids/app/app_v1.jpg)
+
+- 화면은 셋이다. ① 사진 고르기·카메라로 찍기와 미리 보기, ② 대기 순번과 처리 단계(실패도 여기서 서버 문장으로 보임),
+  ③ 위쪽 절반은 3D(가우시안), 아래는 비슷한 물체 5개와 GLB·STL 내려받기. 동영상 올리기는 "준비 중"이다.
+- 비슷한 물체를 누르면 같은 3D 창에 그 물체가 열린다. 휴대폰은 WebGL을 몇 개까지만 허용하므로 뷰어는 하나만 만든다.
+  가장 높은 유사도가 0.2 아래면 "비슷한 물체 없음"이다(예제 40개 중 아보카도 등).
+- 작업 번호를 주소(`#/job/<번호>`)에 두어, 새로 고침이나 뒤로 가기를 해도 작업을 이어서 묻는다.
+- 판정(지시 14, 결과 보기 전에 정한 기준): 휴대폰 크기(375×812)로 놓은 PC 브라우저에서 올리기 → 진행 상태 → 3D →
+  비슷한 물체 5개 → GLB·STL 내려받기가 끊김 없이 됐다(가짜 서버, 올리고 11초 뒤 결과). 정상 흐름에서 콘솔 메시지가 없었고,
+  `?mock=no_object` 실패와 사진이 아닌 파일의 오류가 알맞은 화면에 보였다. **v1 완료로 적는다.** 진짜 휴대폰(터치, 카메라,
+  아이폰 사진 형식)은 아직 재지 않았다.
+
+```powershell
+.\.venv\Scripts\python.exe frontend\mock\server.py   # 브라우저로 http://localhost:8797/app/ (실패 화면은 /app/?mock=no_object)
+```
+
 ## 구조
 
 ```
@@ -604,8 +626,8 @@ scripts/            실행 진입점 (evaluate, generate, ab_dit, profile_dit, b
 src/idol_compress/  우리 코드: 설정 로딩, 원본을 감싸는 단계별 실행기, (1-3) 측정, (1-4) 압축 기법(compress/),
                     샘플러(samplers.py), DiT만 따로 재는 도구(ditbench.py), Meta판 DINOv3 변환(dinov3_meta.py),
                     (1-5) 스텝 증류(distill/), 추천용 특징 벡터(embedding.py), 가우시안→메시(mesh.py)
-frontend/           웹 화면: viewer/ 3D 뷰어(Spark)와 GLB 시험 페이지, mock/ 가짜 백엔드(api.md대로 답함), vendor/ 같이
-                    두는 라이브러리(MIT, Draco 해독기만 Apache-2.0), samples/ 로컬 예제(커밋 안 함)
+frontend/           웹 화면: app/ 휴대폰 화면(Vue, 빌드 없음), viewer/ 3D 뷰어(Spark)와 GLB 시험 페이지, mock/ 가짜 백엔드
+                    (api.md대로 답함), vendor/ 같이 두는 라이브러리(MIT, Draco 해독기만 Apache-2.0), samples/ 로컬 예제(커밋 안 함)
 results/            csv/ 측정 결과(커밋), grids/ 렌더 비교 그림(커밋), outputs/ .ply 등 생성물(커밋 안 함)
 docs/               설치 기록, Idol 구조 노트, 학습 실행 방법, 프런트-백엔드 API 약속 초안(api.md), 웹 3D 뷰어 고르기(viewer-choice.md)
 third_party/idol-sdk  원본 추론 코드 (git 서브모듈, 52e558a 고정, 수정 금지)

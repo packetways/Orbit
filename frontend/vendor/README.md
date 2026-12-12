@@ -1,11 +1,14 @@
 # 같이 두는 라이브러리
 
 시연장 와이파이가 인터넷에 막혀 있어도 뷰어가 돌도록, CDN에서 받지 않고 이 폴더에 둔다. Draco 해독기 두 파일(Apache-2.0)을 빼면
-모두 MIT 라이선스이고 각 폴더에 원래 LICENSE를 그대로 두었다. 2026-12-11에 jsDelivr(npm 패키지를 그대로 내주는 CDN)에서 받았다.
+모두 MIT 라이선스이고 각 폴더에 원래 LICENSE를 그대로 두었다. three.js와 Spark는 2026-12-11에 jsDelivr(npm 패키지를 그대로 내주는 CDN)에서 받았다. Vue는 2026-12-12에 npm 공식 저장소(registry.npmjs.org)의 `vue-3.5.47.tgz`를 받아, 묶음 전체의 sha512가 npm에 적힌 값과 같은지 확인한 뒤 세 파일만 꺼냈다. 두 Vue 파일의 SHA-256은 jsDelivr 파일 목록의 값과도 같다.
 GLB용 파일 6개는 받은 뒤 크기와 SHA-256이 jsDelivr 파일 목록(`data.jsdelivr.com`)의 값과 같은지 확인했다.
 
 | 파일 | 원본 |
 |---|---|
+| `vue/vue.esm-browser.prod.js` | `vue@3.5.47` `dist/vue.esm-browser.prod.js`. 휴대폰 화면(`../app/`)이 쓴다. 템플릿 해석기가 들어 있어 빌드 없이 돈다 |
+| `vue/vue.esm-browser.js` | `vue@3.5.47` `dist/vue.esm-browser.js`. 같은 판의 개발용(줄이지 않음, 잘못 쓰면 콘솔에 경고). 화면을 고칠 때 `../app/index.html`의 import map 한 줄을 이것으로 바꾼다 |
+| `vue/LICENSE` | `vue@3.5.47` `LICENSE` (MIT) |
 | `spark/spark.module.min.js` | `@sparkjsdev/spark@2.4.0` `dist/spark.module.min.js` |
 | `three/three.module.min.js` | `three@0.187.0` `build/three.module.js`를 jsDelivr가 줄인 판 |
 | `three/three.core.js` | `three@0.187.0` `build/three.core.js`를 jsDelivr가 줄인 판. `three.module.min.js`가 이 이름으로 불러서 이름을 그대로 둠 |
@@ -17,11 +20,13 @@ GLB용 파일 6개는 받은 뒤 크기와 SHA-256이 jsDelivr 파일 목록(`da
 | `three/addons/libs/draco/gltf/draco_wasm_wrapper.js`, `draco_decoder.wasm` | `three@0.187.0` `examples/jsm/libs/draco/gltf/`. Google Draco의 해독기로 **Apache-2.0**이다. 전문은 저장소 맨 위 `LICENSE`와 같다 |
 
 페이지는 import map으로 `three`를 `three/three.module.min.js`에, `three/addons/`를 `three/addons/`에 잇는다
-(`../viewer/demo.html` 참고). Vue처럼 번들러를 쓰면 이 폴더 대신 npm의 `three`와 `@sparkjsdev/spark`를 같은 판으로 설치한다.
+(`../viewer/demo.html` 참고). 휴대폰 화면은 `vue`도 `vue/vue.esm-browser.prod.js`에 잇는다(`../app/index.html`). Vue처럼 번들러를 쓰면 이 폴더 대신 npm의 `three`와 `@sparkjsdev/spark`를 같은 판으로 설치한다.
 
 SHA-256:
 
 ```
+0c38fce8c5ad28a949c86b5fbc32f0efef7f71883c25effca987666a930ef0bd *vue/vue.esm-browser.prod.js
+ff16c928dae5fc003075fcbb43cf733dcff5efd5bca637f7c6eb37f546254d60 *vue/vue.esm-browser.js
 a2f01f68dbcd5e060d55348f803e509fc789b97904e01b98763fcf0314351aaf *spark/spark.module.min.js
 49bfc58c4097915b4fcf08ed1ee245c0da687f02d35908f38266dbd3d5324ac2 *three/three.module.min.js
 60880f0fd017e6ad08a80c2f0f7015c336ba0a5b6dbdde733b9272ca89eb95e2 *three/three.core.js

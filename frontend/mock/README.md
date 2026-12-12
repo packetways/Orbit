@@ -19,7 +19,7 @@
 # 1. 예제 목록 만들기 (한 번만). results/outputs의 결과 40개, GLB, 비슷한 물체 목록을 frontend/samples/mock/catalog.json에 적는다
 .\.venv\Scripts\python.exe frontend\mock\prepare.py
 # 2. 서버 켜기 (표준 라이브러리만 쓴다)
-.\.venv\Scripts\python.exe frontend\mock\server.py               # http://localhost:8797
+.\.venv\Scripts\python.exe frontend\mock\server.py               # http://localhost:8797 (화면은 /app/)
 # 3. 다른 창에서 흐름 점검: 올리기 → 대기 → 처리 중 → 완료 → 파일 → 비슷한 물체 → 오류들
 .\.venv\Scripts\python.exe frontend\mock\check.py
 ```
@@ -43,7 +43,7 @@
 | `GET /api/v1/jobs/{번호}` | 작업자 하나가 차례로 처리하는 것처럼 시계로 계산한다. `queued`(순번, 어림 대기 시간) → `running`(`find_object` 1초 → `generate` 4초, quality는 8초 → `fit_camera` 2초 → `saving` 1초) → `done`. `--speed 0.2`면 다섯 배 빠르다 |
 | `GET /api/v1/jobs/{번호}/similar?limit=5` | 미리 계산한 상위 목록. 끝나기 전에는 409 `not_ready` |
 | `/media/jobs/{번호}/...`, `/media/catalog/demo/...` | 결과 파일과 추천 물체의 파일 |
-| 그 밖의 주소 | `frontend/` 아래 파일(예: `/viewer/demo.html`). 화면과 API가 같은 주소라 CORS가 필요 없다 |
+| 그 밖의 주소 | `frontend/` 아래 파일(예: `/viewer/demo.html`). 폴더 주소는 그 폴더의 `index.html`을 연다. 휴대폰 화면은 `/app/`([frontend/app](../app/README.md))이다. 화면과 API가 같은 주소라 CORS가 필요 없다 |
 
 실패를 보려면:
 
