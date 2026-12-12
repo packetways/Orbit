@@ -139,7 +139,7 @@ const App = {
       }
     }
 
-    /** The buttons "처음으로", "새 사진", "다른 사진 올리기": a fresh start (the job goes on in the server). */
+    /** "새 사진" / "새 사진 올리기": a fresh start (the job goes on in the server). */
     function goHome() {
       setPhoto(null);
       history.pushState(null, '', `${location.pathname}${location.search}`);

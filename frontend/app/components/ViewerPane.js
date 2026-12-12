@@ -1,6 +1,6 @@
 // The 3D view: wraps viewer.js (지시 10). One viewer for the whole result screen; picking a similar object loads that
 // file into the same one (phones allow only a few WebGL contexts). The colour behind the object is app.css's
-// --viewer-bg, so it follows the light/dark look. The default slot goes on the top left (the "새 사진" button).
+// --viewer-bg (light in both looks, 지시 15-1). The default slot goes on the top left (the "새 사진" button).
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { createViewer } from '../../viewer/viewer.js';
 import Icon from './Icon.js';

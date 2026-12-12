@@ -15,7 +15,7 @@
   --ink: #111111;
   --muted: #6b6b6b;
   --dim: #9a9a9a;
-  --accent: #ffd43b;          /* primary button, current step, viewer background */
+  --accent: #ffd43b;          /* primary button, current step */
   --on-accent: #111111;
   --line: #111111;            /* outlines */
   --line-soft: #cfcfcf;       /* steps still to come */
@@ -31,7 +31,7 @@
   --tile-key: #ffd43b;        /* "GLB", "01" on that tile */
   --bar-fill: #111111;        /* similarity bar */
   --info: #3355ff;
-  --viewer-bg: #ffd43b;
+  --on-info: #ffffff;
   --chip-bg: #ffffff;
   --chip-ink: #111111;
   --chip-line: #111111;
@@ -71,7 +71,7 @@
   --tile-key: #b8f34a;
   --bar-fill: #b8f34a;
   --info: #8ea2ff;
-  --viewer-bg: #11131a;
+  --on-info: #0b0c10;
   --chip-bg: rgba(11, 12, 16, .72);
   --chip-ink: #f2f4f8;
   --chip-line: #3a3f4c;
@@ -95,6 +95,9 @@
   --num: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 14px;
   --bar-h: 56px;
+  /* Behind the 3D object, the same light grey in both looks (지시 15-1): Gaussians read better on a light ground,
+     and a neutral grey does not tint their colours the way the yellow did. */
+  --viewer-bg: #efefed;
 }
 
 * { box-sizing: border-box; }
@@ -160,9 +163,10 @@ button.primary {
   min-height: 56px; font-size: 17px; font-weight: 900; background: var(--accent); color: var(--on-accent);
   border: var(--bw-strong) solid var(--btn-line); box-shadow: var(--shadow);
 }
-button.soon {
-  color: var(--dim); background: transparent; border-style: dashed; box-shadow: none; font-weight: 700;
+button.soon { /* not ready yet: the dashed line and the tag say so; the words stay readable (4.5:1, 지시 15-1) */
+  color: var(--muted); background: transparent; border-style: dashed; box-shadow: none; font-weight: 700;
 }
+button.soon:disabled { opacity: 1; }
 button.link {
   min-height: 36px; padding: 0 4px; border: none; background: none; box-shadow: none; align-self: flex-start;
   color: var(--muted); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
@@ -170,7 +174,7 @@ button.link {
 .pair { display: flex; gap: 10px; }
 .pair > * { flex: 1; min-width: 0; }
 .soon-tag {
-  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--info); color: #fff;
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--info); color: var(--on-info);
 }
 svg.icon { width: 18px; height: 18px; flex: none; }
 /* the camera button only where there is a camera to open (touch screens); drag-and-drop words only with a mouse */
@@ -250,7 +254,8 @@ button.chip { min-height: 32px; box-shadow: none; font-weight: 700; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .steps li {
   display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0 16px; border-radius: var(--radius);
-  border: var(--bw) solid var(--line-soft); font-weight: 800; font-size: 15px; color: var(--dim);
+  border: var(--bw) solid var(--line-soft); font-weight: 800; font-size: 15px;
+  color: var(--muted); /* steps still to come: lighter, but 4.5:1 or more on both looks (--dim was 2.8:1) */
 }
 .steps .num { font: 700 18px/1 var(--num); min-width: 24px; }
 .steps .t { flex: 1; }
@@ -270,7 +275,7 @@ button.chip { min-height: 32px; box-shadow: none; font-weight: 700; }
 .viewer .stage { position: absolute; inset: 0; }
 .viewer .corner-slot { position: absolute; left: 12px; top: 12px; z-index: 2; }
 .viewer .label { position: absolute; left: 12px; bottom: 38px; max-width: calc(100% - 24px); overflow: hidden;
-  text-overflow: ellipsis; pointer-events: none; }
+  text-overflow: ellipsis; pointer-events: none; margin: 0; color: var(--chip-ink); }
 .viewer .overlay {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 85%;
   padding: 10px 14px; border-radius: 10px; background: var(--chip-bg); color: var(--chip-ink);

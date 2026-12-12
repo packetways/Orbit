@@ -29,16 +29,16 @@ export default {
       return s == null ? '00' : String(Math.floor(s)).padStart(2, '0');
     });
     const chip = computed(() => {
-      if (failed.value) return '멈춤';
+      if (failed.value) return '만들지 못함';
       if (props.job.status === 'queued') return '차례 기다리는 중';
       const i = PHOTO_STAGES.findIndex(s => s.key === props.job.stage);
-      return running.value && i >= 0 ? `${PHOTO_STAGES[i].short} · ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
+      return running.value && i >= 0 ? `${PHOTO_STAGES[i].label} · ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
     });
     return { failed, running, queue, seconds, chip };
   },
   template: `
     <section class="screen progress">
-      <h2 class="ptitle">{{ failed ? '만들지 못했어요' : '3D 만드는 중' }}</h2>
+      <h2 class="ptitle">{{ failed ? '만들지 못했습니다' : '3D 만드는 중' }}</h2>
 
       <div class="scan" :class="{ failed }">
         <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
@@ -51,7 +51,7 @@ export default {
         <template v-if="failed">
           <ErrorNotice :message="(job.error && job.error.message) || '3D를 만들지 못했습니다.'" />
           <p class="muted num">작업 {{ job.job_id }}</p>
-          <button class="primary" @click="$emit('home')">다른 사진 올리기</button>
+          <button class="primary" @click="$emit('home')">새 사진 올리기</button>
         </template>
         <template v-else>
           <div v-if="job.status === 'queued' && queue" class="numrow">
@@ -67,7 +67,7 @@ export default {
           <p class="muted" aria-live="polite">
             {{ reconnecting ? '연결이 잠깐 끊겼습니다. 다시 묻는 중…' : '창을 닫아도 서버는 계속 만듭니다. 이 주소로 돌아오면 이어서 봅니다.' }}
           </p>
-          <button class="link" @click="$emit('home')">처음으로</button>
+          <button class="link" @click="$emit('home')">새 사진 올리기</button>
         </template>
       </div>
     </section>

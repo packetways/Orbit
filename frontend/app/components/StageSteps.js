@@ -2,11 +2,12 @@
 import { computed } from 'vue';
 import Icon from './Icon.js';
 
+// One name per step, the same in the blocks and in the chip on the photo (지시 15-1).
 export const PHOTO_STAGES = [
-  { key: 'find_object', label: '물체 찾기 (배경 지우기)', short: '물체 찾기' },
-  { key: 'generate', label: '3D 만들기', short: '3D 만들기' },
-  { key: 'fit_camera', label: '카메라 맞추기', short: '카메라 맞추기' },
-  { key: 'saving', label: '저장', short: '저장' },
+  { key: 'find_object', label: '물체 찾기' },
+  { key: 'generate', label: '3D 만들기' },
+  { key: 'fit_camera', label: '카메라 맞추기' },
+  { key: 'saving', label: '저장' },
 ];
 
 export default {

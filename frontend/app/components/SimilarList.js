@@ -31,7 +31,7 @@ export default {
       </div>
       <p v-if="loading" class="muted">찾는 중…</p>
       <p v-else-if="error" class="muted">{{ error }}</p>
-      <p v-else-if="noMatch" class="muted">비슷한 물체 없음</p>
+      <p v-else-if="noMatch" class="muted">닮은 물체 없음</p>
       <template v-else>
         <ol class="ranks" :class="{ open }">
           <li v-for="(item, i) in items" :key="item.id" :class="{ extra: i >= FIRST }">
