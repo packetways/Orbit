@@ -31,8 +31,23 @@ v1(휴대폰 폭 한 줄, 컴퓨터에서도 가운데 휴대폰 폭)은 [app_v1
 - 3D 창의 뒷배경도 변수(`--viewer-bg`)를 따른다. `ViewerPane`이 `<html>`의 `data-theme` 변화를 지켜보다가
   [`viewer.js`](../viewer/README.md)의 `setBackground`를 부른다. 바꿀 때 3D를 다시 불러오지 않는다.
 - `index.html`이 첫 그림 전에 테마를 정하므로 다른 색이 번쩍 보이지 않는다. 휴대폰 상태 막대 색(`theme-color`)도 같이 바뀐다.
-- 글꼴은 Gothic A1(글)·Space Grotesk(숫자)로 적어 두었지만 파일을 넣지 않아서 지금은 기기 기본 한글 글꼴이 보인다.
-  인터넷 없는 시연을 위해 글꼴도 `vendor`에 넣을지는 아직 정하지 않았다.
+
+## 글꼴
+
+시안의 글꼴 둘을 `../vendor/fonts/`에 넣어, 인터넷이 없어도 어느 기기에서나 같은 모양이다. 한글은 Gothic A1(굵기 400·700·800·900),
+숫자와 짧은 영어(IDOL 3D, GLB, TOP 5)는 Space Grotesk(500·700)다. 둘 다 SIL Open Font License 1.1이고 라이선스 전문을 같이 두었다.
+
+![글꼴 넣기 전후. 왼쪽 둘은 올리기 화면(밝은), 오른쪽 둘은 결과 화면(어두운). 각각 기기 기본 글꼴과 새 글꼴](../../results/grids/app/app_v2_fonts.jpg)
+
+- Gothic A1 원본은 굵기 하나에 2.3 MB라 그대로 쓰지 않았다. [`scripts/make_fonts.py`](../../scripts/make_fonts.py)가 Google Fonts에
+  필요한 글자만 담은 파일을 달라고 해서 받는다(Google이 직접 잘라 준다).
+  - 핵심 파일(`gothic-a1-<굵기>-core.woff2`, 약 25 KB): 화면 코드와 가짜 서버 문장에 쓰인 한글 189자와 영문·숫자·기호.
+    보통 화면은 이것만 받는다. 한 화면이 받는 글꼴은 모두 약 120 KB다.
+  - 조각 1~4(`gothic-a1-<굵기>-1.woff2` …): 자주 쓰는 한글 2,350자(KS X 1001) 중 나머지. 한글 파일 이름이나 새 서버 문장처럼
+    핵심에 없는 글자가 화면에 나올 때만 브라우저가 그 조각을 받는다(`unicode-range`). Google이 한 번에 약 600자까지만 잘라 줘서 넷으로 나눴다.
+  - 2,350자에도 없는 드문 글자(예: 똠, 햏)는 기기 기본 글꼴로 보인다.
+- `font-display: swap`: 글꼴이 오기 전에는 기본 글꼴로 먼저 보이고, 오면 바뀐다. 글꼴 때문에 글이 늦게 뜨지 않는다.
+- 한글은 낱말 중간에서 줄이 바뀌지 않게 했다(`word-break: keep-all`). 새 글꼴에서 "지워집니 / 다."처럼 끊기던 것을 고쳤다.
 
 ## 해 보기
 
@@ -59,7 +74,7 @@ v1(휴대폰 폭 한 줄, 컴퓨터에서도 가운데 휴대폰 폭)은 [app_v1
 
 | 파일 | 하는 일 |
 |---|---|
-| `index.html` | import map(vue, three, spark)과 `#app` 자리 |
+| `index.html` | 글꼴 CSS(`../vendor/fonts/fonts.css`), import map(vue, three, spark)과 `#app` 자리 |
 | `app.js` | `App`: 모든 상태를 한곳에 둔다. 화면 고르기, 주소 맞추기, 1초마다 상태 묻기(폴링) |
 | `api.js` | 서버와 말하는 유일한 파일. 서버 주소(`API_BASE`), 오류 모양 맞추기, 파일 주소 잇기 |
 | `app.css` | 모양. 색은 맨 위 테마 변수에만 있다. 폭 조건은 맨 아래(640px, 960px) |
@@ -101,6 +116,9 @@ upload ─사진 고름─▶ upload(미리 보기) ─3D 만들기(POST)─▶ 
 - 폭 조건: `app.css` 맨 아래 `@media (min-width: 640px)`와 `(min-width: 960px)`. 컴퓨터 결과 화면의 패널 폭은
   `.result`의 `400px`, 휴대폰 3D 창 높이는 `.viewer`의 `58dvh`.
 - 휴대폰에서 처음 보이는 닮은 물체 수: `components/SimilarList.js`의 `FIRST`(3).
+- 글꼴 굵기: `scripts/make_fonts.py`의 `GOTHIC_WEIGHTS`(400, 700, 800, 900)와 `GROTESK_WEIGHTS`(500, 700). 바꾸면
+  `.\.venv\Scripts\python.exe scripts\make_fonts.py`를 다시 돌린다. 화면 문장만 바꿀 때는 다시 돌리지 않아도 된다
+  (새 글자는 조각에 있다. 다시 돌리면 핵심 파일에 들어가 조금 더 빨리 뜬다).
 - 서버 주소와 묻는 간격: `api.js`의 `API_BASE`, `app.js`의 `POLL_MS`(1초), `SIMILAR_COUNT`(5).
 - "비슷한 물체 없음" 기준: `components/SimilarList.js`의 `NO_MATCH_BELOW`(0.2).
 - 화면을 고칠 때는 `index.html`의 `vue`를 `../vendor/vue/vue.esm-browser.js`(개발용, 경고가 보임)로 바꿨다가 끝나면 되돌린다.
@@ -116,6 +134,8 @@ upload ─사진 고름─▶ upload(미리 보기) ─3D 만들기(POST)─▶ 
 - 실패(파일 이름에 `no_object`): "만들지 못했어요", 회색 사진, 빨간 점 "멈춤", 서버 문장, "다른 사진 올리기".
 - 320px 폭에서 STL 버튼의 크기 글자가 잘려서 줄을 바꾸게 고쳤다. 컴퓨터 결과 화면이 2px 넘쳐 스크롤 막대가 생겨서 고쳤다.
 - 콘솔 오류 없음. 진짜 휴대폰과 진짜 터치 끌어 놓기는 아직 재지 않았다.
+- 글꼴(12/12 저녁): 올리기 화면은 핵심 파일 셋(400·700·900)과 Space Grotesk 하나만 받았다. 핵심에 없는 "휘몰아치는 꽹과리"를
+  넣자 그때 조각 넷을 받았다. 1440×900 결과 화면은 여전히 창 높이에 딱 맞았고(900 = 900), 320px와 375px에서 옆으로 넘치지 않았다.
 
 ## 시험한 것 v1 (12/12, PC 브라우저를 휴대폰 크기 375×812로)
 

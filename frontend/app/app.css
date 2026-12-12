@@ -88,8 +88,9 @@
 }
 
 :root {
-  /* Gothic A1 and Space Grotesk are the Figma fonts. They are not shipped yet (vendor/ has no fonts), so the
-     system's Korean font is used until they are: Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR. */
+  /* Gothic A1 (Korean) and Space Grotesk (numbers, short Latin labels) are the Figma fonts, in ../vendor/fonts/
+     (fonts.css, loaded by index.html). Weights there: Gothic A1 400 700 800 900, Space Grotesk 500 700. Another
+     weight needs scripts/make_fonts.py run again. The rest of each list is used until a font file arrives. */
   --font: "Gothic A1", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --num: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 14px;
@@ -102,6 +103,8 @@ body {
   background: var(--page); color: var(--ink);
   font: 15px/1.45 var(--font);
   -webkit-text-size-adjust: 100%;
+  /* Korean lines break between words, not inside one ("지워집니 / 다."); a long name with no spaces still breaks */
+  word-break: keep-all; overflow-wrap: break-word;
 }
 #app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 h1, h2, h3, p { margin: 0; }
@@ -291,7 +294,7 @@ button.chip { min-height: 32px; box-shadow: none; font-weight: 700; }
 }
 .file span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .file b { font: 700 17px/1.2 var(--num); }
-.file small { font-size: 11px; font-weight: 500; color: var(--muted); } /* wraps on a narrow phone: the size must stay visible */
+.file small { font-size: 11px; font-weight: 400; color: var(--muted); } /* wraps on a narrow phone: the size must stay visible */
 .file { padding-top: 8px; padding-bottom: 8px; }
 .file.glb { background: var(--tile-bg); color: var(--tile-ink); border-color: var(--tile-bg); box-shadow: none; }
 .file.glb b, .file.glb svg { color: var(--tile-key); }
@@ -322,7 +325,7 @@ button.chip { min-height: 32px; box-shadow: none; font-weight: 700; }
 .ranks .extra { display: none; }
 .ranks.open .extra { display: block; }
 button.more { min-height: 40px; width: 100%; justify-content: flex-start; padding: 0 2px; border: none; background: none;
-  box-shadow: none; color: var(--muted); font-weight: 600; font-size: 13px; }
+  box-shadow: none; color: var(--muted); font-weight: 700; font-size: 13px; }
 .similar .tip { margin-top: 6px; }
 
 /* ---------- tablet: one centred column ---------- */

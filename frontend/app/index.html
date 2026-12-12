@@ -17,6 +17,9 @@
     document.documentElement.dataset.theme = theme;
   })();
 </script>
+<!-- Gothic A1 and Space Grotesk, kept in vendor/fonts/ so the look is the same without internet.
+     scripts/make_fonts.py made them; a page loads about 120 KB of them. -->
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="app.css">
 <!-- No build step: the browser reads these files as they are. vendor/README.md says where each came from.
      Vue: vue.esm-browser.prod.js for use, vue.esm-browser.js (same version, with warnings) while changing the code. -->
