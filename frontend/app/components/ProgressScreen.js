@@ -43,7 +43,7 @@ export default {
       <div class="scan" :class="{ failed }">
         <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
         <div v-else class="scan-empty">올린 사진은 그 기기에서만 보입니다</div>
-        <template v-if="!failed"><div class="band"></div><div class="line"></div></template>
+        <div v-if="!failed" class="sweep"><div class="band"></div><div class="line"></div></div>
         <span class="chip"><i class="dot"></i>{{ chip }}</span>
       </div>
 

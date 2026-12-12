@@ -1,5 +1,5 @@
 // First screen: pick a photo (or take one, or drop one on a computer), look at it, send it.
-// The video button waits for the video path.
+// Video is still to come: one quiet line says so (지시 15-3 U3), not a button that cannot be pressed.
 import { ref, watch } from 'vue';
 import ErrorNotice from './ErrorNotice.js';
 import Icon from './Icon.js';
@@ -47,7 +47,7 @@ export default {
         <div class="finder" :class="{ empty: !photo, dragging }"
           @click="!photo && !sending && gallery.click()"
           @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="dropped">
-          <img v-if="photo" :src="photo.url" alt="고른 사진" @load="loaded">
+          <img v-if="photo" :key="photo.url" :src="photo.url" alt="고른 사진" @load="loaded">
           <div v-else class="finder-empty">
             <Icon name="upload" />
             <span class="touch-only">사진을 고르면 여기에 보입니다</span>
@@ -68,7 +68,7 @@ export default {
           </button>
           <button class="touch-only" :disabled="sending" @click="camera.click()"><Icon name="camera" /> 카메라</button>
         </div>
-        <button class="soon" disabled><Icon name="video" /> 동영상 올리기 <span class="soon-tag">준비 중</span></button>
+        <p class="soon-line"><Icon name="video" /> 동영상 올리기는 준비 중입니다</p>
         <ErrorNotice v-if="error" :message="error.message" />
       </div>
 

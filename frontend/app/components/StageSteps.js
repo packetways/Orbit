@@ -28,8 +28,8 @@ export default {
       <li v-for="step in steps" :key="step.key" :class="step.state">
         <span class="num">{{ step.number }}</span>
         <span class="t">{{ step.label }}</span>
-        <Icon v-if="step.state === 'done'" name="check" />
-        <span v-else-if="step.state === 'now'" class="pill">진행 중</span>
+        <Transition name="pop"><Icon v-if="step.state === 'done'" name="check" /></Transition>
+        <span v-if="step.state === 'now'" class="pill">진행 중</span>
       </li>
     </ol>
   `,

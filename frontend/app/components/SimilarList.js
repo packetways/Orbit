@@ -34,7 +34,7 @@ export default {
       <p v-else-if="noMatch" class="muted">닮은 물체 없음</p>
       <template v-else>
         <ol class="ranks" :class="{ open }">
-          <li v-for="(item, i) in items" :key="item.id" :class="{ extra: i >= FIRST }">
+          <li v-for="(item, i) in items" :key="item.id" :class="{ extra: i >= FIRST }" :style="{ '--i': i - FIRST }">
             <button class="rank-row" :class="{ selected: item.id === selected }" :aria-pressed="item.id === selected"
               @click="$emit('pick', item)">
               <span class="rank">{{ i + 1 }}</span>

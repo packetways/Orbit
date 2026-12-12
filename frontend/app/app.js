@@ -3,7 +3,7 @@
 //
 // All the state lives here in one reactive object; the screens only show it and say what happened (events).
 // Screens: 'upload' (address #/), 'progress' and 'result' (address #/job/<id>, so a reload keeps the job).
-import { createApp, reactive, ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { createApp, reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import * as api from './api.js';
 import UploadScreen from './components/UploadScreen.js';
 import ProgressScreen from './components/ProgressScreen.js';
@@ -17,6 +17,39 @@ const THEME_KEY = 'idol-theme'; // 'system' | 'light' | 'dark', kept on this dev
 const THEME_COLOR = { light: '#ffffff', dark: '#0b0c10' }; // phone status bar colour
 
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const calmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; // "reduce motion"
+const SCREEN_ORDER = { upload: 0, progress: 1, result: 2 };
+
+/** Where a photo shows inside a box that fits it whole (object-fit: contain), in page-window pixels. `photo` is an
+ *  <img> that has loaded (its natural size is the photo's). */
+function photoRect(photo, box = photo.getBoundingClientRect()) {
+  const scale = Math.min(box.width / photo.naturalWidth, box.height / photo.naturalHeight);
+  const width = photo.naturalWidth * scale, height = photo.naturalHeight * scale;
+  return { x: box.left + (box.width - width) / 2, y: box.top + (box.height - height) / 2, width, height };
+}
+
+/** 지시 15-3 U2: the photo on ① flies to its place on ② instead of vanishing and coming back. A copy of it is put over
+ *  the page at the place it ends up, then moved there from where it was with transform only (translate + one scale:
+ *  both boxes show the whole photo, so its shape never changes). The real one shows again when the copy lands. */
+function flyPhoto(shown, from) {
+  const img = document.querySelector('.progress .scan img');
+  if (!from || !img || (calmQuery && calmQuery.matches) || !img.animate) return;
+  // The new screen is still at its starting place (24 px to the right, app.css "go-forward"): take that off.
+  const shift = new DOMMatrixReadOnly(getComputedStyle(img.closest('.screen')).transform);
+  const box = img.getBoundingClientRect();
+  const to = photoRect(shown, { left: box.left - shift.m41, top: box.top - shift.m42, width: box.width, height: box.height });
+  const copy = Object.assign(document.createElement('img'), { src: img.src, alt: '', className: 'flyer' });
+  copy.setAttribute('aria-hidden', 'true');
+  Object.assign(copy.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.width}px`, height: `${to.height}px` });
+  document.body.appendChild(copy);
+  img.style.opacity = '0';
+  shown.style.opacity = '0'; // ① is leaving; its photo is now the one in flight
+  const start = `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})`;
+  const flight = copy.animate([{ transform: start }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+  const land = () => { img.style.opacity = ''; copy.remove(); };
+  flight.onfinish = flight.oncancel = land;
+  setTimeout(land, 700); // in a tab in the background the "finished" signal waits; never leave the copy on the page
+}
 function savedChoice() {
   try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; } catch { return 'system'; }
 }
@@ -44,6 +77,8 @@ const App = {
       themeChoice: savedChoice(), // what was chosen in the settings: system | light | dark
       theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', // what is shown (index.html sets it first)
       settingsOpen: false,
+      motion: 'go-forward', // which way the screens move (app.css "moving between screens")
+      ready: false,         // false on the very first screen: a reload does not slide in
     });
     const settingsButton = ref(null);
 
@@ -136,8 +171,12 @@ const App = {
       state.uploadError = null;
       try {
         const reply = await api.uploadPhoto(state.photo.file);
+        const shown = document.querySelector('.upload .finder img');
+        const from = shown && shown.naturalWidth ? photoRect(shown) : null; // where the photo is now, before ② comes
         history.pushState(null, '', `${location.pathname}${location.search}#/job/${reply.job_id}`);
         openJob(reply.job_id, reply);
+        await nextTick();
+        flyPhoto(shown, from);
       } catch (error) {
         state.uploadError = { code: error.code, message: error.message };
       } finally {
@@ -153,7 +192,11 @@ const App = {
     }
 
     /** 1 올리기 · 2 기다리기 · 3 결과, for the steps in the top bar. */
-    const step = computed(() => ({ upload: 1, progress: 2, result: 3 })[state.screen]);
+    const step = computed(() => SCREEN_ORDER[state.screen] + 1);
+    // Forward or back, decided before the new screen is drawn (a "pre" watcher runs before the render).
+    watch(() => state.screen, (now, before) => {
+      state.motion = SCREEN_ORDER[now] >= SCREEN_ORDER[before] ? 'go-forward' : 'go-back';
+    });
 
     /** Settings, the look: 기기 설정 따르기 (system) / 밝게 (F) / 어둡게 (E). Kept on this device. The 3D is not loaded
      *  again: ViewerPane only repaints its background (지시 15-2). */
@@ -181,6 +224,7 @@ const App = {
       if (darkQuery) darkQuery.addEventListener('change', systemThemeChanged);
       applyTheme(state.theme);
       route();
+      nextTick(() => { state.ready = true; }); // from here on, screens move
     });
     onBeforeUnmount(() => {
       stopPolling();
@@ -194,7 +238,7 @@ const App = {
   },
   template: `
     <header class="bar"><div class="wrap">
-      <a class="logo" href="#/" @click.prevent="goHome">IDOL 3D</a>
+      <a class="logo" href="#/" @click.prevent="goHome"><span class="badge">IDOL 3D</span></a>
       <ol class="stepper" aria-label="단계">
         <li v-for="(name, i) in ['올리기', '기다리기', '결과']" :key="name" :class="{ now: step === i + 1 }"
           :aria-current="step === i + 1 ? 'step' : null">
@@ -207,6 +251,8 @@ const App = {
       </button>
     </div></header>
     <main><div class="wrap">
+      <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
+      <Transition :name="state.motion" :css="state.ready" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
         :photo="state.photo" :sending="state.sending" :error="state.uploadError"
         @pick="setPhoto" @send="send" />
@@ -216,6 +262,7 @@ const App = {
       <ResultScreen v-else
         :result="state.result" :similar="state.similar" :viewing="state.viewing"
         @view="view" @home="goHome" />
+      </Transition>
     </div></main>
     <SettingsSheet :open="state.settingsOpen" :choice="state.themeChoice" :theme="state.theme"
       @choose="chooseTheme" @close="closeSettings" />
