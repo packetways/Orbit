@@ -3,22 +3,25 @@
 //
 // All the state lives here in one reactive object; the screens only show it and say what happened (events).
 // Screens: 'upload' (address #/), 'progress' and 'result' (address #/job/<id>, so a reload keeps the job).
-import { createApp, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
+import { createApp, reactive, ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import * as api from './api.js';
 import UploadScreen from './components/UploadScreen.js';
 import ProgressScreen from './components/ProgressScreen.js';
 import ResultScreen from './components/ResultScreen.js';
+import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
 
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
-const THEME_KEY = 'idol-theme'; // 'light' | 'dark' kept on this device once the button is pressed
+const THEME_KEY = 'idol-theme'; // 'system' | 'light' | 'dark', kept on this device once chosen in the settings
 const THEME_COLOR = { light: '#ffffff', dark: '#0b0c10' }; // phone status bar colour
 
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function savedTheme() {
-  try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : null; } catch { return null; }
+function savedChoice() {
+  try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; } catch { return 'system'; }
 }
+/** The look to show for a choice: 'system' asks the device. */
+const resolve = choice => choice === 'system' ? (darkQuery && darkQuery.matches ? 'dark' : 'light') : choice;
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -26,7 +29,7 @@ function applyTheme(theme) {
 }
 
 const App = {
-  components: { UploadScreen, ProgressScreen, ResultScreen, Icon },
+  components: { UploadScreen, ProgressScreen, ResultScreen, SettingsSheet, Icon },
   setup() {
     const state = reactive({
       screen: 'upload',     // upload | progress | result
@@ -38,8 +41,11 @@ const App = {
       result: null,         // job.result once done
       similar: { items: [], loading: false, error: null },
       viewing: null,        // null: my result in the viewer; else the similar item being looked at
-      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', // set by index.html first
+      themeChoice: savedChoice(), // what was chosen in the settings: system | light | dark
+      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', // what is shown (index.html sets it first)
+      settingsOpen: false,
     });
+    const settingsButton = ref(null);
 
     // Not reactive: a timer is not something the screen shows.
     let timer = 0;
@@ -149,16 +155,24 @@ const App = {
     /** 1 올리기 · 2 기다리기 · 3 결과, for the steps in the top bar. */
     const step = computed(() => ({ upload: 1, progress: 2, result: 3 })[state.screen]);
 
-    /** Light (F) <-> dark (E). Pressing the button keeps the choice on this device; until then the system decides. */
-    function toggleTheme() {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_KEY, state.theme); } catch { /* private mode: just this visit */ }
+    /** Settings, the look: 기기 설정 따르기 (system) / 밝게 (F) / 어둡게 (E). Kept on this device. The 3D is not loaded
+     *  again: ViewerPane only repaints its background (지시 15-2). */
+    function chooseTheme(choice) {
+      state.themeChoice = choice;
+      try { localStorage.setItem(THEME_KEY, choice); } catch { /* private mode: just this visit */ }
+      state.theme = resolve(choice);
       applyTheme(state.theme);
     }
-    function systemThemeChanged(event) {
-      if (savedTheme()) return;
-      state.theme = event.matches ? 'dark' : 'light';
+    /** The device switched light/dark (by hand, or at sunset): follow it at once when the choice is 'system'. */
+    function systemThemeChanged() {
+      if (state.themeChoice !== 'system') return;
+      state.theme = resolve('system');
       applyTheme(state.theme);
+    }
+    async function closeSettings() {
+      state.settingsOpen = false;
+      await nextTick();
+      if (settingsButton.value) settingsButton.value.focus(); // back where the keyboard was
     }
 
     onMounted(() => {
@@ -175,7 +189,8 @@ const App = {
       if (darkQuery) darkQuery.removeEventListener('change', systemThemeChanged);
     });
 
-    return { state, step, toggleTheme, setPhoto, send, goHome, view: item => { state.viewing = item; } };
+    return { state, step, settingsButton, chooseTheme, closeSettings, setPhoto, send, goHome,
+      view: item => { state.viewing = item; } };
   },
   template: `
     <header class="bar"><div class="wrap">
@@ -186,10 +201,9 @@ const App = {
           <span class="n">{{ i + 1 }}</span> <span class="t">{{ name }}</span>
         </li>
       </ol>
-      <button class="theme-toggle" @click="toggleTheme"
-        :aria-label="state.theme === 'dark' ? '밝은 화면으로' : '어두운 화면으로'"
-        :title="state.theme === 'dark' ? '밝은 화면으로' : '어두운 화면으로'">
-        <Icon :name="state.theme === 'dark' ? 'sun' : 'moon'" />
+      <button ref="settingsButton" class="round settings-button" aria-label="설정" title="설정" aria-haspopup="dialog"
+        :aria-expanded="state.settingsOpen" @click="state.settingsOpen = true">
+        <Icon name="settings" />
       </button>
     </div></header>
     <main><div class="wrap">
@@ -203,6 +217,8 @@ const App = {
         :result="state.result" :similar="state.similar" :viewing="state.viewing"
         @view="view" @home="goHome" />
     </div></main>
+    <SettingsSheet :open="state.settingsOpen" :choice="state.themeChoice" :theme="state.theme"
+      @choose="chooseTheme" @close="closeSettings" />
   `,
 };
 

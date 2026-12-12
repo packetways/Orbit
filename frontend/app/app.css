@@ -44,6 +44,11 @@
   --error-bg: #fff0f0;
   --error-line: #111111;
   --error-text: #8a1c1c;
+  --float-shadow: 4px 4px 0 #111111;  /* settings window on a computer */
+  --scrim: rgba(17, 17, 17, .38);     /* behind the settings sheet */
+  --seg-track: #f1f1f1;
+  --seg-on: #111111;
+  --seg-on-ink: #ffd43b;
   color-scheme: light;
 }
 
@@ -84,6 +89,11 @@
   --error-bg: #2a1416;
   --error-line: #5c2a2e;
   --error-text: #ffb4b4;
+  --float-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  --scrim: rgba(0, 0, 0, .55);
+  --seg-track: #0b0c10;
+  --seg-on: #b8f34a;
+  --seg-on-ink: #0b0c10;
   color-scheme: dark;
 }
 
@@ -117,7 +127,7 @@ h1, h2, h3, p { margin: 0; }
 main { flex: 1; display: flex; flex-direction: column; }
 main > .wrap { flex: 1; display: flex; flex-direction: column; }
 
-/* ---------- top bar: logo, 1·2·3 steps, light/dark ---------- */
+/* ---------- top bar: logo, 1·2·3 steps, settings ---------- */
 .bar {
   position: sticky; top: 0; z-index: 20; background: var(--bg);
   padding-top: env(safe-area-inset-top);
@@ -140,11 +150,13 @@ main > .wrap { flex: 1; display: flex; flex-direction: column; }
 [data-theme="light"] .stepper li { color: var(--ink); }
 .stepper li.now { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 [data-theme="light"] .stepper li.now { background: var(--ink); border-color: var(--ink); color: var(--accent); }
-.theme-toggle {
-  flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%;
-  border: var(--bw) solid var(--chip-line); background: transparent; color: var(--ink); box-shadow: none;
+.round { /* a round icon button: a 36 px ring to see, 44 × 44 to hit (the smallest a finger hits well, 지시 15) */
+  position: relative; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: var(--ink); box-shadow: none;
 }
-.theme-toggle svg { width: 17px; height: 17px; }
+.round::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: var(--bw) solid var(--chip-line); }
+.round svg { position: relative; width: 19px; height: 19px; }
+.bar .round { margin-right: -4px; } /* the ring, not the hit area, lines up with the page edge */
 @media (max-width: 374px) { /* very narrow phones: numbers only, except the current step */
   .stepper li:not(.now) .t { display: none; }
 }
@@ -332,6 +344,61 @@ button.chip { min-height: 32px; box-shadow: none; font-weight: 700; }
 button.more { min-height: 40px; width: 100%; justify-content: flex-start; padding: 0 2px; border: none; background: none;
   box-shadow: none; color: var(--muted); font-weight: 700; font-size: 13px; }
 .similar .tip { margin-top: 6px; }
+
+/* ---------- settings (지시 15-2): a sheet from the bottom on a phone, a small window under the button on a computer ----------
+   SettingsSheet.js. Only transform and opacity move, so the browser does not lay the page out again on each frame.
+   The sheet curve is fast at first and settles softly, like an iPhone sheet; the backdrop just fades. */
+.sheet-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+.sheet-card {
+  position: relative; width: 100%; max-width: 560px; background: var(--surface); color: var(--ink);
+  border-radius: 22px 22px 0 0; border-top: var(--sheet-line);
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px;
+  outline: none;
+}
+@media (max-width: 959px) { html:has(.sheet-layer) { overflow: hidden; } } /* the page under the sheet stays still */
+.grabber { width: 40px; height: 5px; border-radius: 99px; background: var(--line-soft); margin: 0 auto -4px; }
+[data-theme="dark"] .grabber { background: #3a3f4c; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-head h2 { font-size: 22px; font-weight: 900; }
+.setting { display: flex; flex-direction: column; gap: 10px; }
+.setting-name { font-size: 15px; font-weight: 800; }
+.kept { font-size: 12px; }
+
+.segmented { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: var(--seg-track);
+  border: var(--bw) solid var(--line-soft); }
+.segmented label {
+  flex: 1 0 auto; position: relative; min-height: 44px; padding: 6px 12px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.segmented label.on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 800; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.segmented label:has(input:focus-visible) { outline: 3px solid var(--info); outline-offset: 2px; }
+
+.sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: transform .36s cubic-bezier(.32, .72, 0, 1); }
+.sheet-leave-active .sheet-card { transition-duration: .26s; }
+.sheet-enter-active .sheet-backdrop, .sheet-leave-active .sheet-backdrop { transition: opacity .3s ease; }
+.sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(100%); }
+.sheet-enter-from .sheet-backdrop, .sheet-leave-to .sheet-backdrop { opacity: 0; }
+
+@media (min-width: 960px) {
+  .sheet-layer { align-items: flex-start; justify-content: flex-end;
+    padding: calc(var(--bar-h) + 10px) max(32px, calc((100vw - 1240px) / 2 + 32px)) 0 0; }
+  .sheet-backdrop { background: transparent; } /* a small window: the page stays as it is, a click outside closes it */
+  .sheet-card {
+    width: 380px; border-radius: 18px; border: var(--bw-strong) solid var(--line); box-shadow: var(--float-shadow);
+    padding: 18px 20px 20px; transform-origin: top right;
+  }
+  .grabber { display: none; }
+  .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card {
+    transition: transform .26s cubic-bezier(.32, .72, 0, 1), opacity .2s ease; }
+  .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(-6px) scale(.97); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { /* no sliding or growing: a short fade only */
+  .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
+  .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: none; opacity: 0; }
+}
 
 /* ---------- tablet: one centred column ---------- */
 @media (min-width: 640px) {
