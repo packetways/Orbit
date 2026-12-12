@@ -1,29 +1,34 @@
-// The four steps of a photo job (docs/api.md 5): done, running now, still to come.
+// The four steps of a photo job (docs/api.md 5) as blocks 01–04: done, running now, still to come.
 import { computed } from 'vue';
+import Icon from './Icon.js';
 
 export const PHOTO_STAGES = [
-  { key: 'find_object', label: '물체 찾기 (배경 지우기)' },
-  { key: 'generate', label: '3D 만들기' },
-  { key: 'fit_camera', label: '카메라 맞추기' },
-  { key: 'saving', label: '저장' },
+  { key: 'find_object', label: '물체 찾기 (배경 지우기)', short: '물체 찾기' },
+  { key: 'generate', label: '3D 만들기', short: '3D 만들기' },
+  { key: 'fit_camera', label: '카메라 맞추기', short: '카메라 맞추기' },
+  { key: 'saving', label: '저장', short: '저장' },
 ];
 
 export default {
+  components: { Icon },
   props: {
     stage: String, // the running stage, or null before the job starts
   },
   setup(props) {
     const now = computed(() => PHOTO_STAGES.findIndex(s => s.key === props.stage));
     const steps = computed(() => PHOTO_STAGES.map((s, i) => ({
-      ...s, state: now.value < 0 ? 'todo' : i < now.value ? 'done' : i === now.value ? 'now' : 'todo',
+      ...s, number: String(i + 1).padStart(2, '0'),
+      state: now.value < 0 ? 'todo' : i < now.value ? 'done' : i === now.value ? 'now' : 'todo',
     })));
     return { steps };
   },
   template: `
     <ol class="steps">
       <li v-for="step in steps" :key="step.key" :class="step.state">
-        <span class="dot" aria-hidden="true">{{ step.state === 'done' ? '✓' : '' }}</span>
-        <span>{{ step.label }}</span>
+        <span class="num">{{ step.number }}</span>
+        <span class="t">{{ step.label }}</span>
+        <Icon v-if="step.state === 'done'" name="check" />
+        <span v-else-if="step.state === 'now'" class="pill">진행 중</span>
       </li>
     </ol>
   `,

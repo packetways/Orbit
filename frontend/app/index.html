@@ -6,6 +6,17 @@
 <meta name="theme-color" content="#ffffff">
 <title>사진 한 장으로 3D</title>
 <link rel="icon" href="data:,">
+<script>
+  // Light or dark look before the first paint (no flash): the choice kept on this device, else the system's.
+  // app.js keeps it up to date after that.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('idol-theme'); } catch (e) {}
+    var theme = saved === 'light' || saved === 'dark' ? saved
+      : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <link rel="stylesheet" href="app.css">
 <!-- No build step: the browser reads these files as they are. vendor/README.md says where each came from.
      Vue: vue.esm-browser.prod.js for use, vue.esm-browser.js (same version, with warnings) while changing the code. -->

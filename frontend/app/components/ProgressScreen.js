@@ -1,6 +1,7 @@
-// Waiting: place in the queue, then the steps. A failed job stays on this screen with the backend's message.
+// Waiting: the photo with a scan line, place in the queue or seconds so far, then the steps.
+// A failed job stays on this screen with the backend's message.
 import { computed } from 'vue';
-import StageSteps from './StageSteps.js';
+import StageSteps, { PHOTO_STAGES } from './StageSteps.js';
 import ErrorNotice from './ErrorNotice.js';
 
 export default {
@@ -13,46 +14,62 @@ export default {
   emits: ['home'],
   setup(props) {
     const failed = computed(() => props.job.status === 'failed');
+    const running = computed(() => props.job.status === 'running');
     const queue = computed(() => {
       const { queue_position: place, estimate_s: wait } = props.job;
       if (place == null) return null;
       return {
-        place: place <= 1 ? '다음 차례' : `${place}번째`,
+        number: place <= 1 ? '다음' : String(place),
+        unit: place <= 1 ? '차례' : '번째',
         wait: wait == null ? '' : wait < 60 ? `약 ${Math.max(1, Math.round(wait))}초 뒤 시작` : `약 ${Math.ceil(wait / 60)}분 뒤 시작`,
       };
     });
-    return { failed, queue };
+    const seconds = computed(() => {
+      const s = props.job.elapsed_s;
+      return s == null ? '00' : String(Math.floor(s)).padStart(2, '0');
+    });
+    const chip = computed(() => {
+      if (failed.value) return '멈춤';
+      if (props.job.status === 'queued') return '차례 기다리는 중';
+      const i = PHOTO_STAGES.findIndex(s => s.key === props.job.stage);
+      return running.value && i >= 0 ? `${PHOTO_STAGES[i].short} · ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
+    });
+    return { failed, running, queue, seconds, chip };
   },
   template: `
     <section class="screen progress">
-      <div class="summary">
-        <div class="thumb" :class="{ faded: failed }">
-          <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
-        </div>
-        <div v-if="failed" class="muted">작업 {{ job.job_id }}</div>
-        <div v-else-if="job.status === 'queued' && queue">
-          <div class="muted">대기열</div>
-          <div class="big">{{ queue.place }}</div>
-          <div class="muted">{{ queue.wait }}</div>
-        </div>
-        <div v-else-if="job.status === 'running'">
-          <div class="muted">처리 중</div>
-          <div class="big">{{ job.elapsed_s != null ? job.elapsed_s.toFixed(0) + '초' : '' }}</div>
-          <div class="muted">한 장에 보통 10~30초</div>
-        </div>
-        <div v-else class="muted">상태를 묻는 중…</div>
+      <h2 class="ptitle">{{ failed ? '만들지 못했어요' : '3D 만드는 중' }}</h2>
+
+      <div class="scan" :class="{ failed }">
+        <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
+        <div v-else class="scan-empty">올린 사진은 그 기기에서만 보입니다</div>
+        <template v-if="!failed"><div class="band"></div><div class="line"></div></template>
+        <span class="chip"><i class="dot"></i>{{ chip }}</span>
       </div>
 
-      <template v-if="failed">
-        <ErrorNotice :message="(job.error && job.error.message) || '3D를 만들지 못했습니다.'" />
-        <button class="primary" @click="$emit('home')">다른 사진 올리기</button>
-      </template>
-      <template v-else>
-        <StageSteps :stage="job.status === 'running' ? job.stage : null" />
-        <p class="muted" aria-live="polite">
-          {{ reconnecting ? '연결이 잠깐 끊겼습니다. 다시 묻는 중…' : '이 화면을 닫아도 서버는 계속 만듭니다.' }}
-        </p>
-      </template>
+      <div class="status">
+        <template v-if="failed">
+          <ErrorNotice :message="(job.error && job.error.message) || '3D를 만들지 못했습니다.'" />
+          <p class="muted num">작업 {{ job.job_id }}</p>
+          <button class="primary" @click="$emit('home')">다른 사진 올리기</button>
+        </template>
+        <template v-else>
+          <div v-if="job.status === 'queued' && queue" class="numrow">
+            <div><p class="label">대기열</p><div class="bignum">{{ queue.number }}<small>{{ queue.unit }}</small></div></div>
+            <div class="typical">{{ queue.wait }}</div>
+          </div>
+          <div v-else-if="running" class="numrow">
+            <div><p class="label">지난 시간</p><div class="bignum">{{ seconds }}<small>초</small></div></div>
+            <div class="typical">보통<b>10~30초</b></div>
+          </div>
+          <p v-else class="muted">상태를 묻는 중…</p>
+          <StageSteps :stage="running ? job.stage : null" />
+          <p class="muted" aria-live="polite">
+            {{ reconnecting ? '연결이 잠깐 끊겼습니다. 다시 묻는 중…' : '창을 닫아도 서버는 계속 만듭니다. 이 주소로 돌아오면 이어서 봅니다.' }}
+          </p>
+          <button class="link" @click="$emit('home')">처음으로</button>
+        </template>
+      </div>
     </section>
   `,
 };

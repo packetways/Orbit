@@ -1,21 +1,22 @@
-// The result: my 3D on top, similar objects and downloads below. Picking a similar object swaps what the viewer
-// shows; "내 결과로" brings mine back. The downloads are always for my result.
+// The result: my 3D, then downloads and similar objects (below on a phone, on the right on a computer). Picking a
+// similar object swaps what the viewer shows; "내 결과로" brings mine back. The downloads are always for my result.
 import { computed } from 'vue';
 import { fileUrl } from '../api.js';
 import ViewerPane from './ViewerPane.js';
 import SimilarList from './SimilarList.js';
 import DownloadPanel from './DownloadPanel.js';
+import Icon from './Icon.js';
 
 const MODE_NAMES = { fast: '빠른 모드', quality: '품질 모드' };
 
 export default {
-  components: { ViewerPane, SimilarList, DownloadPanel },
+  components: { ViewerPane, SimilarList, DownloadPanel, Icon },
   props: {
     result: { type: Object, required: true }, // docs/api.md 5, status done
     similar: { type: Object, required: true }, // { items, loading, error }
     viewing: Object,                           // a similar item, or null for my result
   },
-  emits: ['view'],
+  emits: ['view', 'home'],
   setup(props) {
     const shown = computed(() => {
       const item = props.viewing;
@@ -34,13 +35,15 @@ export default {
   },
   template: `
     <section class="screen result">
-      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" />
-      <div class="below">
+      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label">
+        <button class="chip" @click="$emit('home')"><Icon name="back" /> 새 사진</button>
+      </ViewerPane>
+      <aside class="panel">
         <button v-if="viewing" class="primary" @click="$emit('view', null)">내 결과로 돌아가기</button>
+        <DownloadPanel :mesh="result.mesh" />
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"
           :selected="viewing && viewing.id" @pick="$emit('view', $event)" />
-        <DownloadPanel :mesh="result.mesh" />
-      </div>
+      </aside>
     </section>
   `,
 };

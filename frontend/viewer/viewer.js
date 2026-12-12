@@ -269,6 +269,11 @@ export function createViewer(container, options = {}) {
       controls.update();
     },
 
+    /** Colour behind the object (any CSS colour), e.g. when the page switches between its light and dark look. */
+    setBackground(color) {
+      renderer.setClearColor(new THREE.Color(color));
+    },
+
     /** Turn slowly by itself (for watching, and for measuring the frame rate while the view keeps changing). */
     setAutoRotate(on, speed = 4) {
       controls.autoRotate = !!on;

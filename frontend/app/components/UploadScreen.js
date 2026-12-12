@@ -1,9 +1,11 @@
-// First screen: pick a photo (or take one), look at it, send it. The video button waits for the video path.
-import { ref } from 'vue';
+// First screen: pick a photo (or take one, or drop one on a computer), look at it, send it.
+// The video button waits for the video path.
+import { ref, watch } from 'vue';
 import ErrorNotice from './ErrorNotice.js';
+import Icon from './Icon.js';
 
 export default {
-  components: { ErrorNotice },
+  components: { ErrorNotice, Icon },
   props: {
     photo: Object,      // { file, url } or null
     sending: Boolean,
@@ -13,37 +15,66 @@ export default {
   setup(props, { emit }) {
     const gallery = ref(null);
     const camera = ref(null);
+    const dragging = ref(false);
+    const size = ref('');     // "768 × 768" once the picked photo has loaded
+
     function picked(event) {
       const file = event.target.files && event.target.files[0];
       event.target.value = ''; // picking the same photo again still counts as a pick
       if (file) emit('pick', file);
     }
-    return { gallery, camera, picked };
+    /** A file dragged from the computer onto the photo box. Only the first image counts. */
+    function dropped(event) {
+      dragging.value = false;
+      if (props.sending) return;
+      const file = [...(event.dataTransfer && event.dataTransfer.files || [])].find(f => f.type.startsWith('image/'));
+      if (file) emit('pick', file);
+    }
+    function loaded(event) {
+      size.value = `${event.target.naturalWidth} × ${event.target.naturalHeight}`;
+    }
+    watch(() => props.photo, () => { size.value = ''; });
+    return { gallery, camera, dragging, size, picked, dropped, loaded };
   },
   template: `
     <section class="screen upload">
-      <p class="hint">물체 하나가 크게 나온 사진이 잘 됩니다. 배경은 지워집니다.</p>
-      <div class="photo" :class="{ empty: !photo }">
-        <img v-if="photo" :src="photo.url" alt="고른 사진">
-        <span v-else>사진을 고르면 여기에 보입니다</span>
+      <div class="intro">
+        <h2>물체 사진을<br>올려 주세요</h2>
+        <p class="hint">물체 하나가 크게 나온 사진이 잘 됩니다. 배경은 지워집니다.</p>
       </div>
 
-      <button v-if="photo" class="primary" :disabled="sending" @click="$emit('send')">
-        {{ sending ? '올리는 중…' : '3D 만들기' }}
-      </button>
-      <div class="pair">
-        <button :class="{ primary: !photo }" :disabled="sending" @click="gallery.click()">
-          {{ photo ? '다른 사진' : '사진 고르기' }}
-        </button>
-        <button :disabled="sending" @click="camera.click()">카메라로 찍기</button>
+      <div class="finder-col">
+        <div class="finder" :class="{ empty: !photo, dragging }"
+          @click="!photo && !sending && gallery.click()"
+          @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="dropped">
+          <img v-if="photo" :src="photo.url" alt="고른 사진" @load="loaded">
+          <div v-else class="finder-empty">
+            <Icon name="upload" />
+            <span class="touch-only">사진을 고르면 여기에 보입니다</span>
+            <span class="mouse-only">사진을 여기에 끌어다 놓거나, 눌러서 고르세요</span>
+          </div>
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        </div>
+        <div v-if="photo" class="file-name num"><span>{{ photo.file.name }}</span><span>{{ size }}</span></div>
       </div>
-      <button class="soon" disabled>동영상 올리기 · 준비 중</button>
+
+      <div class="actions">
+        <button v-if="photo" class="primary" :disabled="sending" @click="$emit('send')">
+          {{ sending ? '올리는 중…' : '3D 만들기' }} <Icon v-if="!sending" name="arrow" />
+        </button>
+        <div class="pair">
+          <button :class="{ primary: !photo }" :disabled="sending" @click="gallery.click()">
+            <Icon name="image" /> {{ photo ? '다른 사진' : '사진 고르기' }}
+          </button>
+          <button class="touch-only" :disabled="sending" @click="camera.click()"><Icon name="camera" /> 카메라</button>
+        </div>
+        <button class="soon" disabled><Icon name="video" /> 동영상 올리기 <span class="soon-tag">준비 중</span></button>
+        <ErrorNotice v-if="error" :message="error.message" />
+      </div>
 
       <!-- capture opens the camera on a phone; a computer just shows the file picker -->
       <input ref="gallery" type="file" accept="image/*" hidden @change="picked">
       <input ref="camera" type="file" accept="image/*" capture="environment" hidden @change="picked">
-
-      <ErrorNotice v-if="error" :message="error.message" />
     </section>
   `,
 };

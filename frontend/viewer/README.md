@@ -33,6 +33,7 @@ const viewer = createViewer(element, { onStats: s => console.log(s) });  // elem
 await viewer.load(result.model.url, { camera: result.camera.url });      // API 초안의 GET /jobs/{id} 결과
 viewer.resetView();          // 처음 시점 (사진을 찍은 방향)
 viewer.setAutoRotate(true);  // 저절로 천천히 돌기
+viewer.setBackground('#0b0c10');  // 물체 뒤 색 (CSS 색이면 된다). 화면이 밝은↔어두운으로 바뀔 때
 viewer.dispose();            // 화면에서 뺄 때 꼭 부른다 (브라우저가 WebGL을 몇 개까지만 허용)
 
 const compare = createCompare(element);  // 두 결과 나란히, 같이 돈다. 세로 화면에서는 위아래로 놓인다
@@ -45,6 +46,7 @@ await compare.left.load(a); await compare.right.load(b);
   `pitch`)이다. 카메라가 없으면 정면 위 15°에서 본다.
 - Vue에서는 `onMounted`에서 `createViewer`, `onBeforeUnmount`에서 `dispose`를 부른다. 번들러를 쓰면 `vendor/` 대신 npm의
   `three@0.187.0`, `@sparkjsdev/spark@2.4.0`을 설치한다.
+- 뒷배경은 `createViewer(element, { background })`로 처음에 정하고, 나중에는 `setBackground`로 바꾼다. 다시 불러오지 않는다.
 - 바깥 함수는 Spark를 드러내지 않는다. 휴대폰에서 끊겨 PlayCanvas로 바꾸게 되면 `viewer.js` 안만 바꾼다.
 
 ## 좌표
