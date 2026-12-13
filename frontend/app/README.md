@@ -218,6 +218,25 @@ v1(휴대폰 폭 한 줄, 컴퓨터에서도 가운데 휴대폰 폭)은 [app_v1
 - **고친 버그.** 단계 목록의 "진행 중"이 파란 단추로 보였다. 첫 화면 단추의 `.pill` 모양이 같은 이름의 글자에 묻은 것이라,
   단추에만(`button.pill`) 걸리게 고쳤다.
 
+### 결과 화면과 IDOL 3D 글자 (12/14, 보고 51)
+
+③ 결과 화면은 앞에서 두 칸과 상자 모서리만 맞췄다. 이번에는 오른쪽 칸을 제품 구입 페이지의 오른쪽 칸처럼 다듬었다.
+
+![③ 고치기 전과 뒤, IDOL 3D 글자 전과 뒤, 창 폭 824px, 휴대폰](../../results/grids/app/app_v7_showcase_result.jpg)
+
+- **큰 제목.** "3D가 완성됐습니다."와 회색 한 줄("끌어서 돌려 보고, 파일로 내려받으세요.")을 맨 위에 둔다.
+  - 이 제목은 `ResultScreen.js`의 `.result-head`다. `app.css`와 `app-figma.css`에서는 숨겨서, 기본 모양과 피그마 모양에는 나오지 않는다.
+- **소제목은 두 색 한 줄.** "닮은 물체."는 검정, 뒤의 "5개, 유사도 높은 순"은 회색으로 이어 쓴다. 글자는 그대로이고 CSS만 바꿨다.
+- **파일 두 개는 테두리 상자.** 회색 단추 대신 얇은 테두리 상자에 이름(GLB, STL)을 크게, 설명과 크기를 작게 회색으로, 내려받기 표시를 파랗게 둔다.
+  마우스를 올리면 테두리가 진해진다.
+- **닮은 물체는 묶인 목록.** 숫자는 보통 굵기의 같은 글꼴, 이름은 17px. 누른 물체는 번호와 점수가 파랗고 이름이 굵다.
+  왼쪽의 세로 막대는 뺐다.
+- **3D 위 단추는 반투명 유리.** 뒤가 흐리게 비친다. 글자는 보통 굵기.
+- **휴대폰에서는** 3D 아래 판의 모서리가 28px로 더 둥글다.
+- **IDOL 3D 글자.** Gothic A1 700에서 800으로, 자간 -1%에서 -2.5%로 바꿨다. 더 단단하고 촘촘하다. 글꼴 파일은 새로 받지 않았다.
+  - 후보 여섯 개(Gothic A1 700·800·900, Space Grotesk 500·700)를 같은 막대 위에 놓고 비교했다. Space Grotesk는 "3"이 평평해서 버렸다.
+    900은 단어 사이가 붙어 "IDOL3D"로 읽혔다.
+
 ## 예시 두 가지 (12/13 저녁, 아직 기본 아님)
 
 iOS 느낌을 더 내는 두 가지를 정하기 전에 볼 수 있게 만들었다. 기본 화면은 그대로이고, 주소 뒤에 붙일 때만 보인다.
@@ -351,7 +370,7 @@ Materials, Typography를 읽고, 보고 42에서 확인받은 목록(공통 G1~G
 | `components/UploadScreen.js` | ① 사진 고르기·카메라로 찍기·끌어다 놓기 → 미리 보기(파일 이름, 크기) → 3D 만들기. 동영상은 준비 중이라는 한 줄 |
 | `components/ProgressScreen.js` | ② 올린 사진 위로 훑는 선, 대기 순번·어림 시간, 처리 중이면 경과 초. 실패도 이 화면에 서버 문장으로 보인다 |
 | `components/StageSteps.js` | ②의 단계 블록 01~04(물체 찾기 → 3D 만들기 → 카메라 맞추기 → 저장): 끝남·진행 중·남음 |
-| `components/ResultScreen.js` | ③ 아래 셋을 묶는다. 무엇을 3D로 보일지(내 결과 / 고른 비슷한 물체) 정한다 |
+| `components/ResultScreen.js` | ③ 아래 셋을 묶는다. 무엇을 3D로 보일지(내 결과 / 고른 비슷한 물체) 정한다. 예시 모양에서만 보이는 큰 제목(`.result-head`)도 여기 있다 |
 | `components/ViewerPane.js` | 3D 보기. [`viewer.js`](../viewer/README.md)를 감싸고, 테마가 바뀌면 뒷배경을 바꾼다 |
 | `components/SimilarList.js` | 닮은 물체 순위 줄(막대 끝 = 유사도 1.0). 가장 높은 유사도가 `NO_MATCH_BELOW`(0.2) 아래면 "닮은 물체 없음" |
 | `components/DownloadPanel.js` | 내 결과의 GLB(색 있음)와 STL(3D 프린터) 내려받기, STL 크기(mm) |
@@ -414,7 +433,8 @@ upload ─사진 고름─▶ upload(미리 보기) ─3D 만들기(POST)─▶ 
   템플릿, 카드 글은 `CARDS`. 스쿠터가 혼자 도는 시간은 `TURN_MS`(2.6초), 끌 때 감도는 `move()`의 `per`. 사진을 다시 찍으려면
   `scripts/showcase_shots.py`(물체 `--hero`, 첫 장 각도 `--hero-start`, 카드 `--cards`).
   사진 상자의 가장 큰 높이는 `--tile-h`, 안쪽 여백은 `--tile-pad`, 두 칸이 되는 폭은 `@media (min-width: 768px)`
-  (모두 `showcase.css`).
+  (모두 `showcase.css`). 파일 상자의 테두리 색은 `--tile-line`, IDOL 3D 글자는 `.logo .badge`, 결과 제목 글은 `ResultScreen.js`의
+  `.result-head`.
 - 단계 띠: `app.css`의 `.steps .mark.moves`(0.5초), 체크 그리기 `.steps .done .icon path`(0.4초, 0.12초 뒤 시작).
 - 화살표: `components/DownloadPanel.js`의 `FALL`(4px), `GIVE`(받침 1.2배), 시간 520.
 - 두 모양 비교: 주소 뒤에 `?look=figma`. 라이트박스로 정하면 `app-figma.css`와 `index.html`의 고르는 줄을 지우면 된다.
@@ -425,6 +445,14 @@ upload ─사진 고름─▶ upload(미리 보기) ─3D 만들기(POST)─▶ 
 - 서버 주소와 묻는 간격: `api.js`의 `API_BASE`, `app.js`의 `POLL_MS`(1초), `SIMILAR_COUNT`(5).
 - "닮은 물체 없음" 기준: `components/SimilarList.js`의 `NO_MATCH_BELOW`(0.2).
 - 화면을 고칠 때는 `index.html`의 `vue`를 `../vendor/vue/vue.esm-browser.js`(개발용, 경고가 보임)로 바꿨다가 끝나면 되돌린다.
+
+## 시험한 것 v11 (12/14, 예시 제품 페이지의 ③과 IDOL 3D 글자)
+
+- 폭 1280(밝게·어둡게), 824(어둡게), 375(밝게·어둡게)에서 사진을 올려 ③까지 갔다. 콘솔 오류 없음, 가로로 넘치는 곳 없음.
+- 824px에서 오른쪽 칸은 320px, 파일 상자는 하나에 154px였다. 글자가 잘리지 않았다.
+- 닮은 물체를 눌러 3D가 바뀌는 것, "내 결과로 돌아가기" 단추가 나오는 것을 봤다.
+- 기본 모양과 피그마 모양에서 `.result-head`는 숨어 있고(`display: none`), IDOL 3D 글자와 파일 단추 크기도 전과 같았다.
+- 손으로 확인하지 않은 것: 동작 줄이기 설정, 실제 휴대폰.
 
 ## 시험한 것 v10 (12/14, 예시 제품 페이지의 ①②③)
 

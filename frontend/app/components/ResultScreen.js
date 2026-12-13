@@ -41,6 +41,8 @@ export default {
         <button class="chip" @click="$emit('home')"><Icon name="back" /> 새 사진</button>
       </ViewerPane>
       <aside class="panel">
+        <!-- a heading only a look shows (showcase.css); app.css and app-figma.css keep it hidden -->
+        <div class="result-head"><h2>3D가 완성됐습니다</h2><p>끌어서 돌려 보고, 파일로 내려받으세요.</p></div>
         <button v-if="viewing" class="primary" @click="$emit('view', null)">내 결과로 돌아가기</button>
         <DownloadPanel :mesh="result.mesh" />
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"

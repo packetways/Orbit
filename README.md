@@ -771,6 +771,11 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 
 ![창 폭 824px에서 고치기 전과 뒤, 컴퓨터, 휴대폰](results/grids/app/app_v6_showcase_screens.jpg)
 
+같은 날 ③ 결과 화면도 다듬었다. 큰 제목, 두 색 소제목, 테두리 상자의 파일, 묶인 목록의 닮은 물체다. 위쪽의 IDOL 3D 글자도
+더 굵고 촘촘하게 바꿨다.
+
+![③ 고치기 전과 뒤, IDOL 3D 글자 전과 뒤](results/grids/app/app_v7_showcase_result.jpg)
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조

@@ -22,6 +22,7 @@ html:not([data-theme="dark"]) {
   --active: #0071e3;          /* one blue, for "this one" and for what can be pressed */
   --active-soft: rgba(0, 113, 227, .1);
   --link: #0066cc;
+  --tile-line: #d2d2d7;      /* the frame of an option tile (their buy page: a hairline, darker on hover) */
   --bar-glass: rgba(255, 255, 255, .8);
   --dots-bg: rgba(210, 210, 215, .64);
   --dot: rgba(0, 0, 0, .42);
@@ -39,6 +40,7 @@ html[data-theme="dark"] {
   --active: #2997ff;
   --active-soft: rgba(41, 151, 255, .16);
   --link: #2997ff;
+  --tile-line: #424245;
   --bar-glass: rgba(22, 22, 23, .8);
   --sheet-glass: rgba(29, 29, 31, .94);
   --thumb: #424245;
@@ -59,7 +61,7 @@ html[data-theme="dark"] {
 
 /* ---------- bar: the product's name, the three places, the current one underlined ---------- */
 .bar { box-shadow: 0 1px 0 var(--hair); }
-.logo .badge { font: 700 21px/1 var(--font); letter-spacing: -.01em; }
+.logo .badge { font: 800 21px/1 var(--font); letter-spacing: -.025em; } /* 12/14: firmer and tighter, the word gap kept */
 .logo .badge::before { display: none; }
 .stepper { align-self: stretch; }
 .stepper li { height: 100%; padding: 0 9px; font-size: 12px; font-weight: 400; color: var(--ink); opacity: .8; }
@@ -96,7 +98,7 @@ button.link { color: var(--link); text-decoration: none; }
   display: flex; flex-direction: column; align-items: center; gap: 16px;
 }
 .hero-words { display: flex; flex-direction: column; align-items: center; }
-.hero .product { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.hero .product { font-size: 17px; font-weight: 800; line-height: 1.2; letter-spacing: -.025em; } /* the same mark as the bar */
 .hero h2 { margin-top: 8px; font-size: 44px; line-height: 1.08; font-weight: 700; letter-spacing: -.03em; }
 .hero .sub { margin-top: 12px; max-width: 30em; font-size: 19px; line-height: 1.4; color: var(--stage-ink); }
 .hero .ctas { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -257,6 +259,54 @@ button.link { color: var(--link); text-decoration: none; }
 
 .actions .pair button { border-radius: 980px; }
 
+/* ---------- ③ the result (12/14, 보고 51): like their buy page's right column ----------
+   A big heading that ends in a full stop with a grey line under it; section heads as their two-tone headlines (the
+   name in ink with a full stop, the rest grey, one line); the two files as option tiles (a hairline frame, the name
+   big, the details small and grey, a blue arrow); the similar objects as a grouped list; glass chips on the 3D. */
+.result-head { display: block; }
+.result-head h2 { font-size: 32px; line-height: 1.12; font-weight: 700; letter-spacing: -.025em; }
+.result-head h2::after { content: "."; }
+.result-head p { margin-top: 8px; font-size: 17px; line-height: 1.4; color: var(--muted); }
+.panel { gap: 40px; }
+@media (max-width: 767px) { .panel { margin-top: -28px; border-radius: 28px 28px 0 0; padding-top: 28px; } }
+.panel .sec-head { display: block; margin-bottom: 16px; font-size: 21px; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; }
+.panel .sec-head h3 { display: inline; font: inherit; }
+.panel .sec-head h3::after { content: "."; }
+.panel .sec-head .muted { display: inline; margin-left: .2em; font: inherit; color: var(--muted); }
+
+.file {
+  min-height: 96px; padding: 16px 18px; align-items: flex-start; border-radius: 18px;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--tile-line); transition: box-shadow .2s ease;
+}
+.file > span { gap: 4px; }
+.file b { font: 700 21px/1.1 var(--font); letter-spacing: -.01em; margin-bottom: 4px; }
+.file small, .file small.nb { font: 400 13px/1.3 var(--font); color: var(--muted); }
+.file svg.icon { width: 20px; height: 20px; color: var(--link); flex: none; }
+@media (hover: hover) and (pointer: fine) { .file:not(.off):hover { box-shadow: inset 0 0 0 1px var(--ink); } }
+.downloads .size { margin-top: 12px; font-size: 12px; }
+
+.ranks { border-radius: 18px; }
+.rank-row { min-height: 64px; }
+.rank-row .rank { font: 400 15px/1 var(--font); font-variant-numeric: tabular-nums; }
+.rank-row img { width: 44px; height: 44px; border-radius: 10px; }
+.rank-row .name { font-size: 17px; }
+.rank-row .score { font: 400 15px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--muted); }
+.rank-row .track { height: 3px; }
+.rank-row.selected { background: var(--active-soft); }
+.rank-row.selected::before { display: none; }
+.rank-row.selected .rank, .rank-row.selected .score { color: var(--active); }
+.rank-row.selected .name { font-weight: 700; }
+button.more { color: var(--link); font-size: 15px; }
+.similar .tip { font-size: 12px; }
+
+/* glass chips on the 3D: blurred like their bars, regular weight */
+.viewer button.chip::before, .viewer .label {
+  background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+.viewer .chip { font-weight: 400; }
+.viewer .tools button[aria-pressed="true"]::before { background: var(--stage-ink); }
+
 /* ---------- 768 to 959 px (a computer's half-width window, an iPad standing up): the computer's two columns ---------- */
 @media (min-width: 768px) {
   .finder, .scan { --tile-pad: 40px; }
@@ -299,6 +349,8 @@ button.link { color: var(--link); text-decoration: none; }
   button.more { display: none; }
 }
 @media (min-width: 768px) {
+  .result-head h2 { font-size: 36px; letter-spacing: -.03em; }
+  .panel { scrollbar-width: thin; scrollbar-color: var(--hair) transparent; } /* the column scrolls: a quiet bar */
   .result .viewer { border-radius: 28px; }
   ::view-transition-image-pair(stage) { border-radius: 28px; }
 }
@@ -306,6 +358,7 @@ button.link { color: var(--link); text-decoration: none; }
   .screen.upload, .screen.progress { padding-top: 8px; }
   .finder, .scan { --tile-h: min(68dvh, 620px); }
   .screen.upload h2, .progress .ptitle { font-size: 48px; }
+  .result-head h2 { font-size: 40px; }
   .bignum { font-size: 96px; }
   .bignum small { font-size: 28px; }
 }

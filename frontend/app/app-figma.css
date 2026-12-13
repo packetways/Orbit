@@ -332,6 +332,7 @@ button.chip::before {
 
 /* ---------- ③ result ---------- */
 .result { padding: 0; gap: 0; }
+.result-head { display: none; } /* a heading for showcase.css; not in this look */
 .viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--viewer-bg); color: var(--ink); }
 .viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease, filter .45s ease; }
 /* the opening of a result (ViewerPane.js, same in both looks; app.css says why): the object from the picture the model

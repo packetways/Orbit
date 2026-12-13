@@ -250,6 +250,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 
 /* ---------- ③ result ---------- */
 .result { padding: 0; gap: 0; }
+.result-head { display: none; } /* shown by showcase.css only */
 .viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--stage); color: var(--stage-ink); }
 .viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease, filter .45s ease; } /* the 3D canvas (ViewerPane) */
 /* 12/13 the opening (ViewerPane.js): the object from the picture the model saw (its black background cut away) comes
