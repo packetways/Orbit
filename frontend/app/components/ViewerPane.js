@@ -13,6 +13,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { createViewer } from '../../viewer/viewer.js';
 import Icon from './Icon.js';
+import { trying } from '../trial.js';
 
 const backgroundOf = el => getComputedStyle(el).getPropertyValue('--viewer-bg').trim() || '#1d1f24';
 const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -207,7 +208,7 @@ export default {
         if (photo) picture = preparePicture();
       }
       try {
-        viewer = createViewer(box.value, { background: backgroundOf(box.value) });
+        viewer = createViewer(box.value, { background: backgroundOf(box.value), shadow: trying('shadow') }); // shadow: 보고 48 example
       } catch (error) { // no WebGL2
         status.value = 'error';
         message.value = error.message;

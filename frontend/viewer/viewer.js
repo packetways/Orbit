@@ -72,6 +72,30 @@ function objectBox(renderer) {
   return { x: left * scale, y: (height - 1 - top) * scale, width: (right - left + 1) * scale, height: (top - bottom + 1) * scale };
 }
 
+/** A soft round shadow for the floor under the object (option `shadow`, 12/13 example): a flat square lying under
+ *  the object's lowest point, darkest in the middle and gone at its edge. Spark draws the object see-through and
+ *  without depth, so the shadow is drawn first (renderOrder -1) and the object lies over it. Seen from below, the
+ *  square's back is not drawn. */
+function floorShadow() {
+  const size = 256;
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const g = canvas.getContext('2d');
+  const gradient = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, .5)');     // where the object touches the floor
+  gradient.addColorStop(0.3, 'rgba(0, 0, 0, .28)');
+  gradient.addColorStop(0.65, 'rgba(0, 0, 0, .07)');
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+  plane.rotation.x = -Math.PI / 2; // lying flat, facing up (three.js is y-up)
+  plane.renderOrder = -1;
+  plane.visible = false;
+  return plane;
+}
+
 function defaultDirection() {
   const rad = Math.PI / 180;
   return idolToThree(idolDirection(DEFAULT_VIEW.azimuth * rad, DEFAULT_VIEW.elevation * rad)).normalize();
@@ -130,12 +154,14 @@ function objectVisible(renderer) {
  * options.background  CSS colour behind the object, default '#1d1f24'
  * options.maxPixelRatio  cap on devicePixelRatio, default 1.5 (phones have 3, which costs a lot for little)
  * options.fov  vertical field of view in degrees, default 40
+ * options.shadow  a soft shadow on the floor under the object (see floorShadow), default false
  * options.onStats  called about once a second with { downloadMs, firstFrameMs, fps, longestFrameMs, splats, bytes }
  *   downloadMs: reading the file; firstFrameMs: from the start of load() to the first frame where the object shows;
  *   longestFrameMs: the longest gap between two frames in the last second (above ~50 ms a turn looks jerky).
  */
 export function createViewer(container, options = {}) {
   const { background = '#1d1f24', maxPixelRatio = 1.5, fov = 40, onStats = null } = options;
+  let shadowOn = !!options.shadow;
   if (!hasWebGL2()) throw new Error('이 브라우저는 WebGL2를 쓸 수 없어 3D를 보여 줄 수 없습니다.');
 
   const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -151,6 +177,8 @@ export function createViewer(container, options = {}) {
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.01, 100);
   const spark = new SparkRenderer({ renderer });
   scene.add(spark);
+  const floor = floorShadow();
+  scene.add(floor);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -246,6 +274,8 @@ export function createViewer(container, options = {}) {
   renderer.setAnimationLoop(() => {
     if (turn) stepTurn(performance.now());
     controls.update();
+    // the frames read to find the object (objectVisible, objectBox) leave the shadow out, so it never counts as object
+    floor.visible = shadowOn && !!mesh && !waitingFirstFrame && !boxWaiters.length;
     renderer.render(scene, camera);
     if (boxWaiters.length) {
       const box = objectBox(renderer);
@@ -309,6 +339,10 @@ export function createViewer(container, options = {}) {
       const box = mesh.getBoundingBox(true).applyMatrix4(mesh.matrixWorld);
       const sphere = box.getBoundingSphere(new THREE.Sphere());
       radius = Math.max(sphere.radius, 0.05);
+      // the shadow: under the lowest point, as wide and deep as the object's footprint and a little more
+      const across = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+      floor.scale.set(1.3 * Math.max(box.max.x - box.min.x, 0.5 * across), 1.3 * Math.max(box.max.z - box.min.z, 0.5 * across), 1);
+      floor.position.set((box.min.x + box.max.x) / 2, box.min.y - 0.002, (box.min.z + box.max.z) / 2);
       stats.splats = mesh.packedSplats ? mesh.packedSplats.numSplats : null;
       setHome(photoView(cameraRecord), sphere);
       waitingFirstFrame = true;
@@ -321,6 +355,11 @@ export function createViewer(container, options = {}) {
       camera.position.copy(home.position);
       controls.target.copy(home.target);
       controls.update();
+    },
+
+    /** The soft shadow under the object on or off (option `shadow`). */
+    setShadow(on) {
+      shadowOn = !!on;
     },
 
     /** Colour behind the object (any CSS colour), e.g. when the page switches between its light and dark look. */
@@ -379,6 +418,9 @@ export function createViewer(container, options = {}) {
       observer.disconnect();
       controls.dispose();
       if (mesh) mesh.dispose();
+      floor.geometry.dispose();
+      floor.material.map.dispose();
+      floor.material.dispose();
       spark.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

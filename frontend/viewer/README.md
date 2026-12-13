@@ -50,6 +50,8 @@ await compare.left.load(a); await compare.right.load(b);
 - Vue에서는 `onMounted`에서 `createViewer`, `onBeforeUnmount`에서 `dispose`를 부른다. 번들러를 쓰면 `vendor/` 대신 npm의
   `three@0.187.0`, `@sparkjsdev/spark@2.4.0`을 설치한다.
 - 뒷배경은 `createViewer(element, { background })`로 처음에 정하고, 나중에는 `setBackground`로 바꾼다. 다시 불러오지 않는다.
+- 바닥 그림자(12/13 예시): `createViewer(element, { shadow: true })` 또는 `viewer.setShadow(true)`. 물체 맨 아래에 둥글고
+  옅은 그림자가 깔린다. 기본은 꺼짐. 물체를 찾는 프레임(`whenVisible`, `objectBox`)에서는 그림자를 빼고 그린다.
 - 바깥 함수는 Spark를 드러내지 않는다. 휴대폰에서 끊겨 PlayCanvas로 바꾸게 되면 `viewer.js` 안만 바꾼다.
 
 ## 좌표

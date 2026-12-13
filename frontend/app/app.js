@@ -10,6 +10,7 @@ import ProgressScreen from './components/ProgressScreen.js';
 import ResultScreen from './components/ResultScreen.js';
 import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
+import { trying } from './trial.js';
 
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
@@ -49,6 +50,33 @@ function flyPhoto(shown, from) {
   flight.onfinish = flight.oncancel = land;
   setTimeout(land, 700); // in a tab in the background the "finished" signal waits; never leave the copy on the page
 }
+
+/** Example (?try=zoom, 보고 48): ② -> ③ the way iOS opens a card. The browser takes a picture of the lit box on ②, makes
+ *  the change, and grows the box into the 3D box on ③ while the photo fades and the 3D box shows through it; the
+ *  rest of the page crosses over. Uses View Transitions; a browser without them, or "reduce motion", keeps the usual
+ *  slide. `change` makes ③; `instant` turns the usual slide off for this change. Returns a promise of the end. */
+function zoomInto(change, instant) {
+  const scan = document.querySelector('.progress .scan');
+  if (!trying('zoom') || !document.startViewTransition || (calmQuery && calmQuery.matches) || !scan) {
+    change();
+    return Promise.resolve();
+  }
+  scan.style.viewTransitionName = 'stage';
+  instant(true);
+  const named = [];
+  const swap = document.startViewTransition(async () => {
+    change();
+    await nextTick();
+    for (const [selector, name] of [['.result .viewer', 'stage'], ['.result .panel', 'panel']]) {
+      const el = document.querySelector(selector);
+      if (el) { el.style.viewTransitionName = name; named.push(el); }
+    }
+  });
+  return swap.finished.catch(() => {}).finally(() => {
+    for (const el of named) el.style.viewTransitionName = '';
+    instant(false);
+  });
+}
 function savedChoice() {
   try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; } catch { return 'system'; }
 }
@@ -79,6 +107,7 @@ const App = {
       settingsOpen: false,
       motion: 'go-forward', // which way the screens move (app.css "moving between screens")
       ready: false,         // false on the very first screen: a reload does not slide in
+      instant: false,       // true while the ?try=zoom example moves the screens instead (zoomInto)
     });
     const settingsButton = ref(null);
 
@@ -119,9 +148,8 @@ const App = {
         state.reconnecting = false;
         state.job = reply;
         if (reply.status === 'done') {
-          state.result = reply.result;
-          state.screen = 'result';
           stopPolling();
+          zoomInto(() => { state.result = reply.result; state.screen = 'result'; }, on => { state.instant = on; });
           return loadSimilar(jobId);
         }
         if (reply.status === 'failed') return stopPolling();
@@ -252,7 +280,7 @@ const App = {
     </div></header>
     <main><div class="wrap">
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
-      <Transition :name="state.motion" :css="state.ready" :duration="{ enter: 460, leave: 300 }">
+      <Transition :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
         :photo="state.photo" :sending="state.sending" :error="state.uploadError"
         @pick="setPhoto" @send="send" />

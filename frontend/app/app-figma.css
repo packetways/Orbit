@@ -425,6 +425,16 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 .go-back-leave-to { opacity: 0; transform: translateX(24px); }
 .go-forward-enter-active .panel { transition: transform .4s var(--spring) .06s, opacity .3s ease .06s; } /* R2: the 3D */
 .go-forward-enter-from .panel { opacity: 0; transform: translateY(16px); } /* first, the panel a moment later */
+/* Example ?try=zoom (보고 48): ② -> ③ the lit box grows into the 3D box, as in app.css */
+::view-transition-group(stage) { animation-duration: .5s; animation-timing-function: var(--spring); }
+::view-transition-image-pair(stage) { overflow: hidden; border-radius: 0; animation: vt-corner .5s var(--spring) both; }
+::view-transition-old(stage) { z-index: 1; height: 100%; object-fit: cover; animation: vt-fade-out .24s ease both; }
+::view-transition-new(stage) { height: 100%; object-fit: cover; animation: none; }
+::view-transition-new(panel) { animation: vt-rise .45s var(--spring) .08s both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-corner { from { border-radius: 20px; } }
+@keyframes vt-rise { from { opacity: 0; transform: translateY(24px); } }
 
 /* ---------- settings (지시 15-2): a sheet from the bottom on a phone, a small window under the button on a computer ----------
    SettingsSheet.js. Only transform and opacity move, so the browser does not lay the page out again on each frame.
@@ -494,6 +504,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 @media (min-width: 640px) and (max-width: 959px) { /* tablet: the column floats, so the 3D box gets round corners */
   .result { padding-top: 16px; }
   .result .viewer { border-radius: 20px 20px 0 0; overflow: hidden; }
+  ::view-transition-image-pair(stage) { border-radius: 20px 20px 0 0; }
 }
 
 /* ---------- computer: two columns ---------- */
@@ -536,6 +547,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
     height: auto; min-height: 0; border-radius: 20px; overflow: hidden;
     border: var(--bw-strong) solid var(--line); box-shadow: var(--shadow);
   }
+  ::view-transition-image-pair(stage) { border-radius: 20px; }
   [data-theme="dark"] .result .viewer { box-shadow: none; }
   .viewer .label { bottom: 16px; }
   .panel {

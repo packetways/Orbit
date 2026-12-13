@@ -338,6 +338,22 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 .go-forward-enter-active .panel { transition: transform .4s var(--spring) .06s, opacity .3s ease .06s; }
 .go-forward-enter-from .panel { opacity: 0; transform: translateY(16px); }
 
+/* Example ?try=zoom (보고 48, app.js zoomInto): ② -> ③ the lit box grows into the 3D box. The browser draws the old
+   box (photo) and the new one (the 3D box, live) in a frame that moves and resizes from one place to the other. Both
+   fill the frame (cover), so the photo's object grows towards where the 3D box's own picture will be, and the new
+   box is cut by the growing frame, as an app's window is when it opens. The photo is gone in the first .24 s, about
+   when the 3D box's picture starts to come into focus. The panel comes up a moment later, as with the usual slide;
+   everything else crosses over. */
+::view-transition-group(stage) { animation-duration: .5s; animation-timing-function: var(--spring); }
+::view-transition-image-pair(stage) { overflow: hidden; border-radius: 0; animation: vt-corner .5s var(--spring) both; }
+::view-transition-old(stage) { z-index: 1; height: 100%; object-fit: cover; animation: vt-fade-out .24s ease both; }
+::view-transition-new(stage) { height: 100%; object-fit: cover; animation: none; }
+::view-transition-new(panel) { animation: vt-rise .45s var(--spring) .08s both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-corner { from { border-radius: 20px; } } /* ② box's corners, to the 3D box's (0 on a phone) */
+@keyframes vt-rise { from { opacity: 0; transform: translateY(24px); } }
+
 /* ---------- settings (지시 15-2): a sheet from the bottom on a phone, a small window under the button on a computer ---------- */
 .sheet-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-backdrop { position: absolute; inset: 0; background: var(--scrim); opacity: var(--scrim-opacity, 1); }
@@ -399,6 +415,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 @media (min-width: 640px) and (max-width: 959px) {
   .result { padding-top: 16px; }
   .result .viewer { border-radius: 20px 20px 0 0; overflow: hidden; }
+  ::view-transition-image-pair(stage) { border-radius: 20px 20px 0 0; }
 }
 
 /* ---------- computer: two columns. The box on the left, the words on the page itself on the right (no card) ---------- */
@@ -436,6 +453,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
     height: calc(100dvh - var(--bar-h) - 64px); min-height: 520px;
   }
   .result .viewer { height: auto; min-height: 0; border-radius: 20px; overflow: hidden; }
+  ::view-transition-image-pair(stage) { border-radius: 20px; }
   .viewer .label { bottom: 16px; }
   .panel { margin-top: 0; border-radius: 0; box-shadow: none; background: transparent; overflow-y: auto; padding: 8px 4px 0 0; }
   .ranks .extra { display: block; }

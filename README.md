@@ -752,6 +752,12 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 
 ![iOS식 다듬기 전후: 흐리고 작게 시작해 또렷해지는 사진, 흐림으로 바뀌는 3D, 막대 12개 기다리기 표시](results/grids/app/app_v4_ios.jpg)
 
+**예시 두 가지(12/13 저녁, 아직 기본 아님).** 주소 뒤에 `?try=zoom`을 붙이면 ②가 끝날 때 사진 상자가 커지며 ③의 3D 상자가
+되고(브라우저의 View Transitions), `?try=shadow`를 붙이면 3D 밑 바닥에 옅은 그림자가 깔린다(둘 다는 `?try=zoom,shadow`).
+보고 정하기 위한 것이라 기본 화면은 바뀌지 않았다.
+
+![예시: ②의 사진 상자가 커지며 3D 상자가 됨, 3D 밑 바닥 그림자](results/grids/app/app_v4_try.jpg)
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조
