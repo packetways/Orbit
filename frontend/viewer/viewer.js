@@ -46,6 +46,32 @@ export function photoView(camera) {
   return null;
 }
 
+/** The box around everything that is not background in the frame just drawn, in CSS pixels from the canvas's top left
+ *  ({ x, y, width, height }), or null if nothing shows. Read right after render, like objectVisible. Every 2nd pixel
+ *  is enough for a box. */
+function objectBox(renderer) {
+  const gl = renderer.getContext();
+  const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+  const pixels = new Uint8Array(width * height * 4);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  const [r0, g0, b0] = pixels; // corner = background
+  let left = width, right = -1, bottom = height, top = -1;
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      const i = (y * width + x) * 4;
+      if (Math.abs(pixels[i] - r0) + Math.abs(pixels[i + 1] - g0) + Math.abs(pixels[i + 2] - b0) > 24) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < bottom) bottom = y;
+        if (y > top) top = y;
+      }
+    }
+  }
+  if (right < 0) return null;
+  const scale = renderer.domElement.clientWidth / width; // drawing-buffer pixels -> CSS pixels; GL rows start at the bottom
+  return { x: left * scale, y: (height - 1 - top) * scale, width: (right - left + 1) * scale, height: (top - bottom + 1) * scale };
+}
+
 function defaultDirection() {
   const rad = Math.PI / 180;
   return idolToThree(idolDirection(DEFAULT_VIEW.azimuth * rad, DEFAULT_VIEW.elevation * rad)).normalize();
@@ -139,6 +165,24 @@ export function createViewer(container, options = {}) {
   let lastFrame = null, longest = 0;
   const linked = new Set();
   let syncing = false;
+  let visibleWaiters = []; // whenVisible() promises, kept until the object shows
+  let boxWaiters = [];     // objectBox() promises, answered right after the next frame is drawn
+  let turn = null;         // turnOnce(): { start, duration, offset, done } while the camera goes once around
+
+  /** turnOnce(): the camera goes once around the object at the same height and distance, slow-fast-slow, and ends
+   *  exactly where it started. A hand on the object stops it at once. */
+  function stepTurn(now) {
+    const t = Math.min(1, (now - turn.start) / turn.duration);
+    const eased = (1 - Math.cos(Math.PI * t)) / 2;
+    camera.position.copy(controls.target).add(turn.offset.clone().applyAxisAngle(camera.up, eased * Math.PI * 2));
+    if (t >= 1) endTurn();
+  }
+  function endTurn() {
+    if (!turn) return;
+    const { done } = turn;
+    turn = null;
+    done();
+  }
 
   let photoFov = null; // the photo's field of view, used instead of `fov` when the camera file is given
 
@@ -192,6 +236,7 @@ export function createViewer(container, options = {}) {
     return { direction: offset.clone().normalize(), zoom: offset.length() / fitDistance() };
   }
 
+  controls.addEventListener('start', endTurn);
   controls.addEventListener('change', () => {
     if (syncing) return;
     const current = pose();
@@ -199,8 +244,14 @@ export function createViewer(container, options = {}) {
   });
 
   renderer.setAnimationLoop(() => {
+    if (turn) stepTurn(performance.now());
     controls.update();
     renderer.render(scene, camera);
+    if (boxWaiters.length) {
+      const box = objectBox(renderer);
+      for (const resolve of boxWaiters) resolve(box);
+      boxWaiters = [];
+    }
     frames += 1;
     const now = performance.now();
     if (lastFrame !== null) longest = Math.max(longest, now - lastFrame);
@@ -209,6 +260,8 @@ export function createViewer(container, options = {}) {
     if (waitingFirstFrame && (objectVisible(renderer) || now - loadStart > 20000)) {
       waitingFirstFrame = false;
       stats.firstFrameMs = Math.round(now - loadStart);
+      for (const resolve of visibleWaiters) resolve();
+      visibleWaiters = [];
     }
     if (now - lastReport >= 1000) {
       stats.fps = Math.round(frames * 1000 / (now - lastReport));
@@ -264,6 +317,7 @@ export function createViewer(container, options = {}) {
 
     /** Go back to the first view (where the photo was taken, if the camera was given). */
     resetView() {
+      endTurn();
       camera.position.copy(home.position);
       controls.target.copy(home.target);
       controls.update();
@@ -274,8 +328,29 @@ export function createViewer(container, options = {}) {
       renderer.setClearColor(new THREE.Color(color));
     },
 
+    /** Resolves on the first frame where the object of the last load() shows (at once if it already shows). */
+    whenVisible() {
+      if (mesh && !waitingFirstFrame) return Promise.resolve();
+      return new Promise(resolve => visibleWaiters.push(resolve));
+    },
+
+    /** Where the object is on the canvas in the next frame: { x, y, width, height } in CSS pixels, or null. */
+    objectBox() {
+      return new Promise(resolve => boxWaiters.push(resolve));
+    },
+
+    /** Once around the object in `duration` ms, ending where it started (the app shows "this is 3D" with it when a
+     *  result first opens). Resolves when it ends, or when a hand on the object stops it. */
+    turnOnce(duration = 3600) {
+      endTurn();
+      return new Promise(resolve => {
+        turn = { start: performance.now(), duration, offset: camera.position.clone().sub(controls.target), done: resolve };
+      });
+    },
+
     /** Turn slowly by itself (for watching, and for measuring the frame rate while the view keeps changing). */
     setAutoRotate(on, speed = 4) {
+      if (on) endTurn();
       controls.autoRotate = !!on;
       controls.autoRotateSpeed = speed; // 4 = one turn in 15 s at 60 fps
     },
@@ -298,6 +373,7 @@ export function createViewer(container, options = {}) {
     },
 
     dispose() {
+      endTurn();
       renderer.setAnimationLoop(null);
       for (const other of [...linked]) viewer.unlink(other);
       observer.disconnect();

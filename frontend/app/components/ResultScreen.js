@@ -31,11 +31,13 @@ export default {
         label: parts.filter(Boolean).join(', ') };
     });
     const items = computed(() => props.similar.items.map(item => ({ ...item, thumbnail_url: fileUrl(item.thumbnail_url) })));
-    return { shown, items };
+    // The opening plays each time this screen opens (it opens only from ②): the picture the model saw, then the 3D.
+    const intro = { photo: props.result.input_url ? fileUrl(props.result.input_url) : null };
+    return { shown, items, intro };
   },
   template: `
     <section class="screen result">
-      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label">
+      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" :intro="viewing ? null : intro">
         <button class="chip" @click="$emit('home')"><Icon name="back" /> 새 사진</button>
       </ViewerPane>
       <aside class="panel">

@@ -33,6 +33,9 @@ const viewer = createViewer(element, { onStats: s => console.log(s) });  // elem
 await viewer.load(result.model.url, { camera: result.camera.url });      // API 초안의 GET /jobs/{id} 결과
 viewer.resetView();          // 처음 시점 (사진을 찍은 방향)
 viewer.setAutoRotate(true);  // 저절로 천천히 돌기
+await viewer.whenVisible();  // 마지막 load()의 물체가 처음 보인 프레임까지 기다리기
+await viewer.turnOnce(3600); // 같은 높이·거리로 한 바퀴 돌고 시작한 자리에서 멈추기 (손으로 잡으면 그 자리에서 멈춤)
+await viewer.objectBox();    // 다음 프레임에서 물체가 놓인 상자 { x, y, width, height } (CSS 픽셀, 캔버스 왼쪽 위 기준)
 viewer.setBackground('#0b0c10');  // 물체 뒤 색 (CSS 색이면 된다). 화면이 밝은↔어두운으로 바뀔 때
 viewer.dispose();            // 화면에서 뺄 때 꼭 부른다 (브라우저가 WebGL을 몇 개까지만 허용)
 

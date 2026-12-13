@@ -1,4 +1,5 @@
 // Small line icons drawn for this page (24 × 24, stroke = the text colour). No icon font, no icon package.
+// pathLength="1" changes nothing on its own; it lets CSS draw a line in (stroke-dashoffset 1 → 0), as the tick does.
 import { computed } from 'vue';
 
 const PATHS = {
@@ -31,7 +32,7 @@ export default {
   template: `
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path v-for="d in paths" :key="d" :d="d" />
+      <path v-for="d in paths" :key="d" :d="d" pathLength="1" />
     </svg>
   `,
 };

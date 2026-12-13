@@ -1,5 +1,7 @@
 // The four steps of a photo job (docs/api.md 5), numbered 1–4: done, running now, still to come.
-import { computed } from 'vue';
+// 12/13: one orange band (.mark) marks the running step and slides down to the next one when it starts, and the tick
+// of a finished step draws itself (app.css). The band is measured from the row, so a row that wraps still fits.
+import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import Icon from './Icon.js';
 
 // One name per step, the same in the blocks and in the chip on the photo (지시 15-1).
@@ -21,10 +23,35 @@ export default {
       ...s, number: String(i + 1),
       state: now.value < 0 ? 'todo' : i < now.value ? 'done' : i === now.value ? 'now' : 'todo',
     })));
-    return { steps };
+
+    // y and h: where the running row is. `moves` turns on the slide only after the band first shows, so a page opened
+    // in the middle of a job puts it on its row at once instead of sliding it down from the top.
+    const list = ref(null);
+    const mark = reactive({ y: 0, h: 0, on: false, moves: false });
+    let sizes = null, settle = 0;
+    function place() {
+      const row = list.value && list.value.querySelector('li.now');
+      if (!row) { mark.on = false; return; }
+      mark.y = row.offsetTop;
+      mark.h = row.offsetHeight;
+      if (!mark.on) {
+        mark.on = true;
+        clearTimeout(settle);
+        settle = setTimeout(() => { mark.moves = true; }, 50);
+      }
+    }
+    watch(now, place, { flush: 'post' });
+    onMounted(() => {
+      place();
+      if (window.ResizeObserver) { sizes = new ResizeObserver(place); sizes.observe(list.value); }
+    });
+    onBeforeUnmount(() => { clearTimeout(settle); if (sizes) sizes.disconnect(); });
+    return { steps, list, mark };
   },
   template: `
-    <ol class="steps">
+    <ol ref="list" class="steps">
+      <li class="mark" :class="{ on: mark.on, moves: mark.moves }" aria-hidden="true"
+        :style="{ transform: 'translateY(' + mark.y + 'px)', height: mark.h + 'px' }"></li>
       <li v-for="step in steps" :key="step.key" :class="step.state">
         <span class="num">{{ step.number }}</span>
         <span class="t">{{ step.label }}</span>
