@@ -250,13 +250,16 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 /* ---------- ③ result ---------- */
 .result { padding: 0; gap: 0; }
 .viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--stage); color: var(--stage-ink); }
-.viewer .stage { position: absolute; inset: 0; transition: opacity .6s ease; } /* the 3D canvas (ViewerPane), not the box above */
-/* 12/13 the opening (ViewerPane.js): the picture the model saw fills the box the way the 3D will, the 3D waits hidden
-   (.hold), then one fades into the other over .6 s (HANDOFF_MS). */
+.viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease; } /* the 3D canvas (ViewerPane), not the box above */
+/* 12/13 the opening (ViewerPane.js): the object from the picture the model saw (its black background cut away) fades
+   in where the 3D will be, the 3D waits hidden (.hold). Then the object glides onto the 3D's, the 3D fades in under it
+   and the picture fades out .15 s later and quickly, so the object never looks thin halfway and the two (the 3D's
+   first view is never quite the photo's) overlap only briefly (HANDOFF_MS = .15 + .35 s). No shadow:
+   the 3D has none, so the picture must not either. */
 .viewer .stage.hold { opacity: 0; }
 .viewer .intro-photo {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
-  filter: drop-shadow(0 8px 20px rgba(25, 26, 29, .22)); transform-origin: 0 0; transition: opacity .6s ease, transform .45s var(--spring);
+  transform-origin: 0 0; animation: fade-in .35s ease; transition: opacity .35s ease .15s, transform .45s var(--spring);
 }
 .viewer .intro-photo.out { opacity: 0; }
 .viewer .corner-slot { position: absolute; left: 12px; top: 6px; z-index: 2; }
@@ -439,7 +442,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
   .go-forward-enter-from .panel { transform: none; opacity: 1; }
   .steps .mark, .steps .mark.moves, .segmented .thumb, .sheet-card { transition: none; }
   .steps .done .icon path { animation: none; }
-  .viewer .stage, .viewer .intro-photo { transition-duration: .15s; }
+  .viewer .stage, .viewer .intro-photo { transition-duration: .15s; transition-delay: 0s; }
   .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
   .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(var(--drag, 0px)); opacity: 0; }
 }

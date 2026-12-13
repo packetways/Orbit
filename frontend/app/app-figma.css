@@ -332,11 +332,13 @@ button.chip::before {
 /* ---------- ③ result ---------- */
 .result { padding: 0; gap: 0; }
 .viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--viewer-bg); color: var(--ink); }
-.viewer .stage { position: absolute; inset: 0; transition: opacity .6s ease; }
-/* the opening of a result (ViewerPane.js, same in both looks): the picture the model saw, then the 3D in its place */
+.viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease; }
+/* the opening of a result (ViewerPane.js, same in both looks): the object from the picture the model saw (no
+   background), then the 3D in its place; the 3D fades in first and the picture out .15 s later */
 .viewer .stage.hold { opacity: 0; }
 .viewer .intro-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
-  transform-origin: 0 0; transition: opacity .6s ease, transform .45s var(--spring); }
+  transform-origin: 0 0; animation: intro-in .35s ease; transition: opacity .35s ease .15s, transform .45s var(--spring); }
+@keyframes intro-in { from { opacity: 0; } }
 .viewer .intro-photo.out { opacity: 0; }
 .viewer .corner-slot { position: absolute; left: 12px; top: 6px; z-index: 2; } /* 6: the 44 px hit area, the pill at 12 */
 .viewer .label { position: absolute; left: 12px; bottom: 40px; max-width: calc(100% - 24px); overflow: hidden;
@@ -547,7 +549,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
   .pop-enter-active { transition: opacity .15s linear; }
   .pop-enter-from { transform: none; }
   .steps li::before, .segmented .thumb, .sheet-card { transition: none; }
-  .viewer .stage, .viewer .intro-photo { transition-duration: .15s; }
+  .viewer .stage, .viewer .intro-photo { transition-duration: .15s; transition-delay: 0s; }
   .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
   .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(var(--drag, 0px)); opacity: 0; }
 }
