@@ -10,7 +10,6 @@ import ProgressScreen from './components/ProgressScreen.js';
 import ResultScreen from './components/ResultScreen.js';
 import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
-import { trying } from './trial.js';
 
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
@@ -51,13 +50,13 @@ function flyPhoto(shown, from) {
   setTimeout(land, 700); // in a tab in the background the "finished" signal waits; never leave the copy on the page
 }
 
-/** Example (?try=zoom, 보고 48): ② -> ③ the way iOS opens a card. The browser takes a picture of the lit box on ②, makes
+/** ② -> ③ the way iOS opens a card (보고 48; the default since 12/14). The browser takes a picture of the lit box on ②, makes
  *  the change, and grows the box into the 3D box on ③ while the photo fades and the 3D box shows through it; the
  *  rest of the page crosses over. Uses View Transitions; a browser without them, or "reduce motion", keeps the usual
  *  slide. `change` makes ③; `instant` turns the usual slide off for this change. Returns a promise of the end. */
 function zoomInto(change, instant) {
   const scan = document.querySelector('.progress .scan');
-  if (!trying('zoom') || !document.startViewTransition || (calmQuery && calmQuery.matches) || !scan) {
+  if (!document.startViewTransition || (calmQuery && calmQuery.matches) || !scan) {
     change();
     return Promise.resolve();
   }
@@ -85,7 +84,7 @@ const resolve = choice => choice === 'system' ? (darkQuery && darkQuery.matches 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  // the phone's status bar takes the page colour of the look in use (app.css or app-figma.css)
+  // the phone's status bar takes the page colour of the theme in use
   if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
 }
 
@@ -107,7 +106,7 @@ const App = {
       settingsOpen: false,
       motion: 'go-forward', // which way the screens move (app.css "moving between screens")
       ready: false,         // false on the very first screen: a reload does not slide in
-      instant: false,       // true while the ?try=zoom example moves the screens instead (zoomInto)
+      instant: false,       // true while ② -> ③ grows the box instead of sliding the screens (zoomInto)
     });
     const settingsButton = ref(null);
 

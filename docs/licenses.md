@@ -36,7 +36,7 @@
 - **Idol 가중치가 TripoSplat 가중치에서 이어 학습한 것인가.** SDK에는 "builds on TripoSplat"이라고만 적혀 있다. 둘 다 상업 이용과
   재배포를 허용하므로 출처를 적어 둔다.
 - **예제 이미지 하나하나의 출처.** SDK에 따로 적혀 있지 않다.
-  `frontend/app/media/showcase/`(웹 앱 예시 `?try=showcase`)에는 그 예제 이미지 다섯 장을 240px로 줄인 사본(`photo-*.jpg`)과,
+  `frontend/app/media/showcase/`(웹 앱의 첫 화면)에는 그 예제 이미지 다섯 장을 240px로 줄인 사본(`photo-*.jpg`)과,
   그 이미지로 만든 우리 3D 결과의 렌더가 있다. results/grids의 그림과 같은 처지다.
 
 ## 데모를 공개할 때

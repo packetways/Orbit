@@ -1,15 +1,16 @@
-// 12/13 example ?try=showcase (보고 49): the first screen as a product page, after apple.com's.
+// The first screen as a product page, after apple.com's (보고 49 tried it as ?try=showcase; the default since 12/14, 보고 52).
 // What was taken from there is the way, not the things: a product name over a big short headline that ends in a full
 // stop, two pill buttons, one big object photographed on light grey with a soft shadow, a row of rounded cards that
 // slide sideways with a pill of dots under them, small grey notes at the end. Every picture here is our own: renders
 // of our own 3D results (media/showcase/, made with gsplat from idol-sdk's demo photos); no picture, font or icon of
 // theirs is used.
-// Shown by UploadScreen instead of the empty photo box, until a photo is picked. To take it out: delete this file,
-// showcase.css, media/showcase/ and the lines that load them (UploadScreen.js, index.html).
+// Shown by UploadScreen until a photo is picked; showcase.css dresses it.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from './Icon.js';
 
-const FRAMES = 36;                      // turn-00 … turn-35: one full turn, 10° apart (frame 0 = the front three-quarter)
+// turn-00 … turn-17: one full turn, 20° apart (frame 0 = the front three-quarter). 18, not 36, to spare a phone's data:
+// about 0.5 MB for the turn instead of 1 MB (12/14, 보고 52).
+const FRAMES = 18;
 const frameUrl = k => `media/showcase/turn-${String(k).padStart(2, '0')}.jpg`;
 const TURN_MS = 2600;                   // the one turn it makes by itself once every frame is in
 
@@ -31,7 +32,7 @@ export default {
   setup() {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // ---- the turning object: 36 photos of one 3D result, drawn on a canvas; drag (or ← →) turns it ----
+    // ---- the turning object: 18 photos of one 3D result, drawn on a canvas; drag (or ← →) turns it ----
     const canvas = ref(null);
     const images = [];
     let frame = 0, drawn = -1, raf = 0, touched = false;

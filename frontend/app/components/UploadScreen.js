@@ -1,12 +1,10 @@
 // First screen: pick a photo (or take one, or drop one on a computer), look at it, send it.
+// Until a photo is picked, the product page (Showcase.js) stands here; then the picked photo on its tile (12/14, 보고 52).
 // Video is still to come: one quiet line says so (지시 15-3 U3), not a button that cannot be pressed.
 import { computed, ref, watch } from 'vue';
 import ErrorNotice from './ErrorNotice.js';
 import Icon from './Icon.js';
-import Showcase from './Showcase.js';            // 보고 49 example ?try=showcase
-import { figmaLook, trying } from '../trial.js';
-
-const showcase = trying('showcase') && !figmaLook;
+import Showcase from './Showcase.js';
 
 export default {
   components: { ErrorNotice, Icon, Showcase },
@@ -38,8 +36,8 @@ export default {
       size.value = `${event.target.naturalWidth} × ${event.target.naturalHeight}`;
     }
     watch(() => props.photo, () => { size.value = ''; });
-    // ?try=showcase: the product page stands where the empty photo box was, until a photo is picked
-    const hero = computed(() => showcase && !props.photo);
+    // the product page until a photo is picked
+    const hero = computed(() => !props.photo);
     return { gallery, camera, dragging, size, picked, dropped, loaded, hero };
   },
   template: `
@@ -56,28 +54,20 @@ export default {
       </div>
 
       <div class="finder-col">
-        <div class="finder" :class="{ empty: !photo, dragging }"
-          @click="!photo && !sending && gallery.click()"
+        <!-- another photo dropped on this one takes its place -->
+        <div class="finder" :class="{ dragging }"
           @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="dropped">
-          <img v-if="photo" :key="photo.url" :src="photo.url" alt="고른 사진" @load="loaded">
-          <div v-else class="finder-empty">
-            <Icon name="upload" />
-            <span class="touch-only">사진을 고르면 여기에 보입니다</span>
-            <span class="mouse-only">사진을 여기에 끌어다 놓거나, 눌러서 고르세요</span>
-          </div>
-          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <img :key="photo.url" :src="photo.url" alt="고른 사진" @load="loaded">
         </div>
-        <div v-if="photo" class="file-name num"><span>{{ photo.file.name }}</span><span>{{ size }}</span></div>
+        <div class="file-name num"><span>{{ photo.file.name }}</span><span>{{ size }}</span></div>
       </div>
 
       <div class="actions">
-        <button v-if="photo" class="primary" :disabled="sending" @click="$emit('send')">
+        <button class="primary" :disabled="sending" @click="$emit('send')">
           {{ sending ? '올리는 중…' : '3D 만들기' }}
         </button>
         <div class="pair">
-          <button :class="{ primary: !photo }" :disabled="sending" @click="gallery.click()">
-            <Icon name="image" /> {{ photo ? '다른 사진' : '사진 고르기' }}
-          </button>
+          <button :disabled="sending" @click="gallery.click()"><Icon name="image" /> 다른 사진</button>
           <button class="touch-only" :disabled="sending" @click="camera.click()"><Icon name="camera" /> 카메라</button>
         </div>
         <p class="soon-line"><Icon name="video" /> 동영상 올리기는 준비 중입니다</p>

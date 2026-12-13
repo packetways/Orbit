@@ -72,7 +72,7 @@ function objectBox(renderer) {
   return { x: left * scale, y: (height - 1 - top) * scale, width: (right - left + 1) * scale, height: (top - bottom + 1) * scale };
 }
 
-/** A soft round shadow for the floor under the object (option `shadow`, 12/13 example): a flat square lying under
+/** A soft round shadow for the floor under the object (option `shadow`, 12/13; the app turns it on since 12/14): a flat square lying under
  *  the object's lowest point, darkest in the middle and gone at its edge. Spark draws the object see-through and
  *  without depth, so the shadow is drawn first (renderOrder -1) and the object lies over it. Seen from below, the
  *  square's back is not drawn. */
@@ -154,7 +154,7 @@ function objectVisible(renderer) {
  * options.background  CSS colour behind the object, default '#1d1f24'
  * options.maxPixelRatio  cap on devicePixelRatio, default 1.5 (phones have 3, which costs a lot for little)
  * options.fov  vertical field of view in degrees, default 40
- * options.shadow  a soft shadow on the floor under the object (see floorShadow), default false
+ * options.shadow  a soft shadow on the floor under the object (see floorShadow), default false (the app's ViewerPane passes true)
  * options.onStats  called about once a second with { downloadMs, firstFrameMs, fps, longestFrameMs, splats, bytes }
  *   downloadMs: reading the file; firstFrameMs: from the start of load() to the first frame where the object shows;
  *   longestFrameMs: the longest gap between two frames in the last second (above ~50 ms a turn looks jerky).

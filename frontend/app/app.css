@@ -1,5 +1,5 @@
-/* Look "라이트박스" (12/13, after 지시 15; README "라이트박스"). The Figma look before it is app-figma.css, which
-   index.html loads instead for ?look=figma, so the two can be put side by side.
+/* Look "라이트박스" (12/13, after 지시 15; README "라이트박스"): the layout, the screen widths and the motion.
+   showcase.css comes after it on every page (12/14, 보고 52) and sets the colours, type and tiles over it.
 
    The idea: the object always lies on the same lit box (the "stage"): the photo on ①, the scan on ②, the 3D on ③.
    The box is one studio grey in both looks, so in the dark look the room goes dark and the box stays lit (the 3D
@@ -180,17 +180,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 .finder { height: min(46dvh, 360px); }
 .finder img { animation: photo-in .3s var(--spring) both; }
 @keyframes photo-in { from { opacity: 0; transform: scale(.98); } }
-.finder.empty { cursor: pointer; }
-.finder-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--stage-muted);
-  font-size: 15px; text-align: center; padding: 0 24px; }
-.finder-empty svg { width: 32px; height: 32px; color: var(--stage-ink); }
-.corner { position: absolute; width: 20px; height: 20px; border: 0 solid rgba(25, 26, 29, .3); pointer-events: none; }
-.corner.tl { left: 16px; top: 16px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 6px; }
-.corner.tr { right: 16px; top: 16px; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 6px; }
-.corner.bl { left: 16px; bottom: 16px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 6px; }
-.corner.br { right: 16px; bottom: 16px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 6px; }
-.finder:not(.empty) .corner { display: none; }
-.finder.dragging .corner { border-color: var(--active); } /* a photo held over the box: it will land here */
+.finder.dragging { outline: 2px solid var(--active); outline-offset: -2px; } /* a photo held over the box: it will land here */
 .actions { display: flex; flex-direction: column; gap: 12px; }
 .file-name { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
 .file-name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -340,7 +330,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 .go-forward-enter-active .panel { transition: transform .4s var(--spring) .06s, opacity .3s ease .06s; }
 .go-forward-enter-from .panel { opacity: 0; transform: translateY(16px); }
 
-/* Example ?try=zoom (보고 48, app.js zoomInto): ② -> ③ the lit box grows into the 3D box. The browser draws the old
+/* ② -> ③ (보고 48, app.js zoomInto; the default since 12/14): the lit box grows into the 3D box. The browser draws the old
    box (photo) and the new one (the 3D box, live) in a frame that moves and resizes from one place to the other. Both
    fill the frame (cover), so the photo's object grows towards where the 3D box's own picture will be, and the new
    box is cut by the growing frame, as an app's window is when it opens. The photo is gone in the first .24 s, about

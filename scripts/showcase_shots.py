@@ -1,4 +1,4 @@
-"""Product shots of our own 3D results for the ?try=showcase example (frontend/app/components/Showcase.js).
+"""Product shots of our own 3D results for the web app's first screen (frontend/app/components/Showcase.js).
 
 usage (from the repository root):
   .venv\\Scripts\\python.exe scripts\\showcase_shots.py
@@ -6,7 +6,8 @@ usage (from the repository root):
   .venv\\Scripts\\python.exe scripts\\showcase_shots.py --sheet sheet.jpg   (every result, small, to choose from)
 
 Writes frontend/app/media/showcase/:
-- turn-00.jpg … turn-35.jpg  the hero object, a full turn 10 degrees apart, 840 x 655 (frame 0 = front three-quarter)
+- turn-00.jpg … turn-17.jpg  the hero object, a full turn 20 degrees apart, 840 x 655 (frame 0 = front three-quarter).
+                             18 frames, not 36, to spare a phone's data (12/14); --frames changes it (and FRAMES in Showcase.js)
 - card-<name>.jpg            each card's object, 720 x 720, from 35 degrees beside the input photo's own view
 - photo-<name>.jpg           the photo it was made from (idol-sdk's demo image), 240 x 240
 
@@ -73,7 +74,7 @@ def main():
     p.add_argument('--results', default=os.path.join(REPO_ROOT, 'results', 'outputs', 'distill2_k10_g131072'))
     p.add_argument('--hero', default='iris-scooter')
     p.add_argument('--hero-start', type=float, default=255, help='degrees beside the input view for frame 0')
-    p.add_argument('--frames', type=int, default=36)
+    p.add_argument('--frames', type=int, default=18)
     p.add_argument('--cards', nargs='*', default=list(CARDS))
     p.add_argument('--sheet', help='instead: every result in --results, small, in one picture')
     args = p.parse_args()
