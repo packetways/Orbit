@@ -69,19 +69,21 @@ html[data-theme="dark"] {
 
 /* ---------- buttons: pills, regular weight; the one to press is blue ---------- */
 button, .button { font-weight: 400; }
-button.primary, .pill {
+/* button.pill, not .pill: ②'s list has a span.pill ("진행 중") of its own, which must not turn into a blue button */
+button.primary, button.pill {
   border-radius: 980px; background: var(--pill); color: #ffffff; font-size: 17px; font-weight: 400;
 }
-.pill { min-height: 44px; padding: 0 22px; }
-.pill.line { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+button.pill { min-height: 44px; padding: 0 22px; }
+button.pill.line { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
 @media (hover: hover) and (pointer: fine) {
-  button.primary:not(:disabled):hover, .pill:not(.line):not(:disabled):hover { background: var(--pill-hover); }
-  .pill.line:not(:disabled):hover { background: var(--link); color: var(--bg); }
+  button.primary:not(:disabled):hover, button.pill:not(.line):not(:disabled):hover { background: var(--pill-hover); }
+  button.pill.line:not(:disabled):hover { background: var(--link); color: var(--bg); }
 }
 button.link { color: var(--link); text-decoration: none; }
 .screen h2 { font-weight: 700; letter-spacing: -.015em; }
 .panel h3 { font-weight: 700; }
 .file, .ranks, .steps { border-radius: 18px; }
+:root { --num: var(--font); } /* their numbers are in the same face as their words: no second typeface */
 
 /* ---------- ① the product page (Showcase.js) ---------- */
 .screen.showcase { padding-top: 0; gap: 0; }
@@ -193,6 +195,122 @@ button.link { color: var(--link); text-decoration: none; }
   .notes { margin-top: 64px; }
 }
 
+/* ---------- 12/14 ①②③ after the first screen (보고 50): the same page, not a different app ----------
+   Taken from there: headlines that end in a full stop with room above them, light tiles with 28 px corners, the
+   picture inside a tile as an object of its own (its own small corners and a soft shadow, the tile around it),
+   lists like their grouped lists (regular-weight rows, a blue tick, a quiet grey wheel for the running one), and
+   big numbers in the same face as the words. Two columns from 768 px, so a computer's half-width window gets the
+   computer's page and not the phone's column. */
+.screen.upload, .screen.progress { padding-top: 28px; }
+.upload .intro h2::after, .progress .ptitle::after { content: "."; }
+.screen.upload h2, .progress .ptitle { font-size: 32px; line-height: 1.12; letter-spacing: -.025em; }
+.upload .hint { font-size: 17px; line-height: 1.4; }
+
+/* the tiles. The picture is sized to itself (not the whole tile), so it can have its own corners and shadow, and
+   the tile wraps it with an even margin: a wide photo makes a low tile, a tall one a tall tile up to --tile-h */
+.finder, .scan { border-radius: 28px; padding: var(--tile-pad); height: auto; min-height: 200px; --tile-pad: 20px; }
+.finder { --tile-h: min(46dvh, 360px); }
+.scan { --tile-h: min(40dvh, 320px); }
+.finder img, .scan-photo img {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: calc(var(--tile-h) - 2 * var(--tile-pad));
+  border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
+}
+.flyer { border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
+/* ② the passing light stays on the photo: a thin blue line with a glow, top to bottom, no coloured wash */
+.scan-photo { position: relative; display: flex; max-width: 100%; border-radius: 12px; overflow: hidden; }
+.scan-photo img { box-shadow: none; }
+.scan-photo:has(img) { box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08); }
+.scan-photo:not(:has(img)) { align-self: stretch; flex: 1; align-items: center; justify-content: center; }
+.scan .band { display: none; }
+.scan .line { top: 0; height: 2px; background: #0071e3; box-shadow: 0 0 12px 2px rgba(0, 113, 227, .5); }
+.scan .sweep { animation-name: sc-sweep; }
+@keyframes sc-sweep { from { transform: translateY(4%); } to { transform: translateY(96%); } }
+.scan { padding-top: max(var(--tile-pad), 56px); } /* room for the chip above the photo, not over its corner */
+.scan .chip { left: 16px; top: 16px; }
+.chip .dot { background: #0071e3; } /* chips lie on the light tile in both looks */
+
+/* the time: one big number in the words' face */
+.bignum { font: 700 64px/1 var(--font); letter-spacing: -.035em; }
+.bignum small { font: 700 21px/1 var(--font); letter-spacing: 0; }
+.typical b { font: 700 17px/1.2 var(--font); }
+
+/* the steps as a grouped list: regular rows, the running one a little bolder with a turning grey wheel, a blue tick */
+.steps li { min-height: 52px; font-size: 17px; font-weight: 400; color: var(--muted); }
+.steps .num { font: 400 15px/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+.steps .done, .steps .now { color: var(--ink); }
+.steps .now .t { font-weight: 700; }
+.steps .done .icon { color: var(--active); }
+.steps .mark { background: rgba(0, 0, 0, .04); }
+/* no hairlines on the running row's edges: the band reads as one block (with them its number looked like a cell) */
+.steps li.now::after, .steps li.now + li::after { opacity: 0; }
+[data-theme="dark"] .steps .mark { background: rgba(255, 255, 255, .06); }
+.steps .pill { gap: 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.steps .pill::before { /* the waiting wheel: twelve spokes, the brightest one stepping round once a second */
+  width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(from 15deg, transparent, currentColor);
+  -webkit-mask: repeating-conic-gradient(from -5deg, #000 0 10deg, transparent 10deg 30deg),
+    radial-gradient(circle, transparent 36%, #000 38%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  animation: sc-wheel 1s steps(12) infinite;
+}
+@keyframes sc-wheel { to { transform: rotate(360deg); } }
+.status > p.muted { font-size: 13px; line-height: 1.45; }
+
+.actions .pair button { border-radius: 980px; }
+
+/* ---------- 768 to 959 px (a computer's half-width window, an iPad standing up): the computer's two columns ---------- */
+@media (min-width: 768px) {
+  .finder, .scan { --tile-pad: 40px; }
+  .finder, .scan { --tile-h: min(64dvh, 560px); }
+  .screen.upload h2, .progress .ptitle { font-size: 40px; letter-spacing: -.03em; }
+  .bignum { font-size: 80px; }
+  .bignum small { font-size: 24px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .bar .wrap { padding: 0 32px; }
+  main > .wrap { max-width: none; padding: 24px 32px 32px; }
+  .screen { padding: 0; }
+  .screen.upload, .screen.progress { padding-top: 8px; }
+  .hero { margin-top: -24px; }
+  .highlights { --edge: 32px; }
+
+  .upload {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); column-gap: 32px; row-gap: 24px;
+    grid-template-areas: "finder intro" "finder actions"; grid-template-rows: auto 1fr; align-items: start;
+  }
+  .upload .intro { grid-area: intro; gap: 12px; }
+  .upload .finder-col { grid-area: finder; }
+  .upload .actions { grid-area: actions; }
+  .progress {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); column-gap: 32px; row-gap: 24px;
+    grid-template-areas: "scan title" "scan status"; grid-template-rows: auto 1fr; align-items: start;
+  }
+  .progress .ptitle { grid-area: title; }
+  .progress .scan { grid-area: scan; }
+  .progress .status { grid-area: status; }
+
+  .result {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: stretch; padding-top: 0;
+    height: calc(100dvh - var(--bar-h) - 56px); min-height: 480px;
+  }
+  .result .viewer { height: auto; min-height: 0; overflow: hidden; }
+  .viewer .label { bottom: 16px; }
+  .panel { margin-top: 0; border-radius: 0; box-shadow: none; background: transparent; overflow-y: auto; padding: 8px 4px 0 0; }
+  .ranks .extra { display: block; }
+  button.more { display: none; }
+}
+@media (min-width: 768px) {
+  .result .viewer { border-radius: 28px; }
+  ::view-transition-image-pair(stage) { border-radius: 28px; }
+}
+@media (min-width: 960px) {
+  .screen.upload, .screen.progress { padding-top: 8px; }
+  .finder, .scan { --tile-h: min(68dvh, 620px); }
+  .screen.upload h2, .progress .ptitle { font-size: 48px; }
+  .bignum { font-size: 96px; }
+  .bignum small { font-size: 28px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dots button, .dots button::before { transition: none; }
+  .steps .pill::before { animation: none; }
 }

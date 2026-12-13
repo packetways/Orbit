@@ -197,6 +197,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 
 /* ---------- ② waiting ---------- */
 .scan { height: min(30dvh, 230px); }
+.scan-photo { display: contents; } /* here the light passes over the whole box; showcase.css fits it to the photo */
 .scan.failed img { opacity: .45; filter: grayscale(1); }
 .scan.failed .chip .dot { background: var(--error-text); }
 [data-theme="dark"] .scan.failed .chip .dot { background: #c4321a; } /* on the light box */

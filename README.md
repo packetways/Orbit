@@ -766,6 +766,11 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 
 설명과 시험 기록: [frontend/app/README.md의 "예시: 제품 페이지"](frontend/app/README.md#예시-제품-페이지-1213-밤-tryshowcase-아직-기본-아님).
 
+12/14에는 사진을 고른 뒤, 기다리기, 결과 화면도 같은 페이지처럼 맞췄다. 폭 768px부터 컴퓨터처럼 두 칸이다. 사진은 상자 안의
+물건처럼 놓이고, 지나가는 빛은 사진 위에서만 움직인다.
+
+![창 폭 824px에서 고치기 전과 뒤, 컴퓨터, 휴대폰](results/grids/app/app_v6_showcase_screens.jpg)
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조

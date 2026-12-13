@@ -41,9 +41,12 @@ export default {
       <h2 class="ptitle">{{ failed ? '만들지 못했습니다' : '3D 만드는 중' }}</h2>
 
       <div class="scan" :class="{ failed }">
-        <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
-        <div v-else class="scan-empty">올린 사진은 그 기기에서만 보입니다</div>
-        <div v-if="!failed" class="sweep"><div class="band"></div><div class="line"></div></div>
+        <!-- .scan-photo lets a look keep the passing light on the photo itself (showcase.css); app.css lays it flat -->
+        <div class="scan-photo">
+          <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
+          <div v-else class="scan-empty">올린 사진은 그 기기에서만 보입니다</div>
+          <div v-if="!failed" class="sweep"><div class="band"></div><div class="line"></div></div>
+        </div>
         <span class="chip"><i class="dot"></i>{{ chip }}</span>
       </div>
 
