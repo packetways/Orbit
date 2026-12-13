@@ -2,12 +2,14 @@
 // file into the same one (phones allow only a few WebGL contexts). The colour behind the object is app.css's
 // --viewer-bg (light in both looks, 지시 15-1). The default slot goes on the top left (the "새 사진" button).
 //
-// `intro` (12/13): when a result first opens, the object from the picture the model saw sits in the box where the 3D
-// will be, without the picture's black background (cutOut). Once the 3D shows, the object glides onto the 3D's (the
-// camera file does not frame the object as the picture does, so both outlines are measured), the 3D fades in under it
-// and then the picture fades out, so one object stays put and nothing else moves. Then the camera goes once around
-// the object and stops where it began. A hand on the object stops the turn. With "reduce motion" on: a short fade, no
-// gliding and no turn. A picture that cannot be read (another site without CORS) is left out: the 3D just fades in.
+// `intro` (12/13): when a result first opens, the object from the picture the model saw comes into focus in the box
+// where the 3D will be (from a little smaller and blurred, the way iOS brings a view in), without the picture's black
+// background (cutOut). Once the 3D shows, the object glides onto the 3D's (the camera file does not frame the object
+// as the picture does, so both outlines are measured), then the two swap the way iOS's "blur replace" does: the 3D
+// sharpens in under the picture, which blurs away. The blur also hides how the 3D's first view differs a little from
+// the photo. Then the camera goes once around the object and stops where it began. A hand on the object stops the
+// turn. With "reduce motion" on: a short fade only. A picture that cannot be read (another site without CORS) is left
+// out: the 3D just comes in.
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { createViewer } from '../../viewer/viewer.js';
 import Icon from './Icon.js';
@@ -238,11 +240,15 @@ export default {
   template: `
     <div class="viewer">
       <div ref="box" class="stage" :class="{ hold: phase === 'picture' }"></div>
-      <img v-if="cut && phase !== 'none'" class="intro-photo" :class="{ out: phase === 'handoff' }" :src="cut"
-        :style="settle ? { transform: settle } : null" alt="" aria-hidden="true">
+      <div v-if="cut && phase !== 'none'" class="intro" aria-hidden="true">
+        <img class="intro-photo" :class="{ out: phase === 'handoff' }" :src="cut"
+          :style="settle ? { transform: settle } : null" alt="">
+      </div>
       <div class="corner-slot"><slot /></div>
       <div v-if="label" class="label chip">{{ label }}</div>
-      <div v-if="status === 'loading' && (phase === 'none' || slow)" class="overlay">3D 불러오는 중…</div>
+      <div v-if="status === 'loading' && (phase === 'none' || slow)" class="overlay">
+        <span class="spinner" aria-hidden="true"><i v-for="n in 12" :key="n" :style="{ '--n': n - 1 }"></i></span>3D 불러오는 중…
+      </div>
       <div v-else-if="status === 'error'" class="overlay error-text">3D를 보여 줄 수 없습니다.<br><small>{{ message }}</small></div>
       <div class="tools">
         <button class="chip" @click="reset"><Icon name="target" /> 처음 시점</button>

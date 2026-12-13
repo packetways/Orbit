@@ -332,14 +332,16 @@ button.chip::before {
 /* ---------- ③ result ---------- */
 .result { padding: 0; gap: 0; }
 .viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--viewer-bg); color: var(--ink); }
-.viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease; }
-/* the opening of a result (ViewerPane.js, same in both looks): the object from the picture the model saw (no
-   background), then the 3D in its place; the 3D fades in first and the picture out .15 s later */
-.viewer .stage.hold { opacity: 0; }
-.viewer .intro-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
-  transform-origin: 0 0; animation: intro-in .35s ease; transition: opacity .35s ease .15s, transform .45s var(--spring); }
-@keyframes intro-in { from { opacity: 0; } }
-.viewer .intro-photo.out { opacity: 0; }
+.viewer .stage { position: absolute; inset: 0; transition: opacity .45s ease, filter .45s ease; }
+/* the opening of a result (ViewerPane.js, same in both looks; app.css says why): the object from the picture the model
+   saw (no background) comes into focus, glides onto the 3D's, then the 3D sharpens in and the picture blurs away */
+.viewer .stage.hold { opacity: 0; filter: blur(12px); }
+.viewer .intro { position: absolute; inset: 0; pointer-events: none; animation: intro-in .55s var(--spring); }
+@keyframes intro-in { from { opacity: 0; transform: scale(.92); filter: blur(10px); } }
+@keyframes intro-fade { from { opacity: 0; } }
+.viewer .intro-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  transform-origin: 0 0; transition: opacity .35s ease .15s, filter .35s ease .15s, transform .45s var(--spring); }
+.viewer .intro-photo.out { opacity: 0; filter: blur(12px); }
 .viewer .corner-slot { position: absolute; left: 12px; top: 6px; z-index: 2; } /* 6: the 44 px hit area, the pill at 12 */
 .viewer .label { position: absolute; left: 12px; bottom: 40px; max-width: calc(100% - 24px); overflow: hidden;
   text-overflow: ellipsis; pointer-events: none; margin: 0; color: var(--chip-ink); }
@@ -349,6 +351,11 @@ button.chip::before {
   border: var(--bw) solid var(--chip-line); text-align: center; pointer-events: none; font-size: 13px;
 }
 .viewer .error-text { color: var(--error-text); background: var(--error-bg); border-color: var(--error-line); }
+.viewer .overlay .spinner { display: block; margin: 2px auto 8px; } /* the iOS waiting wheel, as in app.css */
+.spinner { position: relative; display: inline-block; width: 20px; height: 20px; animation: spinner 1s steps(12) infinite; }
+.spinner i { position: absolute; left: 9px; top: 0; width: 2px; height: 6px; border-radius: 1px; background: currentColor;
+  transform-origin: 1px 10px; transform: rotate(calc(var(--n) * 30deg)); opacity: calc(.2 + var(--n) * .072); }
+@keyframes spinner { to { transform: rotate(360deg); } }
 .viewer .tools { position: absolute; right: 12px; top: 6px; display: flex; flex-direction: column; align-items: flex-end; }
 .viewer button.chip::before, .viewer .label { background: var(--chip-glass); } /* R1: the 3D shows through a little; no blur,
    which would be worked out again on every frame of a turning object */
@@ -550,6 +557,8 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
   .pop-enter-from { transform: none; }
   .steps li::before, .segmented .thumb, .sheet-card { transition: none; }
   .viewer .stage, .viewer .intro-photo { transition-duration: .15s; transition-delay: 0s; }
+  .viewer .stage.hold, .viewer .intro-photo.out { filter: none; }
+  .viewer .intro { animation: intro-fade .15s ease; }
   .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
   .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(var(--drag, 0px)); opacity: 0; }
 }
