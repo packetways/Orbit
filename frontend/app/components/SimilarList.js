@@ -26,8 +26,8 @@ export default {
   template: `
     <section class="similar">
       <div class="sec-head">
-        <h3>닮은 물체 <span v-if="!loading && !error && !noMatch" class="tag">TOP {{ items.length }}</span></h3>
-        <span v-if="!loading && !error && !noMatch" class="muted">유사도 높은 순</span>
+        <h3>닮은 물체</h3>
+        <span v-if="!loading && !error && !noMatch" class="muted">{{ items.length }}개, 유사도 높은 순</span>
       </div>
       <p v-if="loading" class="muted">찾는 중…</p>
       <p v-else-if="error" class="muted">{{ error }}</p>
@@ -48,7 +48,7 @@ export default {
           </li>
         </ol>
         <button v-if="rest.length && !open" class="more" @click="open = true">
-          + {{ rest.length }}개 더 보기 · {{ rest.map(r => r.name).join(', ') }}
+          {{ rest.length }}개 더 보기
         </button>
         <p class="muted tip">누르면 3D 창에서 그 물체를 봅니다</p>
       </template>

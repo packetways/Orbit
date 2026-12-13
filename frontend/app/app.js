@@ -14,7 +14,6 @@ import Icon from './components/Icon.js';
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
 const THEME_KEY = 'idol-theme'; // 'system' | 'light' | 'dark', kept on this device once chosen in the settings
-const THEME_COLOR = { light: '#ffffff', dark: '#0b0c10' }; // phone status bar colour
 
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const calmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; // "reduce motion"
@@ -58,7 +57,8 @@ const resolve = choice => choice === 'system' ? (darkQuery && darkQuery.matches 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = THEME_COLOR[theme];
+  // the phone's status bar takes the page colour of the look in use (app.css or app-figma.css)
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
 }
 
 const App = {
@@ -198,7 +198,7 @@ const App = {
       state.motion = SCREEN_ORDER[now] >= SCREEN_ORDER[before] ? 'go-forward' : 'go-back';
     });
 
-    /** Settings, the look: 기기 설정 따르기 (system) / 밝게 (F) / 어둡게 (E). Kept on this device. The 3D is not loaded
+    /** Settings, the look: 기기 설정 (system) / 밝게 / 어둡게. Kept on this device. The 3D is not loaded
      *  again: ViewerPane only repaints its background (지시 15-2). */
     function chooseTheme(choice) {
       state.themeChoice = choice;

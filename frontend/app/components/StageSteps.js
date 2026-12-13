@@ -1,4 +1,4 @@
-// The four steps of a photo job (docs/api.md 5) as blocks 01–04: done, running now, still to come.
+// The four steps of a photo job (docs/api.md 5), numbered 1–4: done, running now, still to come.
 import { computed } from 'vue';
 import Icon from './Icon.js';
 
@@ -18,7 +18,7 @@ export default {
   setup(props) {
     const now = computed(() => PHOTO_STAGES.findIndex(s => s.key === props.stage));
     const steps = computed(() => PHOTO_STAGES.map((s, i) => ({
-      ...s, number: String(i + 1).padStart(2, '0'),
+      ...s, number: String(i + 1),
       state: now.value < 0 ? 'todo' : i < now.value ? 'done' : i === now.value ? 'now' : 'todo',
     })));
     return { steps };

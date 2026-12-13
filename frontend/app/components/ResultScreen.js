@@ -22,13 +22,13 @@ export default {
       const item = props.viewing;
       if (item) {
         return { model: fileUrl(item.model_url), camera: fileUrl(item.camera_url),
-          label: `${item.name} · 유사도 ${item.similarity.toFixed(2)}` };
+          label: `${item.name}, 유사도 ${item.similarity.toFixed(2)}` };
       }
       const { model, camera, seconds, mode } = props.result;
       // a camera that did not fit the photo is not used: the viewer starts from the front (docs/api.md 6)
       const parts = ['내 결과', seconds != null ? `${seconds.toFixed(1)}초` : null, MODE_NAMES[mode] || mode];
       return { model: fileUrl(model.url), camera: camera && camera.reliable ? fileUrl(camera.url) : null,
-        label: parts.filter(Boolean).join(' · ') };
+        label: parts.filter(Boolean).join(', ') };
     });
     const items = computed(() => props.similar.items.map(item => ({ ...item, thumbnail_url: fileUrl(item.thumbnail_url) })));
     return { shown, items };

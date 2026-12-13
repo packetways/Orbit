@@ -60,7 +60,7 @@ export default {
 
       <div class="actions">
         <button v-if="photo" class="primary" :disabled="sending" @click="$emit('send')">
-          {{ sending ? '올리는 중…' : '3D 만들기' }} <Icon v-if="!sending" name="arrow" />
+          {{ sending ? '올리는 중…' : '3D 만들기' }}
         </button>
         <div class="pair">
           <button :class="{ primary: !photo }" :disabled="sending" @click="gallery.click()">

@@ -32,7 +32,7 @@ export default {
       if (failed.value) return '만들지 못함';
       if (props.job.status === 'queued') return '차례 기다리는 중';
       const i = PHOTO_STAGES.findIndex(s => s.key === props.job.stage);
-      return running.value && i >= 0 ? `${PHOTO_STAGES[i].label} · ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
+      return running.value && i >= 0 ? `${PHOTO_STAGES[i].label} ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
     });
     return { failed, running, queue, seconds, chip };
   },

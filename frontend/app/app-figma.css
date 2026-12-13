@@ -1,0 +1,546 @@
+/* The Figma look (12/12~12/13, 지시 15 included), kept to compare with app.css ("라이트박스"): index.html loads this
+   file instead of app.css for ?look=figma. The B+D mixes from the Figma drafts (README "B와 D를 섞은 시안 E·F").
+   Two looks on one layout: light = F (yellow, black outlines, hard shadows), dark = E (black, lime).
+   index.html / app.js put data-theme="light|dark" on <html>; every colour is a variable in the two blocks below.
+
+   One layout for every screen width:
+   - narrow (phone):            one column. Result = 3D on top, a panel sliding over its bottom edge.
+   - 640 px and up (tablet):    still one column, centred, at most 560 px wide.
+   - 960 px and up (computer):  two columns. Photo or 3D on the left, words and buttons on the right.
+
+   Polish (지시 15-3, README "애플식 다듬기"): one set of sizes, kept to a few values each.
+   - spacing: 8 px steps (8 16 24 32 40); only small gaps inside one part use 4 or 12.
+   - corners: 8 small tags and pictures, 14 buttons and rows, 20 big boxes (photo, 3D, panel, sheet), or round ends.
+     A corner inside another is the outer one minus the gap between them (the segmented control: 14 outside, 10 in).
+   - text: 11 13 15 17 22 28 (36 for the title on a computer), and the big counting numbers.
+   - motion: only transform and opacity move. --spring starts fast and settles softly, without bouncing back. */
+
+:root, [data-theme="light"] {
+  --page: #f1f1f1;            /* behind everything on wide screens */
+  --bg: #ffffff;              /* the page itself */
+  --surface: #ffffff;         /* panel, cards */
+  --soft: #f1f1f1;            /* tracks, empty photo */
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --dim: #9a9a9a;
+  --accent: #ffd43b;          /* primary button, current step */
+  --on-accent: #111111;
+  --line: #111111;            /* outlines */
+  --line-soft: #cfcfcf;       /* steps still to come */
+  --bw: 2px;                  /* outline width */
+  --bw-strong: 2.5px;
+  --btn-line: #111111;        /* primary button outline (none in dark) */
+  --shadow: 4px 4px 0 #111111;
+  --shadow-sm: 3px 3px 0 #111111;
+  --btn2-bg: #ffffff;
+  --btn2-shadow: 3px 3px 0 #111111;
+  --tile-bg: #111111;         /* GLB tile and finished steps */
+  --tile-ink: #ffffff;
+  --tile-key: #ffd43b;        /* "GLB", "01" on that tile */
+  --bar-fill: #111111;        /* similarity bar */
+  --info: #3355ff;             /* keyboard focus ring */
+  --chip-bg: #ffffff;
+  --chip-ink: #111111;
+  --chip-line: #111111;
+  --logo-bg: #111111;
+  --logo-ink: #ffd43b;
+  --logo-dot: none;
+  --sheet-line: 2.5px solid #111111;
+  --scan-band: rgba(255, 212, 59, .30);
+  --scan-line: #ffd43b;
+  --error-bg: #fff0f0;
+  --error-line: #111111;
+  --error-text: #8a1c1c;
+  --float-shadow: 4px 4px 0 #111111;  /* settings window on a computer */
+  --scrim: rgba(17, 17, 17, .38);     /* behind the settings sheet */
+  --seg-track: #f1f1f1;
+  --seg-on: #111111;
+  --seg-on-ink: #ffd43b;
+  --bar-glass: rgba(255, 255, 255, .84);   /* top bar and sheet: see-through with a blur (지시 15-3) */
+  --sheet-glass: rgba(255, 255, 255, .94); /* .94: the grey words keep 4.5:1 even over a black photo under the sheet */
+  --chip-glass: rgba(255, 255, 255, .86);  /* buttons on the 3D: the object shows through a little */
+  --shadow-press: 2px 2px 0 #111111;       /* pressed: the hard shadow gets shorter, as if pushed into it */
+  --shadow-press-sm: 1.5px 1.5px 0 #111111;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --page: #0b0c10;
+  --bg: #0b0c10;
+  --surface: #16181f;
+  --soft: #1f222b;
+  --ink: #f2f4f8;
+  --muted: #8a93a6;
+  --dim: #5c6475;
+  --accent: #b8f34a;
+  --on-accent: #0b0c10;
+  --line: #2a2e39;
+  --line-soft: #2a2e39;
+  --bw: 1.5px;
+  --bw-strong: 1.5px;
+  --btn-line: transparent;
+  --shadow: 4px 4px 0 #f2f4f8;
+  --shadow-sm: 3px 3px 0 #f2f4f8;
+  --btn2-bg: #16181f;
+  --btn2-shadow: none;
+  --tile-bg: #1f222b;
+  --tile-ink: #f2f4f8;
+  --tile-key: #b8f34a;
+  --bar-fill: #b8f34a;
+  --info: #8ea2ff;
+  --chip-bg: rgba(11, 12, 16, .72);
+  --chip-ink: #f2f4f8;
+  --chip-line: #3a3f4c;
+  --logo-bg: transparent;
+  --logo-ink: #f2f4f8;
+  --logo-dot: inline-block;
+  --sheet-line: 1.5px solid #2a2e39;
+  --scan-band: rgba(184, 243, 74, .16);
+  --scan-line: #b8f34a;
+  --error-bg: #2a1416;
+  --error-line: #5c2a2e;
+  --error-text: #ffb4b4;
+  --float-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  --scrim: rgba(0, 0, 0, .55);
+  --seg-track: #0b0c10;
+  --seg-on: #b8f34a;
+  --seg-on-ink: #0b0c10;
+  --bar-glass: rgba(11, 12, 16, .88);      /* .88: the grey step words keep 4.5:1 even over the light 3D box */
+  --sheet-glass: rgba(22, 24, 31, .93);   /* .93: the same over a white photo under the computer window */
+  --chip-glass: rgba(11, 12, 16, .72);
+  --shadow-press: 2px 2px 0 #f2f4f8;
+  --shadow-press-sm: 1.5px 1.5px 0 #f2f4f8;
+  color-scheme: dark;
+}
+
+:root {
+  /* Gothic A1 (Korean) and Space Grotesk (numbers, short Latin labels) are the Figma fonts, in ../vendor/fonts/
+     (fonts.css, loaded by index.html). Weights there: Gothic A1 400 700 800 900, Space Grotesk 500 700. Another
+     weight needs scripts/make_fonts.py run again. The rest of each list is used until a font file arrives. */
+  --font: "Gothic A1", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --num: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 14px;
+  --bar-h: 56px;
+  --spring: cubic-bezier(.32, .72, 0, 1); /* fast start, soft stop: close to a spring that does not swing back */
+  /* Behind the 3D object, the same light grey in both looks (지시 15-1): Gaussians read better on a light ground,
+     and a neutral grey does not tint their colours the way the yellow did. */
+  --viewer-bg: #efefed;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--page); color: var(--ink);
+  font: 15px/1.45 var(--font);
+  -webkit-text-size-adjust: 100%;
+  /* Korean lines break between words, not inside one ("지워집니 / 다."); a long name with no spaces still breaks */
+  word-break: keep-all; overflow-wrap: break-word;
+}
+#app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+h1, h2, h3, p { margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.wrap { width: 100%; max-width: 1240px; margin: 0 auto; }
+main { flex: 1; display: flex; flex-direction: column; overflow-x: clip; } /* a screen sliding in never widens the page */
+main > .wrap { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+main > .wrap > .screen { grid-area: 1 / 1; } /* the leaving and the coming screen take the same place while they cross */
+
+/* ---------- top bar: logo, 1·2·3 steps, settings ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20; background: var(--bg);
+  padding-top: env(safe-area-inset-top);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  /* see-through with a blur (지시 15-3 G1, HIG Materials: glass on the layer with the buttons, not on the content).
+     Browsers without the blur keep the plain colour above. */
+  .bar { background: var(--bar-glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+}
+.bar .wrap { height: var(--bar-h); display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+.logo { /* 44 px tall to hit; the badge inside is what shows */
+  display: inline-flex; align-items: center; flex: none; min-height: 44px; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.logo .badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 8px; border-radius: 8px; background: var(--logo-bg); color: var(--logo-ink);
+  font: 700 13px/1 var(--num); letter-spacing: .06em;
+}
+.logo .badge::before {
+  content: ""; display: var(--logo-dot); width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}
+.stepper { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; gap: 4px; }
+.stepper li {
+  display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 99px;
+  border: var(--bw) solid var(--chip-line); color: var(--muted); background: transparent;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+[data-theme="light"] .stepper li { color: var(--ink); }
+.stepper li.now { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+[data-theme="light"] .stepper li.now { background: var(--ink); border-color: var(--ink); color: var(--accent); }
+.round { /* a round icon button: a 36 px ring to see, 44 × 44 to hit (the smallest a finger hits well, 지시 15) */
+  position: relative; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: var(--ink); box-shadow: none;
+}
+.round::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: var(--bw) solid var(--chip-line); }
+.round svg { position: relative; width: 19px; height: 19px; }
+.bar .round { margin-right: -4px; } /* the ring, not the hit area, lines up with the page edge */
+@media (max-width: 374px) { /* very narrow phones: numbers only, except the current step */
+  .stepper li:not(.now) .t { display: none; }
+}
+
+/* ---------- buttons ---------- */
+button, .button {
+  font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: var(--btn2-bg);
+  border: var(--bw) solid var(--line); border-radius: var(--radius); min-height: 50px; padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: var(--btn2-shadow);
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform .3s var(--spring); /* the shadow changes at once: only transform and opacity move */
+}
+button:disabled { opacity: .55; cursor: default; }
+/* Pressed (지시 15-3 G3): a little smaller at once (0.1 s), back with the soft curve when let go (0.3 s). A hard shadow
+   gets shorter too, as if the button were pushed into it: the light look's printed feel stays. */
+button:not(:disabled):active, .button:not(.off):active { transform: scale(.97); transition-duration: .1s; }
+button.primary:not(:disabled):active { box-shadow: var(--shadow-press); }
+[data-theme="light"] :is(.pair > button:not(.primary), .file:not(.glb):not(.off), .rank-row.selected):active,
+[data-theme="dark"] .file.glb:active { box-shadow: var(--shadow-press-sm); }
+button.primary {
+  min-height: 56px; font-size: 17px; font-weight: 800; background: var(--accent); color: var(--on-accent);
+  border: var(--bw-strong) solid var(--btn-line); box-shadow: var(--shadow);
+}
+button.link {
+  min-height: 44px; padding: 0 4px; border: none; background: none; box-shadow: none; align-self: flex-start;
+  color: var(--muted); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px;
+}
+.pair { display: flex; gap: 8px; }
+.pair > * { flex: 1; min-width: 0; }
+.soon-line { /* not a button: something to come, said in one quiet line (지시 15-3 U3) */
+  display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px;
+}
+.soon-line svg.icon { width: 16px; height: 16px; }
+svg.icon { width: 18px; height: 18px; flex: none; }
+/* the camera button only where there is a camera to open (touch screens); drag-and-drop words only with a mouse */
+@media (hover: hover) and (pointer: fine) { .touch-only { display: none !important; } }
+@media (hover: none), (pointer: coarse) { .mouse-only { display: none !important; } }
+
+/* ---------- screens: common ---------- */
+.screen { display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 32px; min-width: 0; }
+.screen h2 { font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.hint { color: var(--muted); font-size: 15px; }
+.error {
+  background: var(--error-bg); border: var(--bw) solid var(--error-line); color: var(--error-text);
+  border-radius: 14px; padding: 12px 16px; font-size: 15px;
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px;
+  background: var(--chip-bg); color: var(--chip-ink); border: var(--bw) solid var(--chip-line);
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+[data-theme="light"] .chip .dot { border: 1.5px solid var(--ink); width: 9px; height: 9px; }
+button.chip { /* a 32 px pill to see, 44 px to hit (지시 15-3 G4); the pill is drawn behind the words */
+  position: relative; isolation: isolate; min-height: 44px; padding: 0 12px; border: none; background: transparent;
+  box-shadow: none; font-weight: 700;
+}
+button.chip::before {
+  content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 99px;
+  background: var(--chip-bg); border: var(--bw) solid var(--chip-line);
+}
+
+/* ---------- ① upload ---------- */
+.upload .intro { display: flex; flex-direction: column; gap: 8px; }
+.finder-col { display: flex; flex-direction: column; gap: 8px; }
+.finder {
+  position: relative; height: min(46dvh, 360px); border-radius: 20px; overflow: hidden;
+  background: #000; border: var(--bw-strong) solid var(--line); box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: center;
+}
+[data-theme="dark"] .finder { box-shadow: none; }
+.finder img { width: 100%; height: 100%; object-fit: contain; animation: photo-in .3s var(--spring) both; } /* U1 */
+@keyframes photo-in { from { opacity: 0; transform: scale(.98); } }
+.finder.empty { background: var(--soft); cursor: pointer; }
+.finder.dragging { outline: 3px dashed var(--accent); outline-offset: -12px; }
+.finder-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); font-size: 15px;
+  text-align: center; padding: 0 24px; }
+.finder-empty svg { width: 34px; height: 34px; }
+.corner { position: absolute; width: 30px; height: 30px; border: 0 solid var(--accent); pointer-events: none; }
+.corner.tl { left: 16px; top: 16px; border-left-width: 4px; border-top-width: 4px; border-top-left-radius: 8px; }
+.corner.tr { right: 16px; top: 16px; border-right-width: 4px; border-top-width: 4px; border-top-right-radius: 8px; }
+.corner.bl { left: 16px; bottom: 16px; border-left-width: 4px; border-bottom-width: 4px; border-bottom-left-radius: 8px; }
+.corner.br { right: 16px; bottom: 16px; border-right-width: 4px; border-bottom-width: 4px; border-bottom-right-radius: 8px; }
+.finder.empty .corner { border-color: var(--dim); }
+.actions { display: flex; flex-direction: column; gap: 12px; }
+.file-name { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
+.file-name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- ② waiting ---------- */
+.scan {
+  position: relative; height: min(30dvh, 230px); border-radius: 20px; overflow: hidden; background: #000;
+  border: var(--bw-strong) solid var(--line); box-shadow: var(--shadow);
+}
+[data-theme="dark"] .scan { box-shadow: none; border-color: transparent; }
+.scan img { width: 100%; height: 100%; object-fit: contain; } /* the whole photo, as on ①, so it can fly over (U2) */
+.scan.failed img { opacity: .45; filter: grayscale(1); }
+.scan.failed .chip .dot { background: #e5484d; }
+.scan .chip { position: absolute; left: 12px; top: 12px; z-index: 1; }
+.scan-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+  color: var(--muted); font-size: 13px; text-align: center; background: var(--soft); }
+.scan .sweep { /* the band and the line move together as one layer, by transform (지시 15-3 P1; it moved "top" before,
+                which laid the page out again on every frame). Full height: 66 % of it takes the band from the top to 66 %. */
+  position: absolute; inset: 0; pointer-events: none; animation: sweep 2.6s ease-in-out infinite alternate;
+}
+.scan .band, .scan .line { position: absolute; left: 0; right: 0; }
+.scan .band { top: 0; height: 30%; background: var(--scan-band); }
+.scan .line { top: 30%; height: 3px; background: var(--scan-line); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+@keyframes sweep { to { transform: translateY(66%); } }
+.flyer { /* the picked photo flying from ① to ② (U2): app.js puts it on the page for 0.4 s */
+  position: fixed; z-index: 15; object-fit: contain; pointer-events: none; transform-origin: 0 0;
+}
+
+.status { display: flex; flex-direction: column; gap: 16px; }
+.numrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.bignum { font: 700 64px/1 var(--num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.bignum small { font: 900 22px/1 var(--font); margin-left: 4px; letter-spacing: 0; }
+.typical { text-align: right; color: var(--muted); font-size: 13px; }
+.typical b { display: block; font: 500 17px/1.2 var(--num); }
+.label { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.steps li {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: var(--radius);
+  border: var(--bw) solid var(--line-soft); font-weight: 800; font-size: 15px;
+  color: var(--muted); /* steps still to come: lighter, but 4.5:1 or more on both looks (--dim was 2.8:1) */
+}
+.steps li::before { /* the yellow of the step running now fades in and out instead of switching (P3) */
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: calc(var(--radius) - var(--bw));
+  background: var(--accent); opacity: 0; transition: opacity .2s ease; /* out quickly: the words above are already white */
+}
+.steps .num { font: 700 17px/1 var(--num); min-width: 24px; }
+.steps .t { flex: 1; }
+.steps .done { background: var(--tile-bg); border-color: var(--tile-bg); color: var(--tile-ink); }
+[data-theme="dark"] .steps .done { border-color: var(--line); }
+.steps .done .num, .steps .done svg { color: var(--tile-key); }
+.steps .now { border-color: var(--line); color: var(--on-accent); box-shadow: var(--shadow); }
+.steps .now::before { opacity: 1; transition-duration: .35s; }
+[data-theme="dark"] .steps .now { border-color: var(--accent); }
+.steps .pill { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: var(--ink); color: var(--accent); }
+[data-theme="dark"] .steps .pill { background: var(--on-accent); }
+.pop-enter-active { transition: transform .3s var(--spring), opacity .2s ease; } /* the tick of a finished step */
+.pop-enter-from { transform: scale(.5); opacity: 0; }
+
+/* ---------- ③ result ---------- */
+.result { padding: 0; gap: 0; }
+.viewer { position: relative; height: 58dvh; min-height: 300px; background: var(--viewer-bg); color: var(--ink); }
+.viewer .stage { position: absolute; inset: 0; }
+.viewer .corner-slot { position: absolute; left: 12px; top: 6px; z-index: 2; } /* 6: the 44 px hit area, the pill at 12 */
+.viewer .label { position: absolute; left: 12px; bottom: 40px; max-width: calc(100% - 24px); overflow: hidden;
+  text-overflow: ellipsis; pointer-events: none; margin: 0; color: var(--chip-ink); }
+.viewer .overlay {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 85%;
+  padding: 12px 16px; border-radius: 14px; background: var(--chip-bg); color: var(--chip-ink);
+  border: var(--bw) solid var(--chip-line); text-align: center; pointer-events: none; font-size: 13px;
+}
+.viewer .error-text { color: var(--error-text); background: var(--error-bg); border-color: var(--error-line); }
+.viewer .tools { position: absolute; right: 12px; top: 6px; display: flex; flex-direction: column; align-items: flex-end; }
+.viewer button.chip::before, .viewer .label { background: var(--chip-glass); } /* R1: the 3D shows through a little; no blur,
+   which would be worked out again on every frame of a turning object */
+.viewer .tools button[aria-pressed="true"] { color: var(--bg); }
+.viewer .tools button[aria-pressed="true"]::before { background: var(--ink); border-color: var(--ink); }
+
+.panel {
+  position: relative; z-index: 3; margin-top: -24px; border-radius: 20px 20px 0 0; background: var(--surface);
+  border-top: var(--sheet-line); padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 24px;
+}
+.panel h3 { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tag { font: 700 11px/1 var(--num); padding: 4px 8px; border-radius: 8px; background: var(--accent); color: var(--on-accent);
+  border: var(--bw) solid var(--btn-line); }
+
+.file {
+  min-height: 60px; padding: 0 16px; justify-content: space-between; text-align: left;
+}
+.file > span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.file b { font: 700 17px/1.2 var(--num); }
+.file small { font-size: 11px; font-weight: 400; color: var(--muted); } /* wraps on a narrow phone: the size must stay visible */
+.file small.nb { white-space: nowrap; } /* "1.0 MB" stays on one line */
+.file { padding-top: 8px; padding-bottom: 8px; }
+.file.glb { background: var(--tile-bg); color: var(--tile-ink); border-color: var(--tile-bg); box-shadow: none; }
+.file.glb b, .file.glb svg { color: var(--tile-key); }
+.file.glb small { color: inherit; opacity: .8; }
+[data-theme="dark"] .file.glb { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .file.glb b, [data-theme="dark"] .file.glb svg { color: var(--on-accent); }
+.file.off { opacity: .5; box-shadow: none; }
+.downloads .size { margin-top: 8px; }
+
+.ranks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rank-row {
+  width: 100%; min-height: 52px; padding: 0 12px; gap: 12px; justify-content: flex-start; text-align: left;
+  border-radius: 14px; font-weight: 700; box-shadow: none;
+}
+[data-theme="dark"] .rank-row { background: var(--soft); }
+.rank-row.selected { background: var(--accent); color: var(--on-accent); border-color: var(--line); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .rank-row.selected { border-color: var(--accent); }
+.rank-row .rank { font: 700 17px/1 var(--num); min-width: 16px; }
+[data-theme="dark"] .rank-row:not(.selected) .rank { color: var(--accent); }
+.rank-row img { width: 36px; height: 36px; flex: none; border-radius: 8px; object-fit: cover; background: var(--soft); }
+.rank-row .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rank-row .name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-row .track { display: block; height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; max-width: 170px; }
+[data-theme="dark"] .rank-row .track { background: var(--line); }
+.rank-row .fill { display: block; height: 100%; background: var(--bar-fill); }
+.rank-row.selected .fill { background: var(--on-accent); }
+.rank-row .score { font: 700 15px/1 var(--num); }
+.ranks .extra { display: none; }
+.ranks.open .extra { display: block; animation: row-in .3s var(--spring) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } } /* R3: the rows after "더 보기" */
+button.more { min-height: 44px; width: 100%; justify-content: flex-start; padding: 0 4px; border: none; background: none;
+  box-shadow: none; color: var(--muted); font-weight: 700; font-size: 13px; }
+.similar .tip { margin-top: 8px; }
+
+/* ---------- moving between screens (지시 15-3 G2) ----------
+   Forward (① → ② → ③) the new screen comes in from the right and the old one leaves to the left; back ("새 사진")
+   the other way. They cross for about 0.3 s in one grid cell (main > .wrap above). app.js picks the direction. */
+.go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active {
+  transition: transform .32s var(--spring), opacity .24s ease;
+}
+.go-forward-leave-active, .go-back-leave-active { pointer-events: none; transition-duration: .26s, .18s; }
+.go-forward-enter-from { opacity: 0; transform: translateX(24px); }
+.go-forward-leave-to { opacity: 0; transform: translateX(-24px); }
+.go-back-enter-from { opacity: 0; transform: translateX(-24px); }
+.go-back-leave-to { opacity: 0; transform: translateX(24px); }
+.go-forward-enter-active .panel { transition: transform .4s var(--spring) .06s, opacity .3s ease .06s; } /* R2: the 3D */
+.go-forward-enter-from .panel { opacity: 0; transform: translateY(16px); } /* first, the panel a moment later */
+
+/* ---------- settings (지시 15-2): a sheet from the bottom on a phone, a small window under the button on a computer ----------
+   SettingsSheet.js. Only transform and opacity move, so the browser does not lay the page out again on each frame.
+   The sheet curve is fast at first and settles softly, like an iPhone sheet; the backdrop just fades.
+   15-3: the sheet follows a finger pulled down (--drag, set by SettingsSheet.js) and is see-through with a blur. */
+.sheet-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: absolute; inset: 0; background: var(--scrim); opacity: var(--scrim-opacity, 1); }
+.sheet-card {
+  position: relative; width: 100%; max-width: 560px; background: var(--surface); color: var(--ink);
+  border-radius: 20px 20px 0 0; border-top: var(--sheet-line);
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px;
+  outline: none; transform: translateY(var(--drag, 0px)); transition: transform .36s var(--spring);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .sheet-card { background: var(--sheet-glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+}
+.sheet-card.dragging { transition: none; } /* under the finger: no delay */
+@media (max-width: 959px) { .sheet-card { touch-action: none; } } /* a pull on the sheet moves the sheet, not the page */
+@media (max-width: 959px) { html:has(.sheet-layer) { overflow: hidden; } } /* the page under the sheet stays still */
+.grabber { width: 40px; height: 5px; border-radius: 99px; background: var(--line-soft); margin: 0 auto -4px; }
+[data-theme="dark"] .grabber { background: #3a3f4c; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-head h2 { font-size: 22px; font-weight: 800; }
+.setting { display: flex; flex-direction: column; gap: 8px; }
+.setting-name { font-size: 15px; font-weight: 800; }
+.kept { font-size: 13px; }
+
+.segmented { position: relative; display: flex; padding: 4px; border-radius: 14px; background: var(--seg-track);
+  border: var(--bw) solid var(--line-soft); }
+.segmented .thumb { /* the chosen look's background slides over (S1). The three parts are as wide (HIG), so a move is all */
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 10px;
+  background: var(--seg-on); transform: translateX(calc(var(--at, 0) * 100%)); transition: transform .3s var(--spring);
+}
+.segmented label {
+  flex: 1 1 0; min-width: 0; position: relative; min-height: 44px; padding: 4px 8px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.segmented label.on { color: var(--seg-on-ink); font-weight: 800; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.segmented label:has(input:focus-visible) { outline: 3px solid var(--info); outline-offset: 2px; }
+
+.sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: transform .36s var(--spring); }
+.sheet-leave-active .sheet-card { transition-duration: .26s; }
+.sheet-enter-active .sheet-backdrop, .sheet-leave-active .sheet-backdrop { transition: opacity .3s ease; }
+.sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(100%); }
+.sheet-enter-from .sheet-backdrop, .sheet-leave-to .sheet-backdrop { opacity: 0; }
+
+@media (min-width: 960px) {
+  .sheet-layer { align-items: flex-start; justify-content: flex-end;
+    padding: calc(var(--bar-h) + 8px) max(32px, calc((100vw - 1240px) / 2 + 32px)) 0 0; }
+  .sheet-backdrop { background: transparent; } /* a small window: the page stays as it is, a click outside closes it */
+  .sheet-card {
+    width: 380px; border-radius: 20px; border: var(--bw-strong) solid var(--line); box-shadow: var(--float-shadow);
+    padding: 24px; transform-origin: top right;
+  }
+  .grabber { display: none; }
+  .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card {
+    transition: transform .26s var(--spring), opacity .2s ease; }
+  .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(-8px) scale(.97); opacity: 0; }
+}
+
+/* ---------- tablet: one centred column ---------- */
+@media (min-width: 640px) {
+  main > .wrap { max-width: 560px; }
+}
+@media (min-width: 640px) and (max-width: 959px) { /* tablet: the column floats, so the 3D box gets round corners */
+  .result { padding-top: 16px; }
+  .result .viewer { border-radius: 20px 20px 0 0; overflow: hidden; }
+}
+
+/* ---------- computer: two columns ---------- */
+@media (min-width: 960px) {
+  :root { --bar-h: 64px; }
+  .bar { border-bottom: var(--bw) solid var(--line); }
+  .bar .wrap { padding: 0 32px; }
+  .stepper { gap: 8px; }
+  .stepper li { padding: 6px 12px; font-size: 13px; }
+  main { background: var(--page); }
+  main > .wrap { max-width: 1240px; padding: 24px 32px 32px; }
+  .screen { padding: 0; }
+  .screen h2 { font-size: 36px; }
+
+  .upload {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); column-gap: 40px; row-gap: 24px;
+    grid-template-areas: "finder intro" "finder actions"; grid-template-rows: auto 1fr; align-items: start;
+  }
+  .upload .intro { grid-area: intro; padding-top: 8px; gap: 12px; }
+  .upload .finder-col { grid-area: finder; }
+  .upload .actions { grid-area: actions; }
+  .finder { height: min(68dvh, 620px); }
+
+  .progress {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); column-gap: 40px; row-gap: 24px;
+    grid-template-areas: "scan title" "scan status"; grid-template-rows: auto 1fr; align-items: start;
+  }
+  .progress .ptitle { grid-area: title; padding-top: 8px; }
+  .progress .scan { grid-area: scan; }
+  .progress .status { grid-area: status; }
+  .scan { height: min(68dvh, 620px); }
+  .bignum { font-size: 88px; }
+  .bignum small { font-size: 28px; }
+
+  .result {
+    display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: stretch;
+    height: calc(100dvh - var(--bar-h) - 64px); min-height: 520px; /* 64 >= page padding 24 + 32 + the bar's border */
+  }
+  .result .viewer {
+    height: auto; min-height: 0; border-radius: 20px; overflow: hidden;
+    border: var(--bw-strong) solid var(--line); box-shadow: var(--shadow);
+  }
+  [data-theme="dark"] .result .viewer { box-shadow: none; }
+  .viewer .label { bottom: 16px; }
+  .panel {
+    margin-top: 0; border-radius: 20px; border: var(--bw-strong) solid var(--line); overflow-y: auto; padding: 24px;
+  }
+  .ranks .extra { display: block; }
+  button.more { display: none; }
+}
+
+/* ---------- "reduce motion" on the device (지시 15-3 G8): nothing slides, grows or sweeps; things only fade, quickly ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .scan .sweep, .finder img, .ranks.open .extra { animation: none; }
+  button:not(:disabled):active, .button:not(.off):active { transform: none; }
+  .go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active { transition: opacity .15s linear; }
+  .go-forward-enter-from, .go-forward-leave-to, .go-back-enter-from, .go-back-leave-to { transform: none; }
+  .go-forward-enter-active .panel { transition: none; }
+  .go-forward-enter-from .panel { transform: none; opacity: 1; }
+  .pop-enter-active { transition: opacity .15s linear; }
+  .pop-enter-from { transform: none; }
+  .steps li::before, .segmented .thumb, .sheet-card { transition: none; }
+  .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
+  .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(var(--drag, 0px)); opacity: 0; }
+}
