@@ -758,6 +758,14 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 
 ![예시: ②의 사진 상자가 커지며 3D 상자가 됨, 3D 밑 바닥 그림자](results/grids/app/app_v4_try.jpg)
 
+**예시: 제품 페이지(12/13 밤, 아직 기본 아님).** 주소 뒤에 `?try=showcase`를 붙이면 ① 첫 화면이 애플 제품 페이지처럼 바뀐다.
+연회색 띠에 큰 제목과 파란 알약 단추, 끌어서 돌리는 스쿠터, 옆으로 넘기는 예시 카드가 나온다. 애플의 사진, 글꼴, 아이콘은
+쓰지 않았다. 사진은 우리 3D 결과를 새로 찍었다(`scripts/showcase_shots.py`).
+
+![예시 제품 페이지: 지금 ①과 예시 ①(밝게, 어둡게, 컴퓨터), 사진을 고른 뒤 ①②③](results/grids/app/app_v5_showcase.jpg)
+
+설명과 시험 기록: [frontend/app/README.md의 "예시: 제품 페이지"](frontend/app/README.md#예시-제품-페이지-1213-밤-tryshowcase-아직-기본-아님).
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조

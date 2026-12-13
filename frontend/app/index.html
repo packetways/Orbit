@@ -24,6 +24,9 @@
   // Which look: app.css ("라이트박스"), or the Figma look before it with ?look=figma (app-figma.css), to compare the two.
   // Written here, not added later, so the page waits for it as for any stylesheet and never shows without one.
   document.write('<link rel="stylesheet" href="' + (/[?&]look=figma(&|$)/.test(location.search) ? 'app-figma.css' : 'app.css') + '">');
+  // 보고 49 example ?try=showcase: a product-page skin on top of app.css (not with the Figma look). See trial.js.
+  if (/[?&]try=[^&]*\bshowcase\b/.test(location.search) && !/[?&]look=figma(&|$)/.test(location.search))
+    document.write('<link rel="stylesheet" href="showcase.css">');
 </script>
 <!-- No build step: the browser reads these files as they are. vendor/README.md says where each came from.
      Vue: vue.esm-browser.prod.js for use, vue.esm-browser.js (same version, with warnings) while changing the code. -->

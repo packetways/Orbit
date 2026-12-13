@@ -1,11 +1,15 @@
 // First screen: pick a photo (or take one, or drop one on a computer), look at it, send it.
 // Video is still to come: one quiet line says so (지시 15-3 U3), not a button that cannot be pressed.
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ErrorNotice from './ErrorNotice.js';
 import Icon from './Icon.js';
+import Showcase from './Showcase.js';            // 보고 49 example ?try=showcase
+import { figmaLook, trying } from '../trial.js';
+
+const showcase = trying('showcase') && !figmaLook;
 
 export default {
-  components: { ErrorNotice, Icon },
+  components: { ErrorNotice, Icon, Showcase },
   props: {
     photo: Object,      // { file, url } or null
     sending: Boolean,
@@ -34,10 +38,18 @@ export default {
       size.value = `${event.target.naturalWidth} × ${event.target.naturalHeight}`;
     }
     watch(() => props.photo, () => { size.value = ''; });
-    return { gallery, camera, dragging, size, picked, dropped, loaded };
+    // ?try=showcase: the product page stands where the empty photo box was, until a photo is picked
+    const hero = computed(() => showcase && !props.photo);
+    return { gallery, camera, dragging, size, picked, dropped, loaded, hero };
   },
   template: `
-    <section class="screen upload">
+    <section class="screen" :class="hero ? 'showcase' : 'upload'">
+      <template v-if="hero">
+      <Showcase :sending="sending" :dragging="dragging" @gallery="gallery.click()" @camera="camera.click()"
+        @dragover.prevent="dragging = !sending" @dragleave.self="dragging = false" @drop.prevent="dropped" />
+      <ErrorNotice v-if="error" :message="error.message" />
+      </template>
+      <template v-else>
       <div class="intro">
         <h2>물체 사진을<br>올려 주세요</h2>
         <p class="hint">물체 하나가 크게 나온 사진이 잘 됩니다. 배경은 지워집니다.</p>
@@ -71,6 +83,7 @@ export default {
         <p class="soon-line"><Icon name="video" /> 동영상 올리기는 준비 중입니다</p>
         <ErrorNotice v-if="error" :message="error.message" />
       </div>
+      </template>
 
       <!-- capture opens the camera on a phone; a computer just shows the file picker -->
       <input ref="gallery" type="file" accept="image/*" hidden @change="picked">

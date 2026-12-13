@@ -1,0 +1,198 @@
+/* 12/13 example ?try=showcase (보고 49): a product-page skin over app.css, after apple.com. index.html loads it after
+   app.css only for that address; components/Showcase.js is the first screen it dresses.
+
+   Taken from there (measured on apple.com/kr, 12/13): ink #1d1d1f on white, a light grey #f5f5f7 for bands and
+   tiles, grey words #6e6e73; one blue #0071e3 for what can be pressed (#0066cc for words, #2997ff on black), pill
+   buttons (980 px corners) in regular weight; a 52 px bar of glass (saturate 180 %, blur 20 px) with the product's
+   name on the left and the current place underlined; big headlines with tight letters that end in a full stop
+   (Korean 56 px on a computer section, 80 px a hero); cards with 28 px corners sliding sideways, a grey pill of dots
+   under them; small grey notes at the end. In the dark look the page goes black (#000, tiles #1d1d1f) as theirs do
+   on the darker product pages, and the lit box stays lit, as in the rest of this app.
+   Not taken: their pictures, their typeface (Gothic A1 stays) and their icons. */
+
+html:not([data-theme="dark"]) {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --group: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;          /* 4.9:1 on white, 4.5:1 on #f5f5f7 */
+  --hair: #d2d2d7;
+  --track: #d2d2d7;
+  --on-ink: #ffffff;
+  --active: #0071e3;          /* one blue, for "this one" and for what can be pressed */
+  --active-soft: rgba(0, 113, 227, .1);
+  --link: #0066cc;
+  --bar-glass: rgba(255, 255, 255, .8);
+  --dots-bg: rgba(210, 210, 215, .64);
+  --dot: rgba(0, 0, 0, .42);
+  --dot-on: rgba(0, 0, 0, .8);
+}
+html[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #161617;
+  --group: #1d1d1f;
+  --ink: #f5f5f7;
+  --muted: #86868b;           /* 6.1:1 on black */
+  --hair: #424245;
+  --track: #424245;
+  --on-ink: #1d1d1f;
+  --active: #2997ff;
+  --active-soft: rgba(41, 151, 255, .16);
+  --link: #2997ff;
+  --bar-glass: rgba(22, 22, 23, .8);
+  --sheet-glass: rgba(29, 29, 31, .94);
+  --thumb: #424245;
+  --float-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 0 1px #424245;
+  --dots-bg: rgba(66, 66, 69, .72);
+  --dot: rgba(255, 255, 255, .42);
+  --dot-on: rgba(255, 255, 255, .8);
+}
+:root {
+  --stage: #f5f5f7;           /* the lit box = their light grey; the showcase pictures are rendered on it */
+  --viewer-bg: #f5f5f7;
+  --stage-ink: #1d1d1f;
+  --stage-muted: #6e6e73;
+  --pill: #0071e3;
+  --pill-hover: #0077ed;
+  --bar-h: 52px;
+}
+
+/* ---------- bar: the product's name, the three places, the current one underlined ---------- */
+.bar { box-shadow: 0 1px 0 var(--hair); }
+.logo .badge { font: 700 21px/1 var(--font); letter-spacing: -.01em; }
+.logo .badge::before { display: none; }
+.stepper { align-self: stretch; }
+.stepper li { height: 100%; padding: 0 9px; font-size: 12px; font-weight: 400; color: var(--ink); opacity: .8; }
+.stepper li .n { display: none; }
+.stepper li.now { opacity: 1; box-shadow: inset 0 -1px 0 var(--ink); }
+.stepper li.now::before { display: none; }
+
+/* ---------- buttons: pills, regular weight; the one to press is blue ---------- */
+button, .button { font-weight: 400; }
+button.primary, .pill {
+  border-radius: 980px; background: var(--pill); color: #ffffff; font-size: 17px; font-weight: 400;
+}
+.pill { min-height: 44px; padding: 0 22px; }
+.pill.line { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+@media (hover: hover) and (pointer: fine) {
+  button.primary:not(:disabled):hover, .pill:not(.line):not(:disabled):hover { background: var(--pill-hover); }
+  .pill.line:not(:disabled):hover { background: var(--link); color: var(--bg); }
+}
+button.link { color: var(--link); text-decoration: none; }
+.screen h2 { font-weight: 700; letter-spacing: -.015em; }
+.panel h3 { font-weight: 700; }
+.file, .ranks, .steps { border-radius: 18px; }
+
+/* ---------- ① the product page (Showcase.js) ---------- */
+.screen.showcase { padding-top: 0; gap: 0; }
+.showcase-page { display: flex; flex-direction: column; min-width: 0; }
+
+/* the band reaches both edges of the window; its insides line up with the page */
+.hero {
+  position: relative; margin-inline: calc(50% - 50vw); padding: 40px calc(50vw - 50%) 24px;
+  background: var(--stage); color: var(--stage-ink); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.hero-words { display: flex; flex-direction: column; align-items: center; }
+.hero .product { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.hero h2 { margin-top: 8px; font-size: 44px; line-height: 1.08; font-weight: 700; letter-spacing: -.03em; }
+.hero .sub { margin-top: 12px; max-width: 30em; font-size: 19px; line-height: 1.4; color: var(--stage-ink); }
+.hero .ctas { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero .pill.line { color: #0066cc; box-shadow: inset 0 0 0 1px #0066cc; } /* on the light band in both looks */
+@media (hover: hover) and (pointer: fine) { .hero .pill.line:not(:disabled):hover { background: #0066cc; color: #fff; } }
+.hero .drop-hint { margin-top: 14px; font-size: 12px; color: var(--stage-muted); }
+.hero-media { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.turn {
+  display: block; width: min(100%, 640px); height: auto; aspect-ratio: 840 / 655;
+  touch-action: pan-y; cursor: grab; border-radius: 20px; -webkit-tap-highlight-color: transparent;
+  /* the shadow's far ends reach the picture's sides: fade them into the band so no straight edge shows */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.turn:active { cursor: grabbing; }
+.turn-hint { font-size: 12px; color: var(--stage-muted); }
+.drop-veil { /* a photo held over the page: where it will land */
+  position: absolute; inset: 12px; border-radius: 28px; box-shadow: inset 0 0 0 2px var(--pill);
+  background: rgba(0, 113, 227, .06); display: flex; align-items: flex-end; justify-content: center; padding: 24px;
+  pointer-events: none;
+}
+.drop-veil span { padding: 8px 16px; border-radius: 980px; background: var(--pill); color: #fff; font-size: 15px; }
+
+/* the cards: a row that slides sideways, each one snapping to the page's left edge. --edge = the page's margin
+   (the row reaches the window's edges, its first card starts where the words do) */
+.highlights { --edge: 16px; padding-top: 48px; min-width: 0; }
+.highlights h3 { font-size: 28px; line-height: 1.14; font-weight: 700; letter-spacing: -.02em; margin-bottom: 24px; }
+.cards {
+  display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  margin-inline: calc(-1 * var(--edge)); padding: 0 var(--edge) 4px; scroll-padding-inline: var(--edge);
+  scrollbar-width: none;
+}
+.cards::-webkit-scrollbar { display: none; }
+.card {
+  position: relative; flex: none; width: min(78vw, 340px); margin: 0; border-radius: 28px; overflow: hidden;
+  background: var(--stage); color: var(--stage-ink); scroll-snap-align: start;
+}
+.card figcaption { padding: 28px 24px 0; font-size: 17px; line-height: 1.35; min-height: calc(2 * 1.35em + 28px); }
+.card figcaption b { font-weight: 700; }
+.card .shot { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.card .was { position: absolute; left: 20px; bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.card .was img { display: block; width: 64px; height: 64px; border-radius: 14px;
+  box-shadow: 0 0 0 3px #ffffff, 0 6px 16px rgba(0, 0, 0, .18); }
+.card .was small { font-size: 11px; color: var(--stage-muted); }
+
+.gallery-nav { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 24px; min-height: 44px; }
+.dots {
+  display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--dots-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.dots button { position: relative; width: 22px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
+  transition: width .45s var(--spring); }
+.dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px;
+  transform: translate(-50%, -50%); background: var(--dot); transition: width .45s var(--spring), background .2s ease; }
+.dots button.on { width: 54px; }
+.dots button.on::before { width: 40px; background: var(--dot-on); }
+.dots button:active { transform: none; }
+.paddles { position: absolute; right: 0; display: flex; gap: 16px; }
+.paddle { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--dots-bg); color: var(--ink); }
+.paddle svg.icon { width: 16px; height: 16px; }
+.paddle.next svg.icon { transform: scaleX(-1); }
+.paddle:disabled { opacity: .36; }
+
+.notes { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 12px; line-height: 1.4;
+  color: var(--muted); }
+
+/* ---------- tablet: still one column, the words bigger ---------- */
+@media (min-width: 640px) {
+  .highlights { --edge: calc((100vw - 560px) / 2 + 16px); }
+  .hero { padding-top: 56px; }
+  .hero .product { font-size: 21px; }
+  .hero h2 { font-size: 56px; }
+  .hero .sub { font-size: 21px; }
+  .highlights h3 { font-size: 40px; }
+  .card { width: 360px; }
+  .card figcaption { font-size: 19px; }
+}
+
+/* ---------- computer: the words on the left, the turning object on the right ---------- */
+@media (min-width: 960px) {
+  .hero {
+    margin-top: -24px; padding-top: 56px; padding-bottom: 40px; text-align: left;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; column-gap: 32px;
+  }
+  .hero-words { align-items: flex-start; }
+  .hero .product { font-size: 24px; }
+  .hero h2 { font-size: clamp(56px, 5.6vw, 72px); }
+  .hero .sub { font-size: 24px; line-height: 1.3; }
+  .hero .ctas { justify-content: flex-start; margin-top: 28px; }
+  .turn { width: 100%; max-width: 760px; }
+  .highlights { --edge: max(32px, calc((100vw - 1240px) / 2 + 32px)); padding-top: 88px; }
+  .highlights h3 { font-size: 56px; letter-spacing: -.025em; margin-bottom: 40px; }
+  .card { width: 400px; }
+  .card figcaption { padding: 32px 32px 0; font-size: 21px; min-height: calc(2 * 1.35em + 32px); }
+  .card .was img { width: 76px; height: 76px; }
+  .notes { margin-top: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots button, .dots button::before { transition: none; }
+}
