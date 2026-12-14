@@ -1,6 +1,6 @@
 """Walk through the API of docs/api.md against a running backend and say what matched.
 
-usage: python frontend/mock/check.py [--base http://127.0.0.1:8797] [--real]
+usage: python frontend/mock/check.py [--base http://127.0.0.1:8797] [--real] [--root ORBIT_FOLDER]
 
 Uploads demo pictures, follows each job until it ends, fetches every file the result names, asks for similar
 objects, and tries the error cases. Made for the mock backend (server.py), but the same walk works against the real
@@ -15,8 +15,9 @@ import uuid
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(ROOT, 'third_party', 'idol-sdk', 'demo', 'examples')
+# frontend/ in the Orbit repository, or the top of packetways/Orbit-frontend; the demo pictures are in the Orbit folder
+FRONTEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(FRONTEND)
 results = []
 
 
@@ -69,13 +70,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', default='http://127.0.0.1:8797')  # localhost tries IPv6 first on Windows: ~2 s a call
     parser.add_argument('--real', action='store_true', help='a real backend: skip the failures on request')
+    parser.add_argument('--root', default=ROOT, help='the Orbit folder, for its demo pictures (default: above frontend/)')
     args = parser.parse_args()
+    examples = os.path.join(args.root, 'third_party', 'idol-sdk', 'demo', 'examples')
     base = args.base.rstrip('/')
 
     status, _, health = call(base, '/api/v1/health')
     check('health', status == 200 and health.get('photo_worker') == 'ready', json.dumps(health))
 
-    photos = [os.path.join(EXAMPLES, name) for name in ('food-avocado.webp', 'fur-bar-stool.webp')]
+    photos = [os.path.join(examples, name) for name in ('food-avocado.webp', 'fur-bar-stool.webp')]
     jobs = []
     for path in photos:
         with open(path, 'rb') as f:

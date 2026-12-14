@@ -1,7 +1,7 @@
 """Make the example catalog the mock backend (server.py) answers with: frontend/samples/mock/catalog.json + thumbnails.
 
 usage (from the repository root):
-  .venv\\Scripts\\python.exe frontend\\mock\\prepare.py [--results results/outputs/distill2_k10_g131072]
+  .venv\\Scripts\\python.exe frontend\\mock\\prepare.py [--root ORBIT_FOLDER] [--results results/outputs/distill2_k10_g131072]
       [--mesh results/outputs/mesh_demo] [--db results/outputs/embeddings/demo94.npz]
 
 For every result in --results (<name>.ply + <name>_camera.json + <name>_input.png) it lists the files, makes a
@@ -21,8 +21,12 @@ import os
 import numpy as np
 from PIL import Image
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, 'frontend', 'samples', 'mock')
+# This folder (app/, mock/, viewer/) is frontend/ in the Orbit repository, or the top of packetways/Orbit-frontend.
+FRONTEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Where the example results are (results/outputs/...): the Orbit folder, which is the folder above frontend/ there.
+# For the frontend on its own, give the Orbit folder with --root.
+ROOT = os.path.dirname(FRONTEND)
+OUT = os.path.join(FRONTEND, 'samples', 'mock')
 
 
 def rel(path: str) -> str:
@@ -70,12 +74,15 @@ def similar_lists(names: list, db: str, k: int = 10) -> tuple:
 
 
 def main():
+    global ROOT
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--root', default=ROOT, help='the Orbit folder; the paths below are inside it (default: above frontend/)')
     parser.add_argument('--results', default='results/outputs/distill2_k10_g131072')
     parser.add_argument('--config', default='distill2_k10_g131072', help='the config name the results came from')
     parser.add_argument('--mesh', default='results/outputs/mesh_demo')
     parser.add_argument('--db', default='results/outputs/embeddings/demo94.npz')
     args = parser.parse_args()
+    ROOT = os.path.abspath(args.root)
     results = os.path.join(ROOT, args.results)
     if os.path.basename(os.path.normpath(results)) == 'app':
         raise SystemExit('results/outputs/app holds the user\'s own photos: not used for the mock')

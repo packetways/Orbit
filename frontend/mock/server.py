@@ -1,7 +1,7 @@
 """Mock backend: answers the way docs/api.md says the real (Django) backend will, with results made earlier.
 
 usage (from the repository root; run frontend/mock/prepare.py once first):
-  python frontend/mock/server.py [--port 8797] [--lan] [--speed 1.0] [--warmup 0] [--allow-origin URL ...]
+  python frontend/mock/server.py [--root ORBIT_FOLDER] [--port 8797] [--lan] [--speed 1.0] [--warmup 0] [--allow-origin URL ...]
 
 Why it exists: the phone page can be built and tried now, before the backend and the GPU worker are joined. It
 answers on the same addresses with the same JSON, so pointing the page at the real backend later changes only the
@@ -37,8 +37,11 @@ from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-FRONTEND = os.path.join(ROOT, 'frontend')
+# This folder (app/, mock/, viewer/) is frontend/ in the Orbit repository, or the top of packetways/Orbit-frontend.
+FRONTEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Where the example results are (results/outputs/...): the Orbit folder, which is the folder above frontend/ there.
+# For the frontend on its own, give the Orbit folder with --root.
+ROOT = os.path.dirname(FRONTEND)
 CATALOG = os.path.join(FRONTEND, 'samples', 'mock', 'catalog.json')
 KST = timezone(timedelta(hours=9))
 MAX_BYTES = 60 * 1024 * 1024
@@ -373,7 +376,9 @@ def lan_address() -> str:
 
 
 def main():
+    global ROOT
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--root', default=ROOT, help='the Orbit folder the catalog\'s files are in (default: above frontend/)')
     parser.add_argument('--port', type=int, default=8797)
     parser.add_argument('--lan', action='store_true', help='let a phone on the same Wi-Fi open it')
     parser.add_argument('--speed', type=float, default=1.0, help='multiplies every stage time (0.2 = 5x faster)')
@@ -382,8 +387,9 @@ def main():
     parser.add_argument('--allow-origin', nargs='*', default=[],
                         help='pages served from another address that may call this one, e.g. http://localhost:5173')
     args = parser.parse_args()
+    ROOT = os.path.abspath(args.root)
     if not os.path.exists(CATALOG):
-        raise SystemExit(f'no {os.path.relpath(CATALOG, ROOT)}: run frontend/mock/prepare.py first')
+        raise SystemExit(f'no {CATALOG}: run mock/prepare.py first (with the same --root)')
     with open(CATALOG, encoding='utf-8') as f:
         catalog = json.load(f)
     Handler.jobs = Jobs(catalog, args.speed, args.queue_max)

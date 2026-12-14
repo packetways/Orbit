@@ -25,6 +25,9 @@
 ```
 
 - 결과 파일(.ply 등)은 복사하지 않고 있는 자리에서 읽는다. `catalog.json`에 적힌 파일만 내준다.
+- 프런트만 따로 받은 경우([packetways/Orbit-frontend](https://github.com/packetways/Orbit-frontend)): 결과는 Orbit 폴더에 있으므로
+  세 파일 모두 `--root <Orbit 폴더>`를 붙인다. 예: `python mock\prepare.py --root ..\Orbit`, `python mock\server.py --root ..\Orbit`.
+  `--root`를 빼면 이 폴더 바로 위 폴더를 쓴다(Orbit 안에서는 Orbit 폴더 그 자체).
 - 내려받을 메시는 `scripts/gs_to_mesh.py`의 `tsdf --resolution 128`과 `decimate --faces 20000`으로 만든 C + 색
   메시다(`results/outputs/mesh_demo`). 색 있는 Draco GLB와 3D 프린터용 STL(mm, 가장 긴 변 100 mm) 두 개다. 없으면 그
   예제의 `mesh`가 `null`이다.
