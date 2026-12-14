@@ -12,6 +12,7 @@
 
    Also changed, from the skills' checks:
    - the bar has no ground and no line; a blurred fade appears under it only once the page scrolls (scroll edge);
+   - 올리기 · 기다리기 · 결과 in the bar is one capsule, the current step on a raised thumb (12/15, after 보고 54);
    - the 3D's controls moved to the bottom middle, in thumb reach (HIG: important controls mid-screen or lower);
      the label (내 결과, 8.0초 …) went to the top right as plain words: it is not a control, so it gets no glass;
    - the two files are one list with a hairline between them, like the similar objects under it (one panel,
@@ -52,6 +53,40 @@ html.scrolled .bar::before { opacity: 1; }
 .bar .round::before {
   background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-edge), var(--glass-ring), 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+/* ---------- where you are: 올리기 · 기다리기 · 결과 ---------- */
+/* showcase.css draws these as apple.com's page links, 12 px, the current one 20% brighter with a line under it. Here
+   the bar has no line for it to sit on, and the three are not links: they say where you are. So one capsule, as iOS
+   draws a segmented control: every word in ink (readable over whatever scrolls under), the current step on a raised
+   thumb, the steps behind it ticked in blue. The track is frosted under its grey tint, so the words keep 8.5:1
+   even when a dark part of the page passes under the bar. */
+.stepper {
+  --track: linear-gradient(rgba(118, 118, 128, .12), rgba(118, 118, 128, .12)), rgba(255, 255, 255, .72);
+  --thumb: #ffffff;
+  --thumb-lift: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04), 0 0 0 .5px rgba(0, 0, 0, .04);
+  align-self: center; height: 34px; padding: 3px; gap: 0; border-radius: 999px;
+  background: var(--track); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+html[data-theme="dark"] .stepper {
+  --track: linear-gradient(rgba(118, 118, 128, .24), rgba(118, 118, 128, .24)), rgba(28, 28, 30, .72);
+  --thumb: #636366;                                /* white words on it 5.5:1 */
+  --thumb-lift: 0 3px 8px rgba(0, 0, 0, .3);
+}
+.stepper li {
+  height: 28px; padding: 0 12px; gap: 4px; border-radius: 999px; opacity: 1; cursor: default;
+  font-size: 13px; font-weight: 500; letter-spacing: -.01em; color: var(--ink);
+  transition: background-color .3s var(--spring), box-shadow .3s var(--spring);
+}
+.stepper li.now { background: var(--thumb); box-shadow: var(--thumb-lift); font-weight: 700; }
+.stepper li:has(~ li.now)::before { /* done: a blue tick before the word */
+  content: ""; width: 11px; height: 11px; margin-left: -2px; background: var(--active);
+  -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4L9.8 3.4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (max-width: 413px) { .stepper li { padding: 0 10px; } } /* a phone: 375 px keeps 20 px between it and the name */
+@media (max-width: 374px) { /* app.css keeps only the current step's word; the others show their number */
+  .stepper li:not(.now) .n { display: inline; font-family: var(--font); }
 }
 
 /* ---------- buttons: the blue ones catch a little light along the top ---------- */
@@ -140,7 +175,9 @@ html[data-theme="dark"] .sheet-card .muted { color: #9a9aa0; }
 /* ---------- what the device asks for ---------- */
 @media (prefers-reduced-transparency: reduce) {
   :root, html[data-theme] { --glass: var(--surface); --glass-thick: var(--surface); --stage-glass-fill: #ffffff; }
-  .bar::before, .bar .round::before, .sheet-card, .viewer .corner-slot > button.chip, .viewer .tools, .viewer .overlay {
+  html .stepper { --track: #eeeef0; }
+  html[data-theme="dark"] .stepper { --track: #2c2c2e; }
+  .stepper, .bar::before, .bar .round::before, .sheet-card, .viewer .corner-slot > button.chip, .viewer .tools, .viewer .overlay {
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
@@ -149,7 +186,9 @@ html[data-theme="dark"] .sheet-card .muted { color: #9a9aa0; }
     --glass: var(--surface); --glass-thick: var(--surface); --stage-glass-fill: #ffffff;
     --glass-ring: 0 0 0 1px var(--ink); --stage-glass-edge: inset 0 0 0 1px #1d1d1f;
   }
+  .stepper { box-shadow: 0 0 0 1px var(--ink); }
+  .stepper li.now { box-shadow: 0 0 0 1px var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar::before, .downloads .file, .viewer .tools button.chip::before { transition: none; }
+  .bar::before, .downloads .file, .viewer .tools button.chip::before, .stepper li { transition: none; }
 }
