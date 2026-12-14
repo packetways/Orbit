@@ -24,6 +24,14 @@
      tiles in the feel of a product page; the first screen is components/Showcase.js). Both always (12/14, 보고 52). -->
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="showcase.css">
+<script>
+  // ?look=glass (12/15 trial, 보고 54): Liquid Glass over the look above. glass.css for the floating layer;
+  // glass.js (loaded by app.js) for the bar's scroll edge and the lens that bends the 3D under its controls.
+  if (new URLSearchParams(location.search).get('look') === 'glass') {
+    document.documentElement.dataset.look = 'glass';
+    document.write('<link rel="stylesheet" href="glass.css">');
+  }
+</script>
 <!-- No build step: the browser reads these files as they are. vendor/README.md says where each came from.
      Vue: vue.esm-browser.prod.js for use, vue.esm-browser.js (same version, with warnings) while changing the code. -->
 <script type="importmap">

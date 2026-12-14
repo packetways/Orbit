@@ -24,4 +24,7 @@ downloaded from Hugging Face for its autoencoder and for generating the distilla
 src/idol_compress/co3d.py converts cameras of the CO3D dataset (Meta, CC BY-NC 4.0). It is our own code; neither CO3D
 code nor CO3D data is part of this repository.
 
+frontend/app/glass.js (the "?look=glass" trial) adapts the refraction of liquid-glass-js
+(https://github.com/dashersw/liquid-glass-js, Copyright (c) 2025 Armagan Amcalar, MIT); its notice is in that file.
+
 Licences and conditions of everything used, with sources: docs/licenses.md

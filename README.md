@@ -790,6 +790,16 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 `--root`로 받는다(`frontend/mock/`의 세 파일에 이 옵션을 더했다. Orbit 안에서는 전과 같다). 지금은 두 곳의 코드가 같고,
 떼어 낸 쪽 README의 Orbit 링크만 GitHub 주소로 바꿨다.
 
+**유리 모양 시험 (12/15).** 주소 뒤에 `?look=glass`를 붙이면 애플의 Liquid Glass 느낌을 얹는다. 붙이지 않으면 기본 화면 그대로다.
+디자인 안내서 둘(apple-design, apple-liquid-glass 스킬, 둘 다 MIT)을 따라 내용은 단단하게, 그 위에 뜨는 조작만 유리로 했다.
+3D 단추는 아래 가운데 유리 막대 하나로 모였고, 그 막대는 밑을 지나가는 3D를 WebGL로 휘게 비춘다(liquid-glass-js(MIT)의
+굴절 식을 `frontend/app/glass.js`에 고쳐 씀). 휴대폰 크기 창에서 60fps 그대로였고, 유리 위 글자는 모두 4.5:1 이상이다.
+진짜 휴대폰에서는 아직 돌려 보지 않았다.
+
+![유리 모양: 전과 후, 휴대폰 밝게·어둡게, 3D 위 유리 막대를 키워 본 것](results/grids/app/app_v9_glass.jpg)
+
+설명과 시험 기록: [frontend/app/README.md의 "유리 모양 시험"](frontend/app/README.md#유리-모양-시험-1215-보고-54-lookglass).
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조

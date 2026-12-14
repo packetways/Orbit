@@ -11,6 +11,9 @@ import ResultScreen from './components/ResultScreen.js';
 import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
 
+// ?look=glass (12/15, 보고 54): index.html marks it and loads glass.css; glass.js adds the bar's scroll edge
+if (document.documentElement.dataset.look === 'glass') import('./glass.js');
+
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
 const THEME_KEY = 'idol-theme'; // 'system' | 'light' | 'dark', kept on this device once chosen in the settings

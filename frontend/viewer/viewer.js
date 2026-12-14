@@ -160,7 +160,9 @@ function objectVisible(renderer) {
  *   longestFrameMs: the longest gap between two frames in the last second (above ~50 ms a turn looks jerky).
  */
 export function createViewer(container, options = {}) {
-  const { background = '#1d1f24', maxPixelRatio = 1.5, fov = 40, onStats = null } = options;
+  // onFrame(canvas): called right after each frame is drawn, while the canvas still holds it (the app's ?look=glass
+  // lens copies it then; a WebGL canvas read later in the frame may already be cleared).
+  const { background = '#1d1f24', maxPixelRatio = 1.5, fov = 40, onStats = null, onFrame = null } = options;
   let shadowOn = !!options.shadow;
   if (!hasWebGL2()) throw new Error('이 브라우저는 WebGL2를 쓸 수 없어 3D를 보여 줄 수 없습니다.');
 
@@ -277,6 +279,7 @@ export function createViewer(container, options = {}) {
     // the frames read to find the object (objectVisible, objectBox) leave the shadow out, so it never counts as object
     floor.visible = shadowOn && !!mesh && !waitingFirstFrame && !boxWaiters.length;
     renderer.render(scene, camera);
+    if (onFrame) onFrame(renderer.domElement);
     if (boxWaiters.length) {
       const box = objectBox(renderer);
       for (const resolve of boxWaiters) resolve(box);

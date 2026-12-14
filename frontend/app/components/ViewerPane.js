@@ -14,6 +14,8 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { createViewer } from '../../viewer/viewer.js';
 import Icon from './Icon.js';
 
+// ?look=glass (12/15, 보고 54): the controls on the 3D are drawn as glass that bends it (glass.js createLens)
+const glassLook = document.documentElement.dataset.look === 'glass';
 const backgroundOf = el => getComputedStyle(el).getPropertyValue('--viewer-bg').trim() || '#1d1f24';
 const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -98,6 +100,8 @@ export default {
   },
   setup(props) {
     const box = ref(null);
+    const root = ref(null);
+    const lensCanvas = ref(null);
     const status = ref('loading'); // loading | ready | error
     const message = ref('');
     const spinning = ref(false);
@@ -115,6 +119,7 @@ export default {
     // three.js and Spark objects stay outside Vue's reactivity: Vue would wrap them in watching Proxies, which slows
     // every frame and can break them. Plain variables in this closure are enough.
     let viewer = null;
+    let lens = null; // glass.js's lens, ?look=glass only
     let wanted = null; // the newest file asked for; files asked for while one loads are skipped but for the last
     let busy = false;
     let closed = false;
@@ -207,7 +212,9 @@ export default {
         if (photo) picture = preparePicture();
       }
       try {
-        viewer = createViewer(box.value, { background: backgroundOf(box.value), shadow: true }); // shadow: 보고 48, the default since 12/14
+        viewer = createViewer(box.value, { background: backgroundOf(box.value), shadow: true, // shadow: 보고 48, the default since 12/14
+          // the lens bends only the 3D as it shows: not while the opening's picture stands in for it
+          onFrame: canvas => lens && lens.frame(canvas, phase.value === 'none' && status.value !== 'error') });
       } catch (error) { // no WebGL2
         status.value = 'error';
         message.value = error.message;
@@ -218,6 +225,11 @@ export default {
       themeWatch = new MutationObserver(() => viewer && viewer.setBackground(backgroundOf(box.value)));
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       show();
+      if (glassLook) {
+        import('../glass.js').then(glass => {
+          if (!closed) lens = glass.createLens(lensCanvas.value, root.value, '.corner-slot > .chip, .tools');
+        }).catch(() => {}); // no lens: glass.css's frosted glass stays
+      }
     });
     watch(() => [props.model, props.camera], show);
     onBeforeUnmount(() => {
@@ -225,11 +237,12 @@ export default {
       clearTimeout(slowTimer);
       if (cut.value) URL.revokeObjectURL(cut.value);
       if (themeWatch) themeWatch.disconnect();
+      if (lens) lens.dispose();
       if (viewer && !busy) viewer.dispose();
     });
 
     return {
-      box, status, message, spinning, phase, cut, slow, settle,
+      box, root, lensCanvas, glassLook, status, message, spinning, phase, cut, slow, settle,
       reset: () => viewer && viewer.resetView(),
       spin() {
         spinning.value = !spinning.value;
@@ -238,8 +251,9 @@ export default {
     };
   },
   template: `
-    <div class="viewer">
+    <div ref="root" class="viewer">
       <div ref="box" class="stage" :class="{ hold: phase === 'picture' }"></div>
+      <canvas v-if="glassLook" ref="lensCanvas" class="lens" aria-hidden="true"></canvas>
       <div v-if="cut && phase !== 'none'" class="intro" aria-hidden="true">
         <img class="intro-photo" :class="{ out: phase === 'handoff' }" :src="cut"
           :style="settle ? { transform: settle } : null" alt="">

@@ -26,6 +26,8 @@
 | Open3D 0.20 | TSDF 비교, 메시 면 줄이기 C | 아니요. pip로 설치 | MIT ([Open3D](https://github.com/isl-org/Open3D)) | 없음 | 출처만 적음 |
 | Sculta (npm `sculta-3d` 0.4.6) | 메시 면 줄이기 A (지시 11 시험) | 아니요. 저장소 밖에 설치해 따로 실행 | **GPL-3.0** (npm 패키지) | 없음 | 코드나 실행 파일을 저장소에 넣지 않는다 |
 | trimesh, PyMCubes | 메시 읽기·쓰기, 마칭 큐브 | 아니요. pip로 설치 | MIT, BSD-3-Clause | 없음 | 출처만 적음 |
+| liquid-glass-js | 유리 모양 시험(`?look=glass`)의 렌즈 | `frontend/app/glass.js`가 굴절 식과 색조를 고쳐 씀. 라이브러리 자체는 넣지 않음 | MIT ([liquid-glass-js](https://github.com/dashersw/liquid-glass-js)) | 없음 | 저작권과 허가 문구를 `glass.js` 머리에 둠 |
+| apple-design, apple-liquid-glass 스킬 | 유리 모양 시험의 디자인 안내서 | 아니요. 글을 읽고 따랐을 뿐 코드나 글을 옮기지 않음 | MIT ([dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill), [naplesblue/apple-design-skill](https://github.com/naplesblue/apple-design-skill)) | 없음 | 출처만 적음. 애플 글꼴, SF Symbols, 애플 그림은 쓰지 않음 |
 | gltf-transform 4.5.1 (Draco 인코더 포함) | GLB를 Draco로 줄임 | 아니요. 저장소 밖에 설치 | MIT ([gltf-transform](https://github.com/donmccurdy/glTF-Transform)), Draco는 Apache-2.0 | 없음 | 출처만 적음 |
 
 ## 확인 못 한 것

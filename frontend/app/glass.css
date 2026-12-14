@@ -1,0 +1,155 @@
+/* Look "유리" (?look=glass, 12/15 trial, 보고 54): Liquid Glass over app.css + showcase.css, after two design skills
+   (apple-design, from Apple's Human Interface Guidelines; apple-liquid-glass, after apple.com and macOS) and
+   liquid-glass-js (the lens, glass.js).
+
+   The rule both skills give first: there are two layers. The content (the photo, the 3D, the words, the lists) is
+   solid. Only the controls that float above it are glass: the bar's settings button, the "새 사진" button and the
+   처음 시점 · 자동 회전 bar on the 3D, the settings sheet, the "3D 불러오는 중" sign. Nothing else is glass.
+
+   The one thing to remember it by: the bar under the 3D is glass that bends your own object. glass.js draws it with
+   WebGL from the 3D itself, every frame; where it cannot (no WebGL, less transparency or more contrast asked for),
+   the frosted CSS glass here stays.
+
+   Also changed, from the skills' checks:
+   - the bar has no ground and no line; a blurred fade appears under it only once the page scrolls (scroll edge);
+   - the 3D's controls moved to the bottom middle, in thumb reach (HIG: important controls mid-screen or lower);
+     the label (내 결과, 8.0초 …) went to the top right as plain words: it is not a control, so it gets no glass;
+   - the two files are one list with a hairline between them, like the similar objects under it (one panel,
+     not separate cards);
+   - on a phone the settings sheet floats 8 px off the screen's edges with round corners, as iOS 26 sheets do;
+   - the blue buttons get a faint highlight along their top edge.
+   Colours, type and sizes stay those of showcase.css. */
+
+:root {
+  /* glass over the page: light */
+  --glass: rgba(255, 255, 255, .64);
+  --glass-thick: rgba(255, 255, 255, .86);       /* the sheet: more words on it, so less see-through (grey words 4.6:1) */
+  --glass-blur: saturate(180%) blur(24px);
+  --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --glass-ring: 0 0 0 .5px rgba(0, 0, 0, .08);   /* where glass lies on white, its outline */
+  /* glass on the 3D: the stage is light in both looks, so these are too */
+  --stage-glass-fill: rgba(255, 255, 255, .58);
+  --stage-glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --stage-glass-lift: 0 6px 20px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .08);
+}
+html[data-theme="dark"] {
+  --glass: rgba(44, 44, 46, .6);
+  --glass-thick: rgba(30, 30, 32, .92);          /* grey words 4.6:1 also where it lies over the light 3D */
+  --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12);
+  --glass-ring: 0 0 0 .5px rgba(255, 255, 255, .08);
+}
+
+/* ---------- the bar: no ground of its own; a scroll edge once content passes under it ---------- */
+.bar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.bar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -16px; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 35%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  opacity: 0; transition: opacity .2s ease;
+}
+html.scrolled .bar::before { opacity: 1; }
+.bar .round::before {
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-ring), 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+/* ---------- buttons: the blue ones catch a little light along the top ---------- */
+button.primary, button.pill:not(.line) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 50, 120, .18);
+}
+
+/* ---------- on the 3D: the floating layer ---------- */
+.viewer .lens { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.viewer .corner-slot { left: 12px; top: 12px; }
+.viewer .corner-slot > button.chip, .viewer .tools {
+  border-radius: 999px; background: var(--stage-glass-fill);
+  -webkit-backdrop-filter: blur(6px) saturate(160%); backdrop-filter: blur(6px) saturate(160%);
+  box-shadow: var(--stage-glass-edge), var(--stage-glass-lift);
+}
+.viewer .corner-slot > button.chip { padding: 0 16px 0 12px; }
+.viewer .corner-slot > button.chip::before { display: none; }
+.viewer .tools {
+  top: auto; right: auto; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2;
+  flex-direction: row; align-items: center; gap: 2px; padding: 4px;
+}
+.viewer .tools button.chip { min-height: 44px; padding: 0 16px; border-radius: 999px; }
+.viewer .tools button.chip::before {
+  inset: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background .2s ease;
+}
+/* turning: the one tinted control. The colour goes on its ground, not its words (HIG), so it reads over any part of
+   the object: white on #0071e3, 4.6:1 */
+.viewer .tools button[aria-pressed="true"] { color: #ffffff; }
+.viewer .tools button[aria-pressed="true"]::before { background: #0071e3; }
+/* the lens draws the glass: the CSS glass steps aside, the lift shadow stays */
+.viewer.lens-on .corner-slot > button.chip, .viewer.lens-on .tools {
+  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--stage-glass-lift);
+}
+.viewer .label {
+  left: auto; right: 16px; top: 25px; bottom: auto; max-width: calc(100% - 180px); padding: 0;
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  color: var(--stage-muted); font-size: 12px; font-weight: 400; text-align: right;
+}
+.viewer .overlay {
+  z-index: 2; border-radius: 18px; background: var(--stage-glass-fill);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--stage-glass-edge), var(--stage-glass-lift);
+}
+.viewer .overlay.error-text { background: #fdecea; }
+@media (max-width: 767px) { .viewer .tools { bottom: 44px; } } /* the result panel covers the box's last 28 px */
+
+/* ---------- the two files: one list, a hairline between them ---------- */
+.downloads .pair { flex-direction: column; gap: 0; border-radius: 18px; background: var(--group); overflow: hidden; }
+.downloads .file {
+  position: relative; min-height: 68px; padding: 12px 16px; align-items: center; gap: 12px;
+  border-radius: 0; background: transparent; box-shadow: none; transition: background .15s ease;
+}
+.downloads .pair > * + *::before {
+  content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--hair);
+}
+.downloads .file > span {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center;
+}
+.downloads .file b { grid-column: 1; margin: 0; font-size: 17px; line-height: 1.2; }
+.downloads .file small { grid-column: 1; }
+.downloads .file small.nb { grid-column: 2; grid-row: 1 / span 2; font-variant-numeric: tabular-nums; }
+.downloads .file:not(.off):active { transform: none; background: rgba(0, 0, 0, .06); }
+html[data-theme="dark"] .downloads .file:not(.off):active { background: rgba(255, 255, 255, .08); }
+@media (hover: hover) and (pointer: fine) {
+  .downloads .file:not(.off):hover { box-shadow: none; background: rgba(0, 0, 0, .035); }
+  html[data-theme="dark"] .downloads .file:not(.off):hover { background: rgba(255, 255, 255, .05); }
+}
+
+/* ---------- the settings sheet: glass; on a phone it floats off the edges ---------- */
+.sheet-card {
+  background: var(--glass-thick); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-ring), 0 24px 64px rgba(0, 0, 0, .22);
+}
+/* grey words on dark glass a step lighter (words on glass need more contrast than on a plain ground): 5.5:1 also
+   where the sheet lies over the light 3D */
+html[data-theme="dark"] .sheet-card .muted { color: #9a9aa0; }
+@media (max-width: 959px) {
+  .sheet-card {
+    width: calc(100% - 16px); margin-bottom: max(8px, env(safe-area-inset-bottom)); border-radius: 32px;
+    padding: 8px 20px 24px;
+  }
+}
+@media (min-width: 960px) { .sheet-card { border-radius: 24px; } }
+
+/* ---------- what the device asks for ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root, html[data-theme] { --glass: var(--surface); --glass-thick: var(--surface); --stage-glass-fill: #ffffff; }
+  .bar::before, .bar .round::before, .sheet-card, .viewer .corner-slot > button.chip, .viewer .tools, .viewer .overlay {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root, html[data-theme] {
+    --glass: var(--surface); --glass-thick: var(--surface); --stage-glass-fill: #ffffff;
+    --glass-ring: 0 0 0 1px var(--ink); --stage-glass-edge: inset 0 0 0 1px #1d1d1f;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar::before, .downloads .file, .viewer .tools button.chip::before { transition: none; }
+}
