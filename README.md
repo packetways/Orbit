@@ -784,6 +784,12 @@ iOS처럼 사진은 흐리고 조금 작게 시작해 또렷해지며 나타나�
 
 설명과 시험 기록: [frontend/app/README.md의 "기본으로 정한 것"](frontend/app/README.md#기본으로-정한-것-1214-보고-52).
 
+**프런트만 따로 (12/15).** `frontend/`를 커밋 기록째 떼어 [packetways/Orbit-frontend](https://github.com/packetways/Orbit-frontend)에
+올렸다(공개). 화면, 뷰어, 가짜 백엔드, 같이 두는 라이브러리가 들어 있고 모델과 결과 파일은 없다. 빌드가 없어 그 폴더를 정적 파일로
+내주면 첫 화면이 뜨고, 진짜 백엔드에는 같은 주소로 내주거나 `?api=`로 붙인다. 가짜 백엔드는 결과가 있는 Orbit 폴더를
+`--root`로 받는다(`frontend/mock/`의 세 파일에 이 옵션을 더했다. Orbit 안에서는 전과 같다). 지금은 두 곳의 코드가 같고,
+떼어 낸 쪽 README의 Orbit 링크만 GitHub 주소로 바꿨다.
+
 설명과 시험 기록: [frontend/app/README.md의 "움직임 세 가지"](frontend/app/README.md#움직임-세-가지-1213).
 
 ## 구조
