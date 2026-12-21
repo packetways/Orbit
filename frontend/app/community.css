@@ -283,7 +283,7 @@ html[data-theme="dark"] .community-write .segmented label.on { background: var(-
 .bars .track { height: 12px; border-radius: 6px; background: var(--group); overflow: hidden; }
 .bars .fill { display: block; height: 100%; border-radius: 6px; background: var(--muted); }
 .bars li.on .fill { background: var(--pill); }
-.bars .v { font-size: 14px; }
+.bars .v { font-size: 14px; font-variant-numeric: tabular-nums; }
 .bars .v b { font-size: 17px; }
 .bars .v small { color: var(--muted); margin-left: 4px; }
 .facts { margin: 0; display: grid; gap: 0; }
@@ -300,7 +300,7 @@ html[data-theme="dark"] .community-write .segmented label.on { background: var(-
   .a-hero h1 { font-size: 48px; }
   .bars li { grid-template-columns: 200px minmax(0, 1fr) 170px; align-items: center; gap: 16px; }
   .flow { grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .flow li { grid-template-columns: 1fr; grid-template-rows: auto; gap: 6px; align-items: start; }
+  .flow li { grid-template-columns: 1fr; grid-template-rows: auto; gap: 6px; align-items: start; align-content: start; } /* 12/21 점검: 짧은 설명 칸의 제목이 아래로 밀리던 것 */
   .flow .icon { grid-row: auto; }
 }
 @media (min-width: 960px) { .screen.about { padding: 16px 0 56px; } }

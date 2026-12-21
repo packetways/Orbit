@@ -16,6 +16,11 @@ import { fileUrl } from './api.js';
 
 // ?look=glass (12/15, 보고 54): index.html marks it and loads glass.css; glass.js adds the bar's scroll edge
 if (document.documentElement.dataset.look === 'glass') import('./glass.js');
+// 12/21 점검: 기본 모양에서도 막대 밑 선은 스크롤했을 때만 (glass.js도 같은 class를 씁니다)
+else {
+  const edge = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4);
+  addEventListener('scroll', edge, { passive: true }); edge();
+}
 
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;

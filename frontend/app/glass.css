@@ -42,6 +42,7 @@ html[data-theme="dark"] {
 
 /* ---------- the bar: no ground of its own; a scroll edge once content passes under it ---------- */
 .bar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html.scrolled .bar { box-shadow: none; } /* 12/21: 유리 모양은 ::before 가 가장자리를 맡음 */
 .bar::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -16px; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, var(--bg) 35%, transparent);
