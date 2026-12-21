@@ -11,7 +11,8 @@ DiT file is itself adapted from diffusers' transformer_wan.py, Copyright 2025 Th
 Apache-2.0. Idol builds on TripoSplat (https://github.com/VAST-AI-Research/TripoSplat, Copyright (c) 2026 VAST, MIT).
 The pictures in results/grids are renders of objects generated from idol-sdk's demo images. So are the pictures in
 frontend/app/media/showcase (the web app's first screen); its photo-*.jpg are five of those demo images,
-made smaller.
+made smaller. frontend/app/media/showcase/dark holds the same renders with the light ground made dark
+(frontend/tools/make_dark_showcase.py), for the dark look.
 
 Built with DINOv3. Idol reads its input image with DINOv3 (Meta, DINOv3 License,
 https://ai.meta.com/resources/models-and-libraries/dinov3-license/). No DINOv3 weights are part of this repository:
