@@ -371,3 +371,19 @@ button.more { color: var(--link); font-size: 15px; }
   .dots button, .dots button::before { transition: none; }
   .steps .pill::before { animation: none; }
 }
+
+/* ---------- dark look: the lit band becomes a tile (12/21) ----------
+   The turning object's 18 pictures are rendered on the light grey (--stage), so the band around them stays light in
+   both looks. Edge to edge, between the black bar and the black page, it read as a light strip pasted in. In the dark
+   look it is now a rounded tile inside the page's margins, like the example cards under it: a lit stage set on the
+   black page on purpose. The light look keeps the band. */
+html[data-theme="dark"] .hero { margin-inline: 0; margin-top: 8px; padding: 40px 16px 24px; border-radius: 28px; }
+@media (min-width: 640px) {
+  html[data-theme="dark"] .hero { padding: 56px 32px 32px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  html[data-theme="dark"] .hero { margin-top: 0; }
+}
+@media (min-width: 960px) {
+  html[data-theme="dark"] .hero { margin-top: 0; padding: 56px 48px 40px 56px; border-radius: 32px; }
+}
