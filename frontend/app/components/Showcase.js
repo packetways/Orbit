@@ -5,13 +5,16 @@
 // of our own 3D results (media/showcase/, made with gsplat from idol-sdk's demo photos); no picture, font or icon of
 // theirs is used.
 // Shown by UploadScreen until a photo is picked; showcase.css dresses it.
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.js';
 
 // turn-00 … turn-17: one full turn, 20° apart (frame 0 = the front three-quarter). 18, not 36, to spare a phone's data:
 // about 0.5 MB for the turn instead of 1 MB (12/14, 보고 52).
 const FRAMES = 18;
-const frameUrl = k => `media/showcase/turn-${String(k).padStart(2, '0')}.jpg`;
+// The renders are on the light grey. In the dark look the same pictures with a dark ground are used (media/showcase/dark/,
+// made from these by tools/make_dark_showcase.py, 12/21), so the first screen is not a big light panel.
+const folder = theme => theme === 'dark' ? 'media/showcase/dark/' : 'media/showcase/';
+const frameUrl = (k, theme) => `${folder(theme)}turn-${String(k).padStart(2, '0')}.jpg`;
 const TURN_MS = 2600;                   // the one turn it makes by itself once every frame is in
 
 const CARDS = [
@@ -28,9 +31,10 @@ export default {
     sending: Boolean,
     dragging: Boolean,   // a photo is held over the page (UploadScreen): it will be picked when dropped
     videoOpen: Boolean,  // the server takes videos now: a third button
+    theme: { type: String, default: 'light' }, // the look in use: which set of pictures to show
   },
   emits: ['gallery', 'camera', 'video'],
-  setup() {
+  setup(props) {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---- the turning object: 18 photos of one 3D result, drawn on a canvas; drag (or ← →) turns it ----
@@ -49,7 +53,7 @@ export default {
     function load(k) {
       const im = new Image();
       im.decoding = 'async';
-      im.src = frameUrl(k);
+      im.src = frameUrl(k, props.theme);
       images[k] = im;
       return im.decode().catch(() => {}).then(() => { if (k === frame) { drawn = -1; draw(frame); } });
     }
@@ -107,9 +111,13 @@ export default {
         Promise.all(rest).then(turnOnce);
       });
     });
+    // the look changed in the settings: the same frame from the other set, then the rest
+    watch(() => props.theme, () => {
+      load(frame).then(() => { for (let k = 0; k < FRAMES; k++) if (k !== frame) load(k); });
+    });
     onBeforeUnmount(() => cancelAnimationFrame(raf));
 
-    return { cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go };
+    return { folder, cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go };
   },
   template: `
     <div class="showcase-page">
@@ -144,7 +152,7 @@ export default {
         <div ref="track" class="cards" @scroll.passive="scrolled">
           <figure v-for="c in cards" :key="c.id" class="card">
             <figcaption><b>{{ c.name }}</b> {{ c.line }}</figcaption>
-            <img class="shot" :src="'media/showcase/card-' + c.id + '.jpg'" alt="" loading="lazy" width="720" height="720">
+            <img class="shot" :src="folder(theme) + 'card-' + c.id + '.jpg'" alt="" loading="lazy" width="720" height="720">
             <span class="was">
               <img :src="'media/showcase/photo-' + c.id + '.jpg'" alt="" loading="lazy" width="240" height="240">
               <small>올린 사진</small>

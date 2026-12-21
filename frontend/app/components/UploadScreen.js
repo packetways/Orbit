@@ -14,6 +14,7 @@ export default {
     sending: Boolean,
     error: Object,      // { code, message } or null
     videoOpen: Boolean, // the server takes videos now (health video_worker is on)
+    theme: String,      // the look in use, for the first screen's pictures
   },
   emits: ['pick', 'send'],
   setup(props, { emit }) {
@@ -50,7 +51,7 @@ export default {
   template: `
     <section class="screen" :class="hero ? 'showcase' : 'upload'">
       <template v-if="hero">
-      <Showcase :sending="sending" :dragging="dragging" :video-open="videoOpen"
+      <Showcase :sending="sending" :dragging="dragging" :video-open="videoOpen" :theme="theme"
         @gallery="gallery.click()" @camera="camera.click()" @video="film.click()"
         @dragover.prevent="dragging = !sending" @dragleave.self="dragging = false" @drop.prevent="dropped" />
       <ErrorNotice v-if="error" :message="error.message" />

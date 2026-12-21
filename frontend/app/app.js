@@ -313,7 +313,7 @@ const App = {
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
       <Transition :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
-        :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen"
+        :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen" :theme="state.theme"
         @pick="setPhoto" @send="send" />
       <ProgressScreen v-else-if="state.screen === 'progress'"
         :job="state.job" :photo-url="state.photo && state.photo.url" :is-video="!!(state.photo && state.photo.video)" :reconnecting="state.reconnecting"
