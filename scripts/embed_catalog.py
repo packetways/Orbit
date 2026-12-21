@@ -25,6 +25,7 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 import numpy as np
@@ -40,7 +41,8 @@ def picture(source: dict, cache: str) -> str:
     path = os.path.join(cache, 'img', source['gso_name'] + '.jpg')
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with urllib.request.urlopen(source['picture'], timeout=60) as r, open(path, 'wb') as f:
+        url = urllib.parse.quote(source['picture'], safe=':/%')  # two names have 'é' (Pokémon); HTTP wants ASCII
+        with urllib.request.urlopen(url, timeout=60) as r, open(path, 'wb') as f:
             f.write(r.read())
     return path
 
