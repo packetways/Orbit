@@ -29,3 +29,10 @@ frontend/app/glass.js (the "?look=glass" trial) adapts the refraction of liquid-
 (https://github.com/dashersw/liquid-glass-js, Copyright (c) 2025 Armagan Amcalar, MIT); its notice is in that file.
 
 Licences and conditions of everything used, with sources: docs/licenses.md
+
+catalog/gso holds 830 objects of Google Scanned Objects (Google Research; Downs et al., "Google Scanned Objects: A
+High-Quality Dataset of 3D Scanned Household Items", ICRA 2022), from https://fuel.gazebosim.org/1.0/GoogleResearch/models,
+licensed Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). For each object
+the repository keeps one of its pictures, made smaller (256 px), with its name, category and brand as published; no
+3D files. Every object and its source address is listed in catalog/gso/sources.csv. Brand and product names belong to
+their owners. scripts/build_catalog.py made these files and checks each object's license.

@@ -1,0 +1,14 @@
+{
+ "id": "gso-dpc-thinsulate-isolate-gloves-brown",
+ "title": "DPC Thinsulate Isolate Gloves Brown",
+ "gso_name": "DPC_Thinsulate_Isolate_Gloves_Brown",
+ "category": "",
+ "brand": "DPC",
+ "source": "Google Scanned Objects",
+ "page": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/DPC_Thinsulate_Isolate_Gloves_Brown",
+ "picture": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/DPC_Thinsulate_Isolate_Gloves_Brown/tip/files/thumbnails/0.jpg",
+ "license": "Creative Commons Attribution 4.0 International",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "credit": "Google Scanned Objects, Google Research (Downs et al., ICRA 2022), CC BY 4.0",
+ "has_3d": false
+}

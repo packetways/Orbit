@@ -145,6 +145,11 @@ button.primary, button.pill:not(.line) {
   box-shadow: var(--stage-glass-edge), var(--stage-glass-lift);
 }
 .viewer .overlay.error-text { background: #fdecea; }
+/* 12/21 (tests/run.js): the photo of a similar object without 3D is content, not a floating panel: no glass, the box's
+   own ground, as in the plain look */
+.viewer .overlay.photo-only { border-radius: 0; background: var(--stage); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+/* the 3D tools sit at the box's foot in this look and would cover the note; with only a photo they do nothing */
+.viewer:has(.photo-only .photo-note) .tools { display: none; }
 @media (max-width: 767px) { .viewer .tools { bottom: 44px; } } /* the result panel covers the box's last 28 px */
 
 /* ---------- the two files: one list, a hairline between them ---------- */

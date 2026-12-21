@@ -24,7 +24,9 @@ export default {
     const rest = computed(() => rows.value.slice(FIRST));
     const bar = s => `${Math.round(Math.max(0, Math.min(1, s)) * 100)}%`;
     watch(() => props.items, () => { open.value = false; });
-    return { open, noMatch, rows, rest, bar, FIRST };
+    // 지시 19-1: catalog objects from Google Scanned Objects (CC BY 4.0) are credited under the list when shown
+    const gso = computed(() => props.items.some(item => String(item.id).startsWith('demo:gso-')));
+    return { open, noMatch, rows, rest, bar, FIRST, gso };
   },
   template: `
     <section class="similar">
@@ -57,6 +59,7 @@ export default {
         </button>
         <p class="muted tip">누르면 3D 창에서 그 물체를 봅니다</p>
       </template>
+      <p v-if="gso" class="muted tip credit">사진 출처: <a href="https://fuel.gazebosim.org/1.0/GoogleResearch/models" target="_blank" rel="noopener">Google Scanned Objects</a> (Google Research), CC BY 4.0</p>
     </section>
   `,
 };

@@ -5,15 +5,17 @@
 import { computed, ref, watch } from 'vue';
 import ErrorNotice from './ErrorNotice.js';
 import Icon from './Icon.js';
+import ServerNote from './ServerNote.js';
 import Showcase from './Showcase.js';
 
 export default {
-  components: { ErrorNotice, Icon, Showcase },
+  components: { ErrorNotice, Icon, ServerNote, Showcase },
   props: {
     photo: Object,      // { file, url } or null
     sending: Boolean,
     error: Object,      // { code, message } or null
     videoOpen: Boolean, // the server takes videos now (health video_worker is on)
+    server: String,     // ok | warming | down | unknown (app.js asks /health): a line before sending while not ok
     theme: String,      // the look in use, for the first screen's pictures
   },
   emits: ['pick', 'send'],
@@ -51,7 +53,7 @@ export default {
   template: `
     <section class="screen" :class="hero ? 'showcase' : 'upload'">
       <template v-if="hero">
-      <Showcase :sending="sending" :dragging="dragging" :video-open="videoOpen" :theme="theme"
+      <Showcase :sending="sending" :dragging="dragging" :video-open="videoOpen" :server="server" :theme="theme"
         @gallery="gallery.click()" @camera="camera.click()" @video="film.click()"
         @dragover.prevent="dragging = !sending" @dragleave.self="dragging = false" @drop.prevent="dropped" />
       <ErrorNotice v-if="error" :message="error.message" />
@@ -76,6 +78,7 @@ export default {
       </div>
 
       <div class="actions">
+        <ServerNote v-if="server === 'down' || server === 'warming'" :server="server" />
         <button class="primary" :disabled="sending" @click="$emit('send')">
           {{ sending ? '올리는 중…' : '3D 만들기' }}
         </button>

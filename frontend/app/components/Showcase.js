@@ -7,6 +7,7 @@
 // Shown by UploadScreen until a photo is picked; showcase.css dresses it.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.js';
+import ServerNote from './ServerNote.js';
 import { listPosts } from '../community-api.js';
 import { picture } from './community/PostStage.js';
 
@@ -28,11 +29,12 @@ const CARDS = [
 ];
 
 export default {
-  components: { Icon },
+  components: { Icon, ServerNote },
   props: {
     sending: Boolean,
     dragging: Boolean,   // a photo is held over the page (UploadScreen): it will be picked when dropped
     videoOpen: Boolean,  // the server takes videos now: a third button
+    server: String,      // 지시 19-3: a line above the buttons while the server cannot take a photo
     theme: { type: String, default: 'light' }, // the look in use: which set of pictures to show
   },
   emits: ['gallery', 'camera', 'video'],
@@ -134,6 +136,7 @@ export default {
           <p class="product">IDOL 3D</p>
           <h2>사진 한 장이면,<br>3D.</h2>
           <p class="sub">물체 사진 하나를 올리면, 손으로 돌려 볼 수 있는 3D가 됩니다.</p>
+          <ServerNote v-if="server === 'down' || server === 'warming'" :server="server" />
           <div class="ctas">
             <button class="pill" :disabled="sending" @click="$emit('gallery')">사진 고르기</button>
             <button class="pill line touch-only" :disabled="sending" @click="$emit('camera')">카메라로 찍기</button>

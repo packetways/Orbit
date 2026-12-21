@@ -29,6 +29,7 @@
 | liquid-glass-js | 유리 모양 시험(`?look=glass`)의 렌즈 | `frontend/app/glass.js`가 굴절 식과 색조를 고쳐 씀. 라이브러리 자체는 넣지 않음 | MIT ([liquid-glass-js](https://github.com/dashersw/liquid-glass-js)) | 없음 | 저작권과 허가 문구를 `glass.js` 머리에 둠 |
 | apple-design, apple-liquid-glass 스킬 | 유리 모양 시험의 디자인 안내서 | 아니요. 글을 읽고 따랐을 뿐 코드나 글을 옮기지 않음 | MIT ([dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill), [naplesblue/apple-design-skill](https://github.com/naplesblue/apple-design-skill)) | 없음 | 출처만 적음. 애플 글꼴, SF Symbols, 애플 그림은 쓰지 않음 |
 | gltf-transform 4.5.1 (Draco 인코더 포함) | GLB를 Draco로 줄임 | 아니요. 저장소 밖에 설치 | MIT ([gltf-transform](https://github.com/donmccurdy/glTF-Transform)), Draco는 Apache-2.0 | 없음 | 출처만 적음 |
+| Google Scanned Objects 830개 | 닮은 물체 카탈로그 (`catalog/gso`, 지시 19) | 물체마다 사진 1장(256px로 줄임), 이름·종류·브랜드. 3D 파일은 없음. 출처 표 `catalog/gso/sources.csv` | **CC BY 4.0** ([Gazebo Fuel의 GoogleResearch](https://fuel.gazebosim.org/1.0/GoogleResearch/models), 물체마다 `metadata.pbtxt`에 적힘) | 없음 | 출처 표시(NOTICE, 화면의 출처는 `source.json`에). 라이선스는 `scripts/build_catalog.py`가 물체마다 확인 |
 
 ## 확인 못 한 것
 
