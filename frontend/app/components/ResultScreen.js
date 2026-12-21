@@ -24,7 +24,7 @@ export default {
     const shown = computed(() => {
       const item = props.viewing;
       if (item) {
-        return { model: fileUrl(item.model_url), camera: fileUrl(item.camera_url),
+        return { model: fileUrl(item.model_url), camera: fileUrl(item.camera_url), fallback: fileUrl(item.thumbnail_url),
           label: `${item.name}, 유사도 ${item.similarity.toFixed(2)}` };
       }
       const { model, camera, seconds, mode } = props.result;
@@ -48,7 +48,7 @@ export default {
   },
   template: `
     <section class="screen result">
-      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" :intro="viewing ? null : intro">
+      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" :fallback="shown.fallback" :intro="viewing ? null : intro">
         <button class="chip" @click="$emit('home')"><Icon name="back" /> 새 사진</button>
       </ViewerPane>
       <aside class="panel">

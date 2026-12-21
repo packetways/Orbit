@@ -97,6 +97,8 @@ export default {
     camera: String,                          // camera json address, or null: start from the front
     label: String,                           // what is shown, on the top left
     intro: Object,                           // { photo: url or null } to play the opening once, or null
+    fallback: String,                        // a picture to show when the 3D cannot be loaded (a similar object
+                                             // that has only a photo), or null for the error message
   },
   setup(props) {
     const box = ref(null);
@@ -263,6 +265,8 @@ export default {
       <div v-if="status === 'loading' && (phase === 'none' || slow)" class="overlay">
         <span class="spinner" aria-hidden="true"><i v-for="n in 12" :key="n" :style="{ '--n': n - 1 }"></i></span>3D 불러오는 중…
       </div>
+      <figure v-else-if="status === 'error' && fallback" class="overlay photo-only">
+        <img :src="fallback" alt=""><figcaption class="chip">사진만 있는 물체입니다</figcaption></figure>
       <div v-else-if="status === 'error'" class="overlay error-text">3D를 보여 줄 수 없습니다.<br><small>{{ message }}</small></div>
       <div class="tools">
         <button class="chip" @click="reset"><Icon name="target" /> 처음 시점</button>

@@ -153,15 +153,15 @@ button.link { color: var(--link); text-decoration: none; }
   display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--dots-bg);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
 }
-.dots button { position: relative; width: 22px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
+.dots button { position: relative; width: 24px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
   transition: width .45s var(--spring); }
 .dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px;
   transform: translate(-50%, -50%); background: var(--dot); transition: width .45s var(--spring), background .2s ease; }
 .dots button.on { width: 54px; }
 .dots button.on::before { width: 40px; background: var(--dot-on); }
 .dots button:active { transform: none; }
-.paddles { position: absolute; right: 0; display: flex; gap: 16px; }
-.paddle { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--dots-bg); color: var(--ink); }
+.paddles { position: absolute; right: 0; display: flex; gap: 12px; }
+.paddle { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: var(--dots-bg); color: var(--ink); }
 .paddle svg.icon { width: 16px; height: 16px; }
 .paddle.next svg.icon { transform: scaleX(-1); }
 .paddle:disabled { opacity: .36; }

@@ -71,7 +71,7 @@ export default {
 
     const posted = id => { location.hash = `#/community/${id}`; };
     const deleted = () => { location.hash = listHref(); };
-    const title = computed(() => ({ list: where.value.where && where.value.where.best ? '인기글' : '커뮤니티', post: '커뮤니티', write: '글쓰기' }[where.value.name]));
+    const title = computed(() => ({ list: where.value.where && where.value.where.best ? '인기글' : '커뮤니티', post: '커뮤니티', write: where.value.edit ? '글 고치기' : '글쓰기' }[where.value.name]));
     return { where, data, load, posted, deleted, title };
   },
   template: `

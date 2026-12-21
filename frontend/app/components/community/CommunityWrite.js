@@ -62,7 +62,6 @@ export default {
       </div>
 
       <form class="write" @submit.prevent="submit">
-        <h2>{{ edit ? '글 고치기' : '새 글' }}</h2>
         <div class="segmented" role="radiogroup" aria-label="말머리">
           <label v-for="(name, key) in TAGS" :key="key" :class="{ on: form.tag === key }">
             <input type="radio" name="tag" :value="key" v-model="form.tag" class="sr-only">{{ name }}</label>
