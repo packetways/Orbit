@@ -105,6 +105,10 @@ button.link { color: var(--link); text-decoration: none; }
 .hero .pill.line { color: #0066cc; box-shadow: inset 0 0 0 1px #0066cc; } /* on the light band in both looks */
 @media (hover: hover) and (pointer: fine) { .hero .pill.line:not(:disabled):hover { background: #0066cc; color: #fff; } }
 .hero .drop-hint { margin-top: 14px; font-size: 12px; color: var(--stage-muted); }
+/* the three things that make a good photo, under the buttons: "물체 하나가 크게 · 단순한 배경 · 정면에서" */
+.photo-tips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center;
+  font-size: 13px; line-height: 1.4; color: var(--stage-muted); }
+.photo-tips li + li::before { content: "·"; margin: 0 .5em; }
 .hero-media { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .turn {
   display: block; width: min(100%, 640px); height: auto; aspect-ratio: 840 / 655;
@@ -213,16 +217,16 @@ button.link { color: var(--link); text-decoration: none; }
 .finder, .scan { border-radius: 28px; padding: var(--tile-pad); height: auto; min-height: 200px; --tile-pad: 20px; }
 .finder { --tile-h: min(46dvh, 360px); }
 .scan { --tile-h: min(40dvh, 320px); }
-.finder img, .scan-photo img {
+.finder img, .scan-photo img, .finder video, .scan-photo video {
   display: block; width: auto; height: auto; max-width: 100%; max-height: calc(var(--tile-h) - 2 * var(--tile-pad));
   border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
 }
 .flyer { border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
 /* ② the passing light stays on the photo: a thin blue line with a glow, top to bottom, no coloured wash */
 .scan-photo { position: relative; display: flex; max-width: 100%; border-radius: 12px; overflow: hidden; }
-.scan-photo img { box-shadow: none; }
-.scan-photo:has(img) { box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08); }
-.scan-photo:not(:has(img)) { align-self: stretch; flex: 1; align-items: center; justify-content: center; }
+.scan-photo img, .scan-photo video { box-shadow: none; }
+.scan-photo:has(img), .scan-photo:has(video) { box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08); }
+.scan-photo:not(:has(img, video)) { align-self: stretch; flex: 1; align-items: center; justify-content: center; }
 .scan .band { display: none; }
 .scan .line { top: 0; height: 2px; background: #0071e3; box-shadow: 0 0 12px 2px rgba(0, 113, 227, .5); }
 .scan .sweep { animation-name: sc-sweep; }

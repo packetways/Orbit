@@ -1,23 +1,37 @@
 // Waiting: the photo with a scan line, place in the queue or seconds so far, then the steps.
 // A failed job stays on this screen with the backend's message.
 import { computed } from 'vue';
+import { MODE } from '../api.js';
 import StageSteps, { PHOTO_STAGES } from './StageSteps.js';
 import ErrorNotice from './ErrorNotice.js';
+
+// Seconds one photo takes on the server's GPU, by mode. 12/21, 10 people at once (100 jobs): 6.42–6.67 s a photo in the
+// fast mode, and the n-th in line started after about n × 6.5 s. 7 rounds that up, so the wait shown is rarely too short.
+// The server's own estimate_s counts 10 s a place; it is used only where we have no measured number (quality, video).
+export const SECONDS_PER_PHOTO = { fast: 7 };
+const TYPICAL = { fast: '6~8초' }; // what one photo takes once it is its turn
 
 export default {
   components: { StageSteps, ErrorNotice },
   props: {
     job: { type: Object, required: true }, // the last status reply; status 'unknown' until the first one
-    photoUrl: String,                      // the photo picked on this page, if it was not reloaded
+    photoUrl: String,                      // the photo (or video) picked on this page, if it was not reloaded
+    isVideo: Boolean,                      // what was picked is a video
     reconnecting: Boolean,
   },
   emits: ['home'],
   setup(props) {
     const failed = computed(() => props.job.status === 'failed');
     const running = computed(() => props.job.status === 'running');
+    const video = computed(() => props.job.kind === 'video' || props.isVideo);
+    // 404: this browser cannot open the job, or the server already removed it (results are kept 1 hour)
+    const missing = computed(() => failed.value && props.job.error && props.job.error.code === 'not_found');
+    const perPhoto = computed(() => video.value ? null : SECONDS_PER_PHOTO[MODE]);
     const queue = computed(() => {
-      const { queue_position: place, estimate_s: wait } = props.job;
+      const { queue_position: place, estimate_s: estimate } = props.job;
       if (place == null) return null;
+      // place 1 = next: it starts when the job on the GPU now is done, at most one photo's time
+      const wait = perPhoto.value ? place * perPhoto.value : estimate;
       return {
         number: place <= 1 ? '다음' : String(place),
         unit: place <= 1 ? '차례' : '번째',
@@ -29,22 +43,26 @@ export default {
       return s == null ? '00' : String(Math.floor(s)).padStart(2, '0');
     });
     const chip = computed(() => {
+      if (missing.value) return '찾지 못함';
       if (failed.value) return '만들지 못함';
       if (props.job.status === 'queued') return '차례 기다리는 중';
       const i = PHOTO_STAGES.findIndex(s => s.key === props.job.stage);
-      return running.value && i >= 0 ? `${PHOTO_STAGES[i].label} ${i + 1}/${PHOTO_STAGES.length}` : '연결하는 중';
+      if (running.value) return i >= 0 ? `${PHOTO_STAGES[i].label} ${i + 1}/${PHOTO_STAGES.length}` : '만드는 중';
+      return '연결하는 중';
     });
-    return { failed, running, queue, seconds, chip };
+    const typical = computed(() => video.value ? '몇 분' : TYPICAL[MODE] || '10~30초');
+    return { failed, running, video, missing, queue, seconds, chip, typical };
   },
   template: `
     <section class="screen progress">
-      <h2 class="ptitle">{{ failed ? '만들지 못했습니다' : '3D 만드는 중' }}</h2>
+      <h2 class="ptitle">{{ missing ? '결과를 찾지 못했습니다' : failed ? '만들지 못했습니다' : '3D 만드는 중' }}</h2>
 
       <div class="scan" :class="{ failed }">
         <!-- .scan-photo lets a look keep the passing light on the photo itself (showcase.css); app.css lays it flat -->
         <div class="scan-photo">
-          <img v-if="photoUrl" :src="photoUrl" alt="올린 사진">
-          <div v-else class="scan-empty">올린 사진은 그 기기에서만 보입니다</div>
+          <video v-if="photoUrl && isVideo" :src="photoUrl" muted playsinline loop autoplay aria-label="올린 동영상"></video>
+          <img v-else-if="photoUrl" :src="photoUrl" alt="올린 사진">
+          <div v-else class="scan-empty">올린 {{ video ? '동영상' : '사진' }}은 그 기기에서만 보입니다</div>
           <div v-if="!failed" class="sweep"><div class="band"></div><div class="line"></div></div>
         </div>
         <span class="chip"><i class="dot"></i>{{ chip }}</span>
@@ -53,6 +71,8 @@ export default {
       <div class="status">
         <template v-if="failed">
           <ErrorNotice :message="(job.error && job.error.message) || '3D를 만들지 못했습니다.'" />
+          <p v-if="missing" class="muted">결과는 올린 브라우저에서만 열리고, 완료 1시간 뒤 서버에서 지워집니다.
+            시간이 지났거나 다른 브라우저·기기에서 연 주소라면 사진을 다시 올려 주세요.</p>
           <p class="muted num">작업 {{ job.job_id }}</p>
           <button class="primary" @click="$emit('home')">새 사진 올리기</button>
         </template>
@@ -63,10 +83,10 @@ export default {
           </div>
           <div v-else-if="running" class="numrow">
             <div><p class="label">지난 시간</p><div class="bignum">{{ seconds }}<small>초</small></div></div>
-            <div class="typical">보통<b>10~30초</b></div>
+            <div class="typical">보통<b>{{ typical }}</b></div>
           </div>
           <p v-else class="muted">상태를 묻는 중…</p>
-          <StageSteps :stage="running ? job.stage : null" />
+          <StageSteps v-if="!video" :stage="running ? job.stage : null" />
           <p class="muted" aria-live="polite">
             {{ reconnecting ? '연결이 잠깐 끊겼습니다. 다시 묻는 중…' : '창을 닫아도 서버는 계속 만듭니다. 이 주소로 돌아오면 이어서 봅니다.' }}
           </p>

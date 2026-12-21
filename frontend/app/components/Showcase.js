@@ -27,8 +27,9 @@ export default {
   props: {
     sending: Boolean,
     dragging: Boolean,   // a photo is held over the page (UploadScreen): it will be picked when dropped
+    videoOpen: Boolean,  // the server takes videos now: a third button
   },
-  emits: ['gallery', 'camera'],
+  emits: ['gallery', 'camera', 'video'],
   setup() {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -120,8 +121,13 @@ export default {
           <div class="ctas">
             <button class="pill" :disabled="sending" @click="$emit('gallery')">사진 고르기</button>
             <button class="pill line touch-only" :disabled="sending" @click="$emit('camera')">카메라로 찍기</button>
+            <button v-if="videoOpen" class="pill line" :disabled="sending" @click="$emit('video')">동영상 올리기</button>
             <button class="pill line mouse-only" @click="$refs.more.scrollIntoView({ behavior: 'smooth', block: 'start' })">예시 보기</button>
           </div>
+          <!-- what makes a good photo, right under the button that picks one (it was only in the notes at the bottom) -->
+          <ul class="photo-tips" aria-label="잘 되는 사진">
+            <li>물체 하나가 크게</li><li>단순한 배경</li><li>정면에서</li>
+          </ul>
           <p class="drop-hint mouse-only">사진을 이 화면에 끌어다 놓아도 됩니다.</p>
         </div>
         <div class="hero-media">

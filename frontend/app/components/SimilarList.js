@@ -5,7 +5,7 @@ import { ref, computed, watch } from 'vue';
 // Below this best score the list is not shown: in the demo pictures nothing under ~0.2 looked alike (README
 // "비슷한 물체 추천 v1"). A number picked by looking, not a measured threshold; docs/api.md 11-4.
 export const NO_MATCH_BELOW = 0.2;
-const FIRST = 3; // rows shown on a phone before "더 보기"
+const FIRST = 3; // rows shown on a phone before "더 보기"; also the nearest ones shown, faded, when nothing is alike
 
 export default {
   props: {
@@ -18,10 +18,12 @@ export default {
   setup(props) {
     const open = ref(false);
     const noMatch = computed(() => !props.items.length || props.items[0].similarity < NO_MATCH_BELOW);
-    const rest = computed(() => props.items.slice(FIRST));
+    // nothing alike: say why, and still show the nearest few, faded, so the list is not just an empty word
+    const rows = computed(() => noMatch.value ? props.items.slice(0, FIRST) : props.items);
+    const rest = computed(() => rows.value.slice(FIRST));
     const bar = s => `${Math.round(Math.max(0, Math.min(1, s)) * 100)}%`;
     watch(() => props.items, () => { open.value = false; });
-    return { open, noMatch, rest, bar, FIRST };
+    return { open, noMatch, rows, rest, bar, FIRST };
   },
   template: `
     <section class="similar">
@@ -31,10 +33,12 @@ export default {
       </div>
       <p v-if="loading" class="muted">찾는 중…</p>
       <p v-else-if="error" class="muted">{{ error }}</p>
-      <p v-else-if="noMatch" class="muted">닮은 물체 없음</p>
+      <p v-else-if="!items.length" class="muted">닮은 물체 없음</p>
       <template v-else>
-        <ol class="ranks" :class="{ open }">
-          <li v-for="(item, i) in items" :key="item.id" :class="{ extra: i >= FIRST }" :style="{ '--i': i - FIRST }">
+        <p v-if="noMatch" class="muted no-match">추천 목록에 아직 비슷한 물체가 없습니다(가장 가까운 것도 유사도
+          {{ items[0].similarity.toFixed(2) }}). 참고로 가까운 순서대로 보여 드립니다.</p>
+        <ol class="ranks" :class="{ open, weak: noMatch }">
+          <li v-for="(item, i) in rows" :key="item.id" :class="{ extra: i >= FIRST }" :style="{ '--i': i - FIRST }">
             <button class="rank-row" :class="{ selected: item.id === selected }" :aria-pressed="item.id === selected"
               @click="$emit('pick', item)">
               <span class="rank">{{ i + 1 }}</span>

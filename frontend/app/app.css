@@ -141,8 +141,10 @@ button.link {
 }
 .pair { display: flex; gap: 8px; }
 .pair > * { flex: 1; min-width: 0; }
-.soon-line { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.soon-line svg.icon { width: 16px; height: 16px; }
+.soon-line { display: flex; align-items: flex-start; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px;
+  line-height: 1.45; }
+.soon-line svg.icon { margin-top: 1px; }
+.soon-line svg.icon { width: 16px; height: 16px; flex: none; }
 svg.icon { width: 18px; height: 18px; flex: none; }
 @media (hover: hover) and (pointer: fine) { .touch-only { display: none !important; } }
 @media (hover: none), (pointer: coarse) { .mouse-only { display: none !important; } }
@@ -170,7 +172,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 }
 /* The photo lies on the box: whole (contain, so it can fly from ① to ② without changing shape), with a soft shadow
    under the photo itself (drop-shadow follows the picture, not its letterbox). */
-.finder img, .scan img {
+.finder img, .scan img, .finder video, .scan video {
   width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(25, 26, 29, .22));
 }
 
@@ -178,7 +180,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 .upload .intro { display: flex; flex-direction: column; gap: 8px; }
 .finder-col { display: flex; flex-direction: column; gap: 8px; }
 .finder { height: min(46dvh, 360px); }
-.finder img { animation: photo-in .3s var(--spring) both; }
+.finder img, .finder video { animation: photo-in .3s var(--spring) both; }
 @keyframes photo-in { from { opacity: 0; transform: scale(.98); } }
 .finder.dragging { outline: 2px solid var(--active); outline-offset: -2px; } /* a photo held over the box: it will land here */
 .actions { display: flex; flex-direction: column; gap: 12px; }
@@ -188,7 +190,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 /* ---------- ② waiting ---------- */
 .scan { height: min(30dvh, 230px); }
 .scan-photo { display: contents; } /* here the light passes over the whole box; showcase.css fits it to the photo */
-.scan.failed img { opacity: .45; filter: grayscale(1); }
+.scan.failed img, .scan.failed video { opacity: .45; filter: grayscale(1); }
 .scan.failed .chip .dot { background: var(--error-text); }
 [data-theme="dark"] .scan.failed .chip .dot { background: #c4321a; } /* on the light box */
 .scan .chip { position: absolute; left: 12px; top: 12px; z-index: 1; }
@@ -291,6 +293,11 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 .file small.nb { font-family: var(--num); white-space: nowrap; }
 .file.off { opacity: .5; }
 .downloads .size { margin-top: 12px; }
+/* how long the server keeps my result (Orbit-backend: removed 1 hour after it is done) */
+.keep-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.keep-note svg.icon { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.keep-note b { color: var(--ink); font-weight: 600; }
+.panel .keep-note { margin-top: -20px; } /* reads with the downloads above it, not as a section of its own */
 
 .ranks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 14px;
   background: var(--group); overflow: hidden; }
@@ -317,6 +324,8 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 button.more { min-height: 44px; width: 100%; justify-content: flex-start; padding: 0 4px; background: none;
   color: var(--muted); font-size: 13px; }
 .similar .tip { margin-top: 8px; }
+.similar .no-match { margin-bottom: 12px; line-height: 1.45; }
+.ranks.weak .rank-row img, .ranks.weak .rank-row .track { opacity: .5; } /* low scores: faded, text kept readable */
 
 /* ---------- moving between screens (지시 15-3 G2) ---------- */
 .go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active {
@@ -454,7 +463,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 
 /* ---------- "reduce motion" on the device (지시 15-3 G8): nothing slides, grows or sweeps; things only fade ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .scan .sweep, .finder img, .ranks.open .extra { animation: none; }
+  .scan .sweep, .finder img, .finder video, .ranks.open .extra { animation: none; }
   button:not(:disabled):active, .button:not(.off):active { transform: none; }
   .go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active { transition: opacity .15s linear; }
   .go-forward-enter-from, .go-forward-leave-to, .go-back-enter-from, .go-back-leave-to { transform: none; }

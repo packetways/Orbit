@@ -6,7 +6,8 @@
 //   ?mock=no_object|failed  mock server only: the job fails like a real one would
 const params = new URLSearchParams(location.search);
 export const API_BASE = (params.get('api') || '').replace(/\/+$/, ''); // '' = the address this page came from
-const MODE = params.get('mode');
+export const MODE = params.get('mode') || 'fast'; // the mode asked for; the server's default is fast
+const MODE_ASKED = params.get('mode');
 const MOCK = params.get('mock');
 
 /** A refused request: code and message as the backend sent them (docs/api.md 2), status 0 when there was no answer. */
@@ -43,9 +44,22 @@ async function request(path, options = {}) {
 export function uploadPhoto(file) {
   const form = new FormData();
   form.append('file', file, file.name || 'photo.jpg');
-  if (MODE) form.append('mode', MODE);
+  if (MODE_ASKED) form.append('mode', MODE_ASKED);
   const query = MOCK ? `?mock=${encodeURIComponent(MOCK)}` : '';
   return request(`/api/v1/jobs/photo${query}`, { method: 'POST', body: form });
+}
+
+/** POST /api/v1/jobs/video (docs/api.md 4) -> the same reply as a photo, with "kind": "video". Offered only while
+ *  health says the video worker is on; the backend answers 501 not_implemented until then. */
+export function uploadVideo(file) {
+  const form = new FormData();
+  form.append('file', file, file.name || 'video.mp4');
+  return request('/api/v1/jobs/video', { method: 'POST', body: form });
+}
+
+/** GET /api/v1/health -> { photo_worker, queue_length, video_worker } ('disabled' while the video path is off) */
+export function getHealth() {
+  return request('/api/v1/health');
 }
 
 /** GET /api/v1/jobs/{id} -> queued | running | done (with result) | failed (with error) */

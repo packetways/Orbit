@@ -15,6 +15,7 @@ export default {
     result: { type: Object, required: true }, // docs/api.md 5, status done
     similar: { type: Object, required: true }, // { items, loading, error }
     viewing: Object,                           // a similar item, or null for my result
+    keptUntil: Number,                         // when the server removes my result (ms), or null if not known
   },
   emits: ['view', 'home'],
   setup(props) {
@@ -33,7 +34,12 @@ export default {
     const items = computed(() => props.similar.items.map(item => ({ ...item, thumbnail_url: fileUrl(item.thumbnail_url) })));
     // The opening plays each time this screen opens (it opens only from ②): the picture the model saw, then the 3D.
     const intro = { photo: props.result.input_url ? fileUrl(props.result.input_url) : null };
-    return { shown, items, intro };
+    // "오후 3:42까지": the clock time on this device; without it, just the rule
+    const keep = computed(() => {
+      if (!props.keptUntil) return null;
+      return new Date(props.keptUntil).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+    });
+    return { shown, items, intro, keep };
   },
   template: `
     <section class="screen result">
@@ -45,6 +51,9 @@ export default {
         <div class="result-head"><h2>3D가 완성됐습니다</h2><p>끌어서 돌려 보고, 파일로 내려받으세요.</p></div>
         <button v-if="viewing" class="primary" @click="$emit('view', null)">내 결과로 돌아가기</button>
         <DownloadPanel :mesh="result.mesh" />
+        <p class="keep-note" role="note"><Icon name="clock" />
+          <span>결과는 <b>{{ keep ? keep + '까지' : '완료 뒤 1시간 동안' }}</b> 보관되고 그 뒤 서버에서 지워집니다.
+            필요하면 GLB·STL을 내려받아 두세요.</span></p>
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"
           :selected="viewing && viewing.id" @pick="$emit('view', $event)" />
       </aside>
