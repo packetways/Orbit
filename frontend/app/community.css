@@ -203,7 +203,7 @@ html[data-theme="dark"] .view-switch a.on { background: var(--thumb); }
 .community .compose button.primary { min-height: 48px; padding: 0 20px; font-size: 15px; }
 .community .compose .replying { margin: 0; font-size: 13px; color: var(--muted); }
 .community input:not([type="radio"]):not([type="search"]), .community textarea {
-  width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+  width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
 .community textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
 .community input::placeholder, .community textarea::placeholder { color: var(--muted); opacity: 1; }
 .community input:focus-visible, .community textarea:focus-visible { outline: 3px solid var(--active); outline-offset: 1px; }
@@ -218,7 +218,12 @@ html[data-theme="dark"] .view-switch a.on { background: var(--thumb); }
 .community-write .segmented label.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 html[data-theme="dark"] .community-write .segmented label.on { background: var(--thumb); }
 .community-write .field { display: grid; gap: 6px; }
-.community-write .field > span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.community-write .field > span, .community-write .field-head label, .community-write .tag-field legend { font-size: 13px; font-weight: 700; color: var(--muted); }
+/* 말머리 has a visible name like every other field; counts sit on the right of the names (design/sub-mockups 2) */
+.community-write .tag-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.community-write .tag-field legend { padding: 0; margin-bottom: 6px; }
+.community-write .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.community-write .field-head .count { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .community-write .who-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .community-write .attach { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: var(--group); }
 .community-write .attach .post-stage { width: 88px; height: 88px; border-radius: 10px; }

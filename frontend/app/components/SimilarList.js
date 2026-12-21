@@ -13,6 +13,7 @@ export default {
     loading: Boolean,
     error: String,
     selected: String, // id of the item in the viewer, or null
+    photoOnly: { type: Array, default: () => [] }, // ids whose 3D did not load: they show only a picture
   },
   emits: ['pick'],
   setup(props) {
@@ -44,7 +45,7 @@ export default {
               <span class="rank">{{ i + 1 }}</span>
               <img :src="item.thumbnail_url" :alt="item.name" loading="lazy">
               <span class="mid">
-                <span class="name">{{ item.name }}</span>
+                <span class="name">{{ item.name }}<span v-if="photoOnly.includes(item.id)" class="photo-badge">사진</span></span>
                 <span class="track"><span class="fill" :style="{ width: bar(item.similarity) }"></span></span>
               </span>
               <span class="score">{{ item.similarity.toFixed(2) }}</span>

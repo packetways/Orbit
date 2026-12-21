@@ -23,6 +23,7 @@
   --ink: #191a1d;
   --muted: #62656c;           /* 5.9:1 on the page, 5.4:1 on --group */
   --hair: #e1e2e5;            /* lines between rows */
+  --field-line: #86898f;      /* an input's edge: 3.5:1 on the page (WCAG 1.4.11 asks 3:1; --hair is 1.3:1) */
   --track: #e1e2e5;           /* similarity bar, behind the fill */
   --on-ink: #ffffff;          /* words on an ink button */
   --active: #e0600a;          /* "this one, now". 3.6:1 on white: a line, a ring or a dot, never words */
@@ -47,6 +48,7 @@
   --ink: #f1f1ee;
   --muted: #9c9fa7;
   --hair: #2f3136;
+  --field-line: #6b6e75;      /* 3.6:1 on the page, 3.4:1 on --surface */
   --track: #3a3c42;
   --on-ink: #141518;
   --active: #ff8a2b;
@@ -270,12 +272,28 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 }
 .viewer .overlay .spinner { display: block; margin: 2px auto 8px; }
 .viewer .error-text { color: #a3240f; background: #fdecea; }
-/* a similar object with only a photo (no 3D file): the photo covers the stage, so the last 3D does not show behind it */
-.viewer .overlay.photo-only { inset: 0; left: 0; top: 0; transform: none; max-width: none; margin: 0; padding: 24px 24px 64px;
+/* a similar object: its picture covers the stage while the 3D loads, and stays, with the reason, when it has none
+   (design/sub-mockups 1). It covers the last 3D, so that does not show behind it */
+.viewer .overlay.photo-only { inset: 0; left: 0; top: 0; transform: none; max-width: none; margin: 0; padding: 56px 24px 64px;
   border-radius: 0; display: grid; place-items: center; background: var(--stage); }
-.viewer .photo-only img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
-.viewer .photo-only figcaption { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); margin: 0; }
+.viewer .photo-only img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; } /* a picture, shown as one: no blend, which would turn a white ground black on the dark stage */
+.viewer .photo-wait { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; gap: 8px; }
+.viewer .photo-wait .spinner { margin: 0; width: 16px; height: 16px; }
+.viewer .photo-wait .spinner i { left: 7px; height: 5px; }
+.viewer .photo-note { position: absolute; left: 12px; right: 12px; bottom: 84px; margin: 0; display: flex; gap: 8px;
+  align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--stage-glass); color: var(--stage-ink);
+  text-align: left; font-size: 13px; line-height: 1.45; }
+.viewer .photo-note svg.icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.viewer .photo-note b { display: block; }
+.viewer .photo-note span { color: var(--stage-muted); }
+.viewer .photo-note span b { color: var(--stage-ink); }
+@media (min-width: 720px) { .viewer .photo-note { left: 50%; right: auto; width: min(420px, calc(100% - 24px)); transform: translateX(-50%); } }
 .viewer .photo-only ~ .tools, .viewer .label { z-index: 2; }
+.viewer .tools .chip:disabled { opacity: .4; }
+/* "사진": a similar object that has only a picture, in words, not only a colour */
+.rank-row .photo-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--group);
+  color: var(--muted); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.rank-row.selected .photo-badge { background: var(--bg); }
 /* the waiting wheel iOS uses (12 bars, the brightest one stepping round once a second), drawn here with CSS */
 .spinner { position: relative; display: inline-block; width: 20px; height: 20px; animation: spinner 1s steps(12) infinite; }
 .spinner i { position: absolute; left: 9px; top: 0; width: 2px; height: 6px; border-radius: 1px; background: currentColor;

@@ -25,7 +25,7 @@ html:not([data-theme="dark"]) {
   --tile-line: #d2d2d7;      /* the frame of an option tile (their buy page: a hairline, darker on hover) */
   --bar-glass: rgba(255, 255, 255, .8);
   --dots-bg: rgba(210, 210, 215, .64);
-  --dot: rgba(0, 0, 0, .42);
+  --dot: rgba(0, 0, 0, .5);     /* 3.7:1 on the grey capsule (WCAG 1.4.11: 3:1); .42 was 2.9:1 */
   --dot-on: rgba(0, 0, 0, .8);
 }
 html[data-theme="dark"] {
@@ -148,11 +148,14 @@ button.link { color: var(--link); text-decoration: none; }
   box-shadow: 0 0 0 3px #ffffff, 0 6px 16px rgba(0, 0, 0, .18); }
 .card .was small { font-size: 11px; color: var(--stage-muted); }
 
-.gallery-nav { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 24px; min-height: 44px; }
-.dots {
-  display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--dots-bg);
+.gallery-nav { display: grid; justify-items: center; gap: 8px; margin-top: 24px; }
+/* back, dots and next in one capsule (design/sub-mockups 3) */
+.capsule {
+  display: flex; align-items: center; height: 44px; border-radius: 22px; background: var(--dots-bg);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
 }
+.dots { display: flex; align-items: center; height: 44px; }
+.gallery-count { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dots button { position: relative; width: 24px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
   transition: width .45s var(--spring); }
 .dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px;
@@ -160,8 +163,7 @@ button.link { color: var(--link); text-decoration: none; }
 .dots button.on { width: 54px; }
 .dots button.on::before { width: 40px; background: var(--dot-on); }
 .dots button:active { transform: none; }
-.paddles { position: absolute; right: 0; display: flex; gap: 12px; }
-.paddle { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: var(--dots-bg); color: var(--ink); }
+.paddle { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: none; color: var(--ink); }
 .paddle svg.icon { width: 16px; height: 16px; }
 .paddle.next svg.icon { transform: scaleX(-1); }
 .paddle:disabled { opacity: .36; }

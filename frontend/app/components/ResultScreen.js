@@ -42,13 +42,19 @@ export default {
       return new Date(props.keptUntil).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     });
     // "커뮤니티에 올리기" only when the server's community answers (지시 17-4): in example mode it could not be sent
+    // similar objects whose 3D did not load: marked "사진" in the list, so nobody waits for them again
+    const photoOnly = ref([]);
+    const failed = () => {
+      const id = props.viewing && props.viewing.id;
+      if (id && !photoOnly.value.includes(id)) photoOnly.value = [...photoOnly.value, id];
+    };
     const communityOn = ref(false);
     onMounted(async () => { try { communityOn.value = !(await isExample()); } catch { communityOn.value = false; } });
-    return { shown, items, intro, keep, communityOn };
+    return { shown, items, intro, keep, communityOn, photoOnly, failed };
   },
   template: `
     <section class="screen result">
-      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" :fallback="shown.fallback" :intro="viewing ? null : intro">
+      <ViewerPane :model="shown.model" :camera="shown.camera" :label="shown.label" :fallback="shown.fallback" @failed="failed" :intro="viewing ? null : intro">
         <button class="chip" @click="$emit('home')"><Icon name="back" /> 새 사진</button>
       </ViewerPane>
       <aside class="panel">
@@ -62,7 +68,7 @@ export default {
         <a v-if="jobId && communityOn" class="pill line share-community" :href="'#/community/write?job=' + encodeURIComponent(jobId)">
           <Icon name="people" />커뮤니티에 올리기</a>
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"
-          :selected="viewing && viewing.id" @pick="$emit('view', $event)" />
+          :selected="viewing && viewing.id" :photo-only="photoOnly" @pick="$emit('view', $event)" />
       </aside>
     </section>
   `,

@@ -47,7 +47,12 @@ export default {
         form.password = '';
       }
     }
-    return { TAGS: community.TAGS, form, note, sending, preview, submit };
+    // the field hint and the button follow the 말머리 (design/sub-mockups 2): the button says what is sent
+    const TITLE_HINT = { show: '무엇을 만들었나요?', tip: '어떤 팁인가요?', ask: '무엇이 궁금한가요?' };
+    const SEND = { show: '자랑 올리기', tip: '팁 올리기', ask: '질문 올리기' };
+    const titleHint = computed(() => TITLE_HINT[form.tag] || '');
+    const sendLabel = computed(() => props.edit ? '고치기' : (SEND[form.tag] || '올리기'));
+    return { TAGS: community.TAGS, form, note, sending, preview, submit, titleHint, sendLabel };
   },
   template: `
     <div class="community-write">
@@ -62,12 +67,18 @@ export default {
       </div>
 
       <form class="write" @submit.prevent="submit">
-        <div class="segmented" role="radiogroup" aria-label="말머리">
-          <label v-for="(name, key) in TAGS" :key="key" :class="{ on: form.tag === key }">
-            <input type="radio" name="tag" :value="key" v-model="form.tag" class="sr-only">{{ name }}</label>
-        </div>
-        <label class="field"><span>제목</span><input v-model="form.title" maxlength="60" required></label>
-        <label class="field"><span>내용</span><textarea v-model="form.body" rows="6" maxlength="3000" required></textarea></label>
+        <fieldset class="field tag-field"><legend>말머리</legend>
+          <div class="segmented">
+            <label v-for="(name, key) in TAGS" :key="key" :class="{ on: form.tag === key }">
+              <input type="radio" name="tag" :value="key" v-model="form.tag" class="sr-only">{{ name }}</label>
+          </div>
+        </fieldset>
+        <div class="field"><span class="field-head"><label for="w-title">제목</label>
+            <span id="w-title-count" class="count">{{ form.title.length }}/60</span></span>
+          <input id="w-title" v-model="form.title" maxlength="60" required :placeholder="titleHint" aria-describedby="w-title-count"></div>
+        <div class="field"><span class="field-head"><label for="w-body">내용</label>
+            <span id="w-body-count" class="count">{{ form.body.length }}/3000</span></span>
+          <textarea id="w-body" v-model="form.body" rows="6" maxlength="3000" required aria-describedby="w-body-count"></textarea></div>
         <div v-if="job || (edit && edit.model)" class="field"><span>붙인 3D</span>
           <div class="attach">
             <PostStage v-if="preview.model.thumbnail_url" :post="preview" :theme="theme" :badge="false" />
@@ -77,14 +88,14 @@ export default {
           </div>
         </div>
         <div class="who-row">
-          <label class="field"><span>닉네임</span><input v-model="form.nickname" maxlength="12" autocomplete="nickname" :readonly="!!edit" required></label>
+          <label class="field"><span>닉네임</span><input v-model="form.nickname" maxlength="12" autocomplete="nickname" :readonly="!!edit" required placeholder="12자까지"></label>
           <label class="field"><span>비밀번호</span><input v-model="form.password" type="password" minlength="4" maxlength="32" autocomplete="off" required
-            :placeholder="edit ? '글을 쓸 때 정한 비밀번호' : '고치거나 지울 때 씁니다'"></label>
+            :placeholder="edit ? '처음 정한 비밀번호' : '4자 이상'"></label>
         </div>
-        <p class="muted small"><Icon name="lock" /> 비밀번호는 글을 고치거나 지울 때만 씁니다. 이 브라우저에는 닉네임만 기억하고 비밀번호는 남기지 않습니다.</p>
+        <p class="muted small"><Icon name="lock" /> 비밀번호는 글을 고치거나 지울 때만 씁니다. 이 브라우저에는 남기지 않습니다.</p>
         <p v-if="example" class="notice" role="status">예시 화면입니다. 서버에 커뮤니티가 열리기 전에는 글을 보내지 않습니다.</p>
         <p v-if="note" class="notice error" role="alert">{{ note }}</p>
-        <button class="primary wide" type="submit" :disabled="sending || example">{{ edit ? '고치기' : '올리기' }}</button>
+        <button class="primary wide" type="submit" :disabled="sending || example">{{ sendLabel }}</button>
       </form>
     </div>
   `,

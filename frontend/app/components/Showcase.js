@@ -167,15 +167,17 @@ export default {
             </span>
           </figure>
         </div>
+        <!-- one capsule: back, the dots, next, on a phone too (design/sub-mockups 3); the line below says where -->
         <div class="gallery-nav">
-          <div class="dots" role="group" aria-label="예시 고르기">
-            <button v-for="(c, i) in cards" :key="c.id" :class="{ on: at === i }" :aria-label="c.name"
-              :aria-current="at === i ? 'true' : null" @click="go(i)"></button>
-          </div>
-          <span class="paddles mouse-only">
+          <div class="capsule">
             <button class="paddle" aria-label="이전 예시" :disabled="at === 0" @click="go(at - 1)"><Icon name="back" /></button>
+            <div class="dots" role="group" aria-label="예시 고르기">
+              <button v-for="(c, i) in cards" :key="c.id" :class="{ on: at === i }" :aria-label="c.name"
+                :aria-current="at === i ? 'true' : null" @click="go(i)"></button>
+            </div>
             <button class="paddle next" aria-label="다음 예시" :disabled="at === cards.length - 1" @click="go(at + 1)"><Icon name="back" /></button>
-          </span>
+          </div>
+          <p class="gallery-count" aria-live="polite">{{ at + 1 }} / {{ cards.length }} · {{ cards[at].name.replace(/\.$/, '') }}</p>
         </div>
       </section>
 
