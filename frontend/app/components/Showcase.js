@@ -7,6 +7,8 @@
 // Shown by UploadScreen until a photo is picked; showcase.css dresses it.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.js';
+import { listPosts } from '../community-api.js';
+import { picture } from './community/PostStage.js';
 
 // turn-00 … turn-17: one full turn, 20° apart (frame 0 = the front three-quarter). 18, not 36, to spare a phone's data:
 // about 0.5 MB for the turn instead of 1 MB (12/14, 보고 52).
@@ -117,7 +119,13 @@ export default {
     });
     onBeforeUnmount(() => cancelAnimationFrame(raf));
 
-    return { folder, cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go };
+    // 지시 18: a few popular 3D posts under the examples (example posts until the backend has a community)
+    const popular = ref([]);
+    onMounted(() => {
+      listPosts({ best: true }).then(r => { popular.value = r.items.filter(p => p.model && p.model.thumbnail_url).slice(0, 6); }, () => {});
+    });
+
+    return { folder, cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go, popular, picture };
   },
   template: `
     <div class="showcase-page">
@@ -169,6 +177,23 @@ export default {
             <button class="paddle next" aria-label="다음 예시" :disabled="at === cards.length - 1" @click="go(at + 1)"><Icon name="back" /></button>
           </span>
         </div>
+      </section>
+
+      <!-- 지시 18: the way from the first screen to the community and to 작동 원리 -->
+      <section class="community-band" aria-labelledby="cb-title">
+        <div class="cb-words">
+          <h3 id="cb-title">다른 사람이 만든 3D도 보세요.</h3>
+          <p>커뮤니티에서 결과를 자랑하고, 촬영 팁을 나누고, 궁금한 것을 물어볼 수 있습니다. 로그인 없이 닉네임으로 씁니다.</p>
+          <div class="ctas">
+            <a class="pill" href="#/community">커뮤니티 둘러보기</a>
+            <a class="pill line" href="#/about">작동 원리 보기</a>
+          </div>
+        </div>
+        <ol v-if="popular.length" class="cb-ring" aria-label="지금 인기 3D">
+          <li v-for="p in popular" :key="p.id"><a :href="'#/community/' + p.id" :aria-label="p.title">
+            <img :src="picture(p.model.thumbnail_url, theme)" alt="" loading="lazy" width="96" height="96">
+            <span>{{ p.nickname }}</span></a></li>
+        </ol>
       </section>
 
       <p class="notes">예시는 Idol의 공개 데모 사진으로 만든 결과입니다. 결과는 사진마다 다릅니다.

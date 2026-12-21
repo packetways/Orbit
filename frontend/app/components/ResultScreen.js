@@ -16,6 +16,7 @@ export default {
     similar: { type: Object, required: true }, // { items, loading, error }
     viewing: Object,                           // a similar item, or null for my result
     keptUntil: Number,                         // when the server removes my result (ms), or null if not known
+    jobId: String,                             // for "커뮤니티에 올리기" (지시 18)
   },
   emits: ['view', 'home'],
   setup(props) {
@@ -54,6 +55,8 @@ export default {
         <p class="keep-note" role="note"><Icon name="clock" />
           <span>결과는 <b>{{ keep ? keep + '까지' : '완료 뒤 1시간 동안' }}</b> 보관되고 그 뒤 서버에서 지워집니다.
             필요하면 GLB·STL을 내려받아 두세요.</span></p>
+        <a v-if="jobId" class="pill line share-community" :href="'#/community/write?job=' + encodeURIComponent(jobId)">
+          <Icon name="people" />커뮤니티에 올리기</a>
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"
           :selected="viewing && viewing.id" @pick="$emit('view', $event)" />
       </aside>

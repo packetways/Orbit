@@ -10,6 +10,9 @@ import ProgressScreen from './components/ProgressScreen.js';
 import ResultScreen from './components/ResultScreen.js';
 import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
+import CommunityPage from './components/community/CommunityPage.js';
+import AboutPage from './components/AboutPage.js';
+import { fileUrl } from './api.js';
 
 // ?look=glass (12/15, 보고 54): index.html marks it and loads glass.css; glass.js adds the bar's scroll edge
 if (document.documentElement.dataset.look === 'glass') import('./glass.js');
@@ -111,9 +114,11 @@ function applyTheme(theme) {
 }
 
 const App = {
-  components: { UploadScreen, ProgressScreen, ResultScreen, SettingsSheet, Icon },
+  components: { UploadScreen, ProgressScreen, ResultScreen, SettingsSheet, Icon, CommunityPage, AboutPage },
   setup() {
     const state = reactive({
+      page: 'make',         // make (올리기 → 기다리기 → 결과) | community (#/community…) | about (#/about)
+      hash: location.hash,  // the address after #, for the community pages
       screen: 'upload',     // upload | progress | result
       photo: null,          // { file, url } picked on this page (a reload forgets it; the job does not)
       sending: false,
@@ -211,6 +216,18 @@ const App = {
 
     /** Follow the address: back/forward, a reload, or an address typed by hand. */
     function route() {
+      const before = state.page + state.hash;
+      state.hash = location.hash;
+      // 지시 18 / 17-1: the community and 작동 원리 pages. A job being watched stops being asked about; coming back
+      // to its address asks again (below).
+      if (/^#\/community(\/|\?|$)/.test(location.hash)) state.page = 'community';
+      else if (/^#\/about\/?$/.test(location.hash)) state.page = 'about';
+      else state.page = 'make';
+      if (state.page !== 'make') {
+        stopPolling();
+        if (before !== state.page + state.hash) window.scrollTo(0, 0);
+        return;
+      }
       const jobId = jobInAddress();
       if (!jobId) {
         stopPolling();
@@ -218,7 +235,7 @@ const App = {
         state.job = state.result = state.viewing = null;
         return;
       }
-      if (state.job && state.job.job_id === jobId) return; // already showing it
+      if (state.job && state.job.job_id === jobId && (polling === jobId || state.result)) return; // already showing it
       openJob(jobId);
     }
 
@@ -292,26 +309,41 @@ const App = {
       if (darkQuery) darkQuery.removeEventListener('change', systemThemeChanged);
     });
 
-    return { state, step, settingsButton, chooseTheme, closeSettings, setPhoto, send, goHome,
+    /** The picture of my result for the community's write page (③ "커뮤니티에 올리기"), if this page has it. */
+    function jobPicture(jobId) {
+      if (!state.job || state.job.job_id !== jobId) return null;
+      if (state.result && state.result.input_url) return fileUrl(state.result.input_url);
+      return state.photo && !state.photo.video ? state.photo.url : null;
+    }
+
+    return { state, step, settingsButton, chooseTheme, closeSettings, setPhoto, send, goHome, jobPicture,
       view: item => { state.viewing = item; } };
   },
   template: `
     <header class="bar"><div class="wrap">
       <a class="logo" href="#/" @click.prevent="goHome"><span class="badge">IDOL 3D</span></a>
-      <ol class="stepper" aria-label="단계">
+      <ol v-if="state.page === 'make'" class="stepper" aria-label="단계">
         <li v-for="(name, i) in ['올리기', '기다리기', '결과']" :key="name" :class="{ now: step === i + 1 }"
           :aria-current="step === i + 1 ? 'step' : null">
           <span class="n">{{ i + 1 }}</span> <span class="t">{{ name }}</span>
         </li>
       </ol>
+      <nav class="sections" :class="'on-' + state.page" aria-label="메뉴">
+        <a v-if="state.page !== 'make'" class="s-make" href="#/" @click.prevent="goHome">만들기</a>
+        <a class="s-community" href="#/community" :aria-current="state.page === 'community' ? 'page' : null" title="커뮤니티">
+          <Icon name="people" /><span>커뮤니티</span></a>
+        <a class="s-about" href="#/about" :aria-current="state.page === 'about' ? 'page' : null">작동 원리</a>
+      </nav>
       <button ref="settingsButton" class="round settings-button" aria-label="설정" title="설정" aria-haspopup="dialog"
         :aria-expanded="state.settingsOpen" @click="state.settingsOpen = true">
         <Icon name="settings" />
       </button>
     </div></header>
-    <main><div class="wrap">
+    <main><div class="wrap" :class="'p-' + state.page">
+      <CommunityPage v-if="state.page === 'community'" :hash="state.hash" :theme="state.theme" :job-picture="jobPicture" />
+      <AboutPage v-else-if="state.page === 'about'" />
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
-      <Transition :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
+      <Transition v-else :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
         :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen" :theme="state.theme"
         @pick="setPhoto" @send="send" />
@@ -319,7 +351,7 @@ const App = {
         :job="state.job" :photo-url="state.photo && state.photo.url" :is-video="!!(state.photo && state.photo.video)" :reconnecting="state.reconnecting"
         @home="goHome" />
       <ResultScreen v-else
-        :result="state.result" :similar="state.similar" :viewing="state.viewing" :kept-until="state.keptUntil"
+        :result="state.result" :job-id="state.job && state.job.job_id" :similar="state.similar" :viewing="state.viewing" :kept-until="state.keptUntil"
         @view="view" @home="goHome" />
       </Transition>
     </div></main>
