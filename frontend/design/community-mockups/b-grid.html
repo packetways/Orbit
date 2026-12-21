@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 B · 탐색 격자형 — IDOL 3D 커뮤니티 (예시)</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 시안 B · 탐색 격자형. 3열 정사각 격자로 한눈에 많이 보고, 누르면 상세가 시트로 올라온다(뒤의 격자는 그대로). */
+.top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) 16px 10px; display: grid; gap: 10px; }
+.top .row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.top h1 { font-size: 22px; font-weight: 800; }
+.top .grow { flex: 1; }
+.search { position: relative; }
+.search .icon { position: absolute; left: 12px; top: 13px; color: var(--muted); }
+.search .input { padding-left: 42px; border: 0; background: var(--group); min-height: 44px; border-radius: 12px; }
+.grid { list-style: none; margin: 0; padding: 2px 0 96px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.grid li { position: relative; }
+.grid a { display: block; aspect-ratio: 1 / 1; }
+.grid .stage, .grid .textcard { width: 100%; height: 100%; }
+.grid .textcard { padding: 10px; gap: 6px; }
+.grid .textcard p { font-size: 13px; -webkit-line-clamp: 4; }
+.grid .textcard .tag { height: 20px; font-size: 11px; padding: 0 6px; background: var(--bg); }
+.grid .badge3d { display: none; }
+.counts { position: absolute; left: 6px; bottom: 6px; display: inline-flex; gap: 8px; align-items: center; height: 24px; padding: 0 8px; border-radius: 12px;
+  font-size: 12px; font-weight: 700; background: var(--chip-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--glass-rim); pointer-events: none; }
+.counts span { display: inline-flex; align-items: center; gap: 2px; }
+.counts .icon { width: 13px; height: 13px; }
+.corner { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 12px; pointer-events: none;
+  background: var(--chip-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.corner .icon { width: 14px; height: 14px; }
+.corner.hot .icon { color: var(--heat); }
+.fab-d { display: none; }
+.fab { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 15; box-shadow: var(--float-shadow); min-height: 52px; padding: 0 22px; }
+
+/* the sheet over the grid */
+.scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: 44px; z-index: 31; border-radius: 22px 22px 0 0; overflow-y: auto;
+  background: var(--sheet-glass); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); box-shadow: var(--glass-rim), var(--float-shadow);
+  animation: up .38s var(--spring); }
+@keyframes up { from { transform: translateY(40px); opacity: .4; } }
+.sheet .grab { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px 16px; }
+.sheet .grab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--hair); }
+.sheet .grab b { font-size: 15px; padding-top: 10px; }
+.sheet .in { padding: 0 16px 32px; display: grid; gap: 14px; }
+.sheet .stage, .sheet .textcard { aspect-ratio: 1 / 1; border-radius: 16px; }
+.sheet h2 { font-size: 20px; font-weight: 800; line-height: 1.3; }
+.sheet .actrow { display: flex; gap: 8px; align-items: center; }
+.sheet .actrow .grow { flex: 1; }
+.sheet h3 { font-size: 15px; font-weight: 800; }
+.sheet .split { display: grid; gap: 14px; }
+
+@media (min-width: 960px) {
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  .top { position: static; padding: 24px 0 16px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; grid-template-columns: 1fr 360px; align-items: center; }
+  .top .row { grid-column: 1 / -1; }
+  .top h1 { font-size: 32px; }
+  .top .seg { justify-self: start; }
+  .grid { gap: 6px; padding-bottom: 48px; }
+  .grid a { border-radius: 6px; overflow: hidden; }
+  .grid .textcard p { font-size: 17px; }
+  .fab { display: none; }
+  .fab-d { display: inline-flex; }
+  .sheet { top: 50%; left: 50%; right: auto; bottom: auto; width: min(1080px, calc(100vw - 96px)); height: min(720px, calc(100dvh - 64px));
+    transform: translate(-50%, -50%); border-radius: 22px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; animation: pop .32s var(--spring); }
+  @keyframes pop { from { transform: translate(-50%, -48%) scale(.97); opacity: 0; } }
+  .sheet .grab::before { display: none; }
+  .sheet .in { overflow: hidden; padding: 0; min-height: 0; }
+  .sheet .split { grid-template-columns: minmax(0, 1fr) 400px; gap: 0; height: 100%; min-height: 0; overflow: hidden; }
+  .sheet .split > .stage, .sheet .split > .textcard { aspect-ratio: auto; height: 100%; border-radius: 0; }
+  .sheet .split > .side { overflow-y: auto; padding: 4px 20px 24px; display: grid; gap: 14px; align-content: start; }
+  .sheet.writing { width: 640px; }
+  .sheet.writing .in { overflow-y: auto; padding: 0 24px 24px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="shared.js"></script>
+<script>
+const { POSTS, TAGS, ago, esc, icon, stage, listFor, comments, compose, voteBar, writeForm } = M;
+
+function grid(tab) {
+  tab = tab || 'all';
+  const tabs = [['all', '#/community'], ['best', '#/community/best'], ['show', '#/community?tag=show'], ['tip', '#/community?tag=tip'], ['ask', '#/community?tag=ask']];
+  return `<div class="wrap">
+  <header class="top glass">
+    <div class="row"><a class="logo" href="#/">IDOL 3D</a><span class="grow"></span><span class="ex">예시</span>
+      <a class="btn primary fab-d" href="#/community/write">${icon('pen', 'sm')}글쓰기</a></div>
+    <div class="seg" role="tablist" aria-label="말머리">${tabs.map(([t, h]) =>
+      `<a role="tab" href="${h}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${t === 'best' ? '인기' : TAGS[t]}</a>`).join('')}</div>
+    <label class="search">${icon('search', 'sm')}<span class="sr">검색</span><input class="input" placeholder="제목·내용·닉네임 검색"></label>
+  </header>
+  <a class="btn primary fab" href="#/community/write">${icon('pen', 'sm')}글쓰기</a>
+  <ul class="grid">${listFor(tab).map((p) => `<li><a href="#/community/${p.id}" aria-label="${esc(p.title)} · 추천 ${p.up} · 댓글 ${p.comments}">${stage(p)}</a>
+    ${p.model ? `<span class="counts" aria-hidden="true"><span>${icon('up')}<span class="num">${p.up}</span></span><span>${icon('chat')}<span class="num">${p.comments}</span></span></span>` : ''}
+    ${p.best ? `<span class="corner hot" aria-hidden="true">${icon('flame')}</span>` : p.model === 'turn' ? `<span class="corner" aria-hidden="true">${icon('rotate')}</span>` : ''}</li>`).join('')}</ul>
+  </div>`;
+}
+
+M.boot({
+  list: (r) => grid(r.tab),
+  post(r) {
+    const p = r.post;
+    return grid('all') + `<a class="scrim" href="#/community" aria-label="닫기"></a>
+    <section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(p.title)}">
+      <div class="grab"><b>${esc(p.nick)} <span class="muted" style="font-weight:400">· ${ago(p.mins)}</span></b>
+        <span><button class="btn plain icon-only" type="button" aria-label="고치기·지우기">${icon('more')}</button>
+        <a class="btn plain icon-only" href="#/community" aria-label="닫기">${icon('close')}</a></span></div>
+      <div class="in"><div class="split">${stage(p)}<div class="side">
+        <div class="meta"><span class="tag">${TAGS[p.tag]}</span>${p.best ? `<span class="hot">${icon('flame')}인기</span>` : ''}<span>조회 <span class="num">${p.views}</span></span><span class="ex">예시</span></div>
+        <h2>${esc(p.title)}</h2><p>${esc(p.body)}</p>
+        <div class="actrow">${voteBar(p)}<span class="grow"></span><button class="btn" type="button">${icon('share', 'sm')}공유</button></div>
+        <h3>댓글 <span class="num">${p.comments}</span></h3>${comments()}${compose()}
+      </div></div></div>
+    </section>`;
+  },
+  write() {
+    return grid('all') + `<a class="scrim" href="#/community" aria-label="닫기"></a>
+    <section class="sheet writing" role="dialog" aria-modal="true" aria-label="새 글">
+      <div class="grab"><a class="btn plain" href="#/community">취소</a><b>새 글</b><span class="ex">예시</span></div>
+      <div class="in">${writeForm()}</div></section>`;
+  },
+});
+</script>
+</body>
+</html>

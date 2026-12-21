@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 D · 3D 몰입형 — IDOL 3D 커뮤니티 (예시)</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 시안 D · 3D 몰입형. 3D가 화면을 거의 다 채우고, 조작(탭, 추천, 댓글, 공유)만 유리로 뜬다. 위아래로 넘기면 다음 글.
+   글은 유리가 아니라 3D 바탕 위 글자 그대로(두 스킬의 "유리는 조작에만" 규칙). 댓글과 글쓰기는 아래에서 올라오는 시트. */
+body { background: var(--stage); overflow: hidden; }
+.reel { height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.reel::-webkit-scrollbar { display: none; }
+.slide { position: relative; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; }
+.slide > .stage, .slide > .textcard { position: absolute; inset: 0; }
+.slide > .stage img { object-fit: contain; padding: 72px 0 200px; }
+.slide > .textcard { justify-content: center; padding: 96px 24px 220px; background: var(--stage); }
+.slide > .textcard p { font-size: 28px; -webkit-line-clamp: 6; color: var(--stage-ink); }
+.slide .badge3d { top: calc(72px + env(safe-area-inset-top)); left: 16px; }
+.hud .ex { white-space: nowrap; }
+
+.hud { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.hud .grow { flex: 1; pointer-events: none; }
+.pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 26px; box-shadow: var(--glass-rim), 0 8px 24px rgba(0,0,0,.08); }
+.pill { flex: none; }
+.pill a { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 20px; font-weight: 700; font-size: 14px; color: var(--stage-muted); }
+.pill a.on { background: var(--bg); color: var(--ink); }
+.round { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 0; color: var(--stage-ink); box-shadow: var(--glass-rim), 0 8px 24px rgba(0,0,0,.08); }
+.hud .logo { color: var(--stage-ink); min-width: 44px; justify-content: center; }
+.hud .logo { display: none !important; }
+
+.rail { position: absolute; right: 12px; bottom: 132px; z-index: 5; display: grid; gap: 14px; justify-items: center; }
+.rail .it { display: grid; justify-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--stage-ink); }
+.rail .it.on .round { color: var(--link); }
+.words { position: absolute; left: 16px; right: 84px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: 6px; color: var(--stage-ink); }
+.words .who { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.words .who b { font-weight: 800; }
+.words .who .tag { background: var(--chip-glass); }
+.words h2 { font-size: 19px; font-weight: 800; line-height: 1.3; }
+.words p { color: var(--stage-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+.words .meta { color: var(--stage-muted); }
+.words a.cm { color: var(--stage-muted); font-size: 14px; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: .5; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 72dvh; overflow-y: auto; border-radius: 24px 24px 0 0;
+  background: var(--sheet-glass); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); box-shadow: var(--glass-rim), var(--float-shadow);
+  animation: up .38s var(--spring); }
+@keyframes up { from { transform: translateY(48px); opacity: .5; } }
+.sheet .grab { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 8px 6px 20px; background: inherit; }
+.sheet .grab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--hair); }
+.sheet .grab b { font-size: 16px; font-weight: 800; }
+.sheet .in { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.sheet .write .field:has(.attach) { display: none; }
+body[data-screen="write"] .slide > .stage img { padding-bottom: 50dvh; }
+body[data-screen="write"] .sheet { max-height: 56dvh; }
+
+@media (min-width: 960px) {
+  .slide > .stage img { padding: 72px 120px 32px; }
+  .slide .badge3d { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); }
+  .slide > .textcard { padding: 96px 30% 96px 120px; }
+  .slide > .textcard p { font-size: 40px; }
+  .hud { padding: 16px 24px 0; }
+  .hud .logo { display: inline-flex !important; }
+  .rail { right: 32px; bottom: 50%; transform: translateY(50%); }
+  .words { left: 40px; right: auto; width: 440px; bottom: 40px; }
+  .words h2 { font-size: 24px; }
+  .sheet { left: auto; top: 16px; right: 16px; bottom: 16px; width: 420px; max-height: none; border-radius: 24px; animation: side .36s var(--spring); }
+  @keyframes side { from { transform: translateX(32px); opacity: .5; } }
+  .sheet .grab::before { display: none; }
+  .scrim { display: none; }
+  body[data-screen="post"] .slide > .stage img, body[data-screen="write"] .slide > .stage img { padding: 72px 480px 32px 40px; }
+  body[data-screen="post"] .rail, body[data-screen="post"] .words { display: none; }
+  body[data-screen="write"] .sheet { max-height: none; }
+  body[data-screen="write"] .slide .badge3d { top: auto; bottom: 24px; left: 40px; transform: none; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="shared.js"></script>
+<script>
+const { POSTS, TAGS, ago, esc, icon, stage, listFor, comments, compose, writeForm } = M;
+
+const hud = (tab) => `<header class="hud"><a class="logo" href="#/"><span>IDOL 3D</span></a>
+  <nav class="pill glass" aria-label="보기">${[['all', '#/community', '전체'], ['best', '#/community/best', '인기'], ['ask', '#/community?tag=ask', '질문']]
+    .map(([t, h, w]) => `<a href="${h}" class="${tab === t ? 'on' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${w}</a>`).join('')}</nav>
+  <span class="grow"></span><span class="ex" style="background:var(--chip-glass)">예시</span>
+  <button class="round glass" type="button" aria-label="검색">${icon('search')}</button>
+  <a class="round glass" href="#/community/write" aria-label="글쓰기">${icon('pen')}</a></header>`;
+
+const slide = (p, opts) => `<section class="slide" aria-label="${esc(p.title)}">${stage(p)}
+  ${opts && opts.bare ? '' : `<div class="rail">
+    <div class="it on"><button class="round glass" type="button" aria-label="추천">${icon('up')}</button><span class="num">${p.up}</span></div>
+    <div class="it"><button class="round glass" type="button" aria-label="비추천">${icon('down')}</button><span class="num">${p.down}</span></div>
+    <div class="it"><a class="round glass" href="#/community/${p.id}" aria-label="댓글">${icon('chat')}</a><span class="num">${p.comments}</span></div>
+    <div class="it"><button class="round glass" type="button" aria-label="공유">${icon('share')}</button><span>공유</span></div></div>
+  <div class="words"><div class="who"><b>${esc(p.nick)}</b><span class="tag">${TAGS[p.tag]}</span>${p.best ? `<span class="hot">${icon('flame')}인기</span>` : ''}</div>
+    <h2>${esc(p.title)}</h2><p>${esc(p.body)}</p>
+    <div class="meta"><span>${ago(p.mins)}</span><span class="dot"></span><span>조회 <span class="num">${p.views}</span></span></div>
+    <a class="cm" href="#/community/${p.id}">댓글 ${p.comments}개 보기</a></div>`}</section>`;
+
+M.boot({
+  list: (r) => hud(r.tab) + `<main class="reel">${listFor(r.tab).map((p) => slide(p)).join('')}</main>`,
+  post(r) {
+    const p = r.post;
+    return hud('') + `<main class="reel">${slide(p)}</main><a class="scrim" href="#/community" aria-label="닫기"></a>
+    <section class="sheet" role="dialog" aria-label="댓글">
+      <div class="grab"><b>댓글 <span class="num">${p.comments}</span></b><span>
+        <button class="btn plain icon-only" type="button" aria-label="글 고치기·지우기">${icon('more')}</button>
+        <a class="btn plain icon-only" href="#/community" aria-label="닫기">${icon('close')}</a></span></div>
+      <div class="in"><div class="meta"><b>${esc(p.nick)}</b><span>${esc(p.title)}</span><span class="ex">예시</span></div>${comments()}${compose()}</div></section>`;
+  },
+  write() {
+    const p = POSTS[0];
+    return hud('') + `<main class="reel">${slide(p, { bare: true })}</main><a class="scrim" href="#/community" aria-label="닫기"></a>
+    <section class="sheet" role="dialog" aria-label="새 글">
+      <div class="grab"><a class="btn plain" href="#/community">취소</a><b>새 글 · 이 3D를 올립니다</b><span class="ex">예시</span></div>
+      <div class="in">${writeForm()}</div></section>`;
+  },
+});
+</script>
+</body>
+</html>
