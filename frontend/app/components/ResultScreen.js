@@ -1,11 +1,12 @@
 // The result: my 3D, then downloads and similar objects (below on a phone, on the right on a computer). Picking a
 // similar object swaps what the viewer shows; "내 결과로" brings mine back. The downloads are always for my result.
-import { computed } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { fileUrl } from '../api.js';
 import ViewerPane from './ViewerPane.js';
 import SimilarList from './SimilarList.js';
 import DownloadPanel from './DownloadPanel.js';
 import Icon from './Icon.js';
+import { isExample } from '../community-api.js';
 
 const MODE_NAMES = { fast: '빠른 모드', quality: '품질 모드' };
 
@@ -40,7 +41,10 @@ export default {
       if (!props.keptUntil) return null;
       return new Date(props.keptUntil).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     });
-    return { shown, items, intro, keep };
+    // "커뮤니티에 올리기" only when the server's community answers (지시 17-4): in example mode it could not be sent
+    const communityOn = ref(false);
+    onMounted(async () => { try { communityOn.value = !(await isExample()); } catch { communityOn.value = false; } });
+    return { shown, items, intro, keep, communityOn };
   },
   template: `
     <section class="screen result">
@@ -55,7 +59,7 @@ export default {
         <p class="keep-note" role="note"><Icon name="clock" />
           <span>결과는 <b>{{ keep ? keep + '까지' : '완료 뒤 1시간 동안' }}</b> 보관되고 그 뒤 서버에서 지워집니다.
             필요하면 GLB·STL을 내려받아 두세요.</span></p>
-        <a v-if="jobId" class="pill line share-community" :href="'#/community/write?job=' + encodeURIComponent(jobId)">
+        <a v-if="jobId && communityOn" class="pill line share-community" :href="'#/community/write?job=' + encodeURIComponent(jobId)">
           <Icon name="people" />커뮤니티에 올리기</a>
         <SimilarList :items="items" :loading="similar.loading" :error="similar.error"
           :selected="viewing && viewing.id" @pick="$emit('view', $event)" />
