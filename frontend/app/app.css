@@ -197,6 +197,9 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 [data-theme="dark"] .scan.failed .chip .dot { background: #c4321a; } /* on the light box */
 .scan .chip { position: absolute; left: 12px; top: 12px; z-index: 1; }
 .scan-empty { color: var(--stage-muted); font-size: 13px; text-align: center; padding: 24px; }
+/* 12/21 점검: 사진이 없는 오류 화면(다른 기기·찾지 못함)은 3D 바탕과 맞출 것이 없으니, 어두운 모드에서 흰 빈 상자 대신 어두운 면 */
+[data-theme="dark"] .scan:has(.scan-empty) { background: var(--surface); }
+[data-theme="dark"] .scan-empty { color: var(--muted); }
 .scan .sweep { /* the light passing over the box: one layer moved by transform (지시 15-3 P1) */
   position: absolute; inset: 0; pointer-events: none; animation: sweep 2.6s ease-in-out infinite alternate;
 }

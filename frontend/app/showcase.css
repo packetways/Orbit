@@ -55,7 +55,7 @@ html[data-theme="dark"] {
   --stage-ink: #1d1d1f;
   --stage-muted: #6e6e73;
   --pill: #0071e3;
-  --pill-hover: #0077ed;
+  --pill-hover: #0066cc; /* 12/21 점검: #0077ed는 흰 글자 4.32:1이라 4.5 미달 → 한 단계 어둡게 5.57:1 */
   --bar-h: 52px;
 }
 
