@@ -23,6 +23,7 @@
   --ink: #191a1d;
   --muted: #62656c;           /* 5.9:1 on the page, 5.4:1 on --group */
   --hair: #e1e2e5;            /* lines between rows */
+  --field-line: #86898f;      /* an input's edge: 3.5:1 on the page (WCAG 1.4.11 asks 3:1; --hair is 1.3:1) */
   --track: #e1e2e5;           /* similarity bar, behind the fill */
   --on-ink: #ffffff;          /* words on an ink button */
   --active: #e0600a;          /* "this one, now". 3.6:1 on white: a line, a ring or a dot, never words */
@@ -47,6 +48,7 @@
   --ink: #f1f1ee;
   --muted: #9c9fa7;
   --hair: #2f3136;
+  --field-line: #6b6e75;      /* 3.6:1 on the page, 3.4:1 on --surface */
   --track: #3a3c42;
   --on-ink: #141518;
   --active: #ff8a2b;
@@ -141,15 +143,17 @@ button.link {
 }
 .pair { display: flex; gap: 8px; }
 .pair > * { flex: 1; min-width: 0; }
-.soon-line { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.soon-line svg.icon { width: 16px; height: 16px; }
+.soon-line { display: flex; align-items: flex-start; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px;
+  line-height: 1.45; }
+.soon-line svg.icon { margin-top: 1px; }
+.soon-line svg.icon { width: 16px; height: 16px; flex: none; }
 svg.icon { width: 18px; height: 18px; flex: none; }
 @media (hover: hover) and (pointer: fine) { .touch-only { display: none !important; } }
 @media (hover: none), (pointer: coarse) { .mouse-only { display: none !important; } }
 
 /* ---------- screens: common ---------- */
 .screen { display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 32px; min-width: 0; }
-.screen h2 { font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
+.screen h2 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
 .hint { color: var(--muted); font-size: 15px; }
 .error { background: var(--error-bg); color: var(--error-text); border-radius: 14px; padding: 12px 16px; font-size: 15px; }
 .chip { /* chips lie on the box, so they look the same in both looks */
@@ -170,7 +174,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 }
 /* The photo lies on the box: whole (contain, so it can fly from ① to ② without changing shape), with a soft shadow
    under the photo itself (drop-shadow follows the picture, not its letterbox). */
-.finder img, .scan img {
+.finder img, .scan img, .finder video, .scan video {
   width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(25, 26, 29, .22));
 }
 
@@ -178,7 +182,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 .upload .intro { display: flex; flex-direction: column; gap: 8px; }
 .finder-col { display: flex; flex-direction: column; gap: 8px; }
 .finder { height: min(46dvh, 360px); }
-.finder img { animation: photo-in .3s var(--spring) both; }
+.finder img, .finder video { animation: photo-in .3s var(--spring) both; }
 @keyframes photo-in { from { opacity: 0; transform: scale(.98); } }
 .finder.dragging { outline: 2px solid var(--active); outline-offset: -2px; } /* a photo held over the box: it will land here */
 .actions { display: flex; flex-direction: column; gap: 12px; }
@@ -188,11 +192,14 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 /* ---------- ② waiting ---------- */
 .scan { height: min(30dvh, 230px); }
 .scan-photo { display: contents; } /* here the light passes over the whole box; showcase.css fits it to the photo */
-.scan.failed img { opacity: .45; filter: grayscale(1); }
+.scan.failed img, .scan.failed video { opacity: .45; filter: grayscale(1); }
 .scan.failed .chip .dot { background: var(--error-text); }
 [data-theme="dark"] .scan.failed .chip .dot { background: #c4321a; } /* on the light box */
 .scan .chip { position: absolute; left: 12px; top: 12px; z-index: 1; }
 .scan-empty { color: var(--stage-muted); font-size: 13px; text-align: center; padding: 24px; }
+/* 12/21 점검: 사진이 없는 오류 화면(다른 기기·찾지 못함)은 3D 바탕과 맞출 것이 없으니, 어두운 모드에서 흰 빈 상자 대신 어두운 면 */
+[data-theme="dark"] .scan:has(.scan-empty) { background: var(--surface); }
+[data-theme="dark"] .scan-empty { color: var(--muted); }
 .scan .sweep { /* the light passing over the box: one layer moved by transform (지시 15-3 P1) */
   position: absolute; inset: 0; pointer-events: none; animation: sweep 2.6s ease-in-out infinite alternate;
 }
@@ -268,6 +275,30 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 }
 .viewer .overlay .spinner { display: block; margin: 2px auto 8px; }
 .viewer .error-text { color: #a3240f; background: #fdecea; }
+/* a similar object: its picture covers the stage while the 3D loads, and stays, with the reason, when it has none
+   (design/sub-mockups 1). It covers the last 3D, so that does not show behind it */
+.viewer .overlay.photo-only { inset: 0; left: 0; top: 0; transform: none; max-width: none; margin: 0; padding: 56px 24px 64px;
+  border-radius: 0; display: grid; place-items: center; background: var(--stage); }
+/* with the reason shown, the picture ends above the note instead of under it (design-critique) */
+.viewer .overlay.photo-only:has(.photo-note) { padding-bottom: 176px; }
+.viewer .photo-only img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; } /* a picture, shown as one: no blend, which would turn a white ground black on the dark stage */
+.viewer .photo-wait { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; gap: 8px; }
+.viewer .photo-wait .spinner { margin: 0; width: 16px; height: 16px; }
+.viewer .photo-wait .spinner i { left: 7px; height: 5px; }
+.viewer .photo-note { position: absolute; left: 12px; right: 12px; bottom: 84px; margin: 0; display: flex; gap: 8px;
+  align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--stage-glass); color: var(--stage-ink);
+  text-align: left; font-size: 13px; line-height: 1.45; }
+.viewer .photo-note svg.icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.viewer .photo-note b { display: block; }
+.viewer .photo-note span { color: var(--stage-muted); }
+.viewer .photo-note span b { color: var(--stage-ink); }
+@media (min-width: 720px) { .viewer .photo-note { left: 50%; right: auto; width: min(420px, calc(100% - 24px)); transform: translateX(-50%); } }
+.viewer .photo-only ~ .tools, .viewer .label { z-index: 2; }
+.viewer .tools .chip:disabled { opacity: .4; }
+/* "사진": a similar object that has only a picture, in words, not only a colour */
+.rank-row .photo-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--group);
+  color: var(--muted); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.rank-row.selected .photo-badge { background: var(--bg); }
 /* the waiting wheel iOS uses (12 bars, the brightest one stepping round once a second), drawn here with CSS */
 .spinner { position: relative; display: inline-block; width: 20px; height: 20px; animation: spinner 1s steps(12) infinite; }
 .spinner i { position: absolute; left: 9px; top: 0; width: 2px; height: 6px; border-radius: 1px; background: currentColor;
@@ -281,7 +312,7 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
   position: relative; z-index: 3; margin-top: -24px; border-radius: 20px 20px 0 0; background: var(--surface);
   box-shadow: 0 -1px 0 rgba(25, 26, 29, .06); padding: 24px 16px 32px; display: flex; flex-direction: column; gap: 32px;
 }
-.panel h3 { font-size: 17px; font-weight: 800; }
+.panel h3 { font-size: 17px; font-weight: 700; }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 
 .file { min-height: 64px; padding: 8px 16px; justify-content: space-between; text-align: left; }
@@ -291,6 +322,11 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 .file small.nb { font-family: var(--num); white-space: nowrap; }
 .file.off { opacity: .5; }
 .downloads .size { margin-top: 12px; }
+/* how long the server keeps my result (Orbit-backend: removed 1 hour after it is done) */
+.keep-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.keep-note svg.icon { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.keep-note b { color: var(--ink); font-weight: 600; }
+.panel .keep-note { margin-top: -20px; } /* reads with the downloads above it, not as a section of its own */
 
 .ranks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 14px;
   background: var(--group); overflow: hidden; }
@@ -317,6 +353,8 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
 button.more { min-height: 44px; width: 100%; justify-content: flex-start; padding: 0 4px; background: none;
   color: var(--muted); font-size: 13px; }
 .similar .tip { margin-top: 8px; }
+.similar .no-match { margin-bottom: 12px; line-height: 1.45; }
+.ranks.weak .rank-row img, .ranks.weak .rank-row .track { opacity: .5; } /* low scores: faded, text kept readable */
 
 /* ---------- moving between screens (지시 15-3 G2) ---------- */
 .go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active {
@@ -363,10 +401,10 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 @media (max-width: 959px) { html:has(.sheet-layer) { overflow: hidden; } }
 .grabber { width: 40px; height: 5px; border-radius: 99px; background: var(--grabber); margin: 0 auto -4px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sheet-head h2 { font-size: 22px; font-weight: 800; }
+.sheet-head h2 { font-size: 22px; font-weight: 700; }
 .sheet-head .round { margin-right: -6px; }
 .setting { display: flex; flex-direction: column; gap: 8px; }
-.setting-name { font-size: 15px; font-weight: 800; }
+.setting-name { font-size: 15px; font-weight: 700; }
 .kept { font-size: 13px; }
 
 .segmented { position: relative; display: flex; padding: 4px; border-radius: 14px; background: var(--group); }
@@ -380,7 +418,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.segmented label.on { color: var(--ink); font-weight: 800; }
+.segmented label.on { color: var(--ink); font-weight: 700; }
 .segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .segmented label:has(input:focus-visible) { outline: 3px solid var(--active); outline-offset: 2px; }
 
@@ -413,7 +451,8 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 /* ---------- computer: two columns. The box on the left, the words on the page itself on the right (no card) ---------- */
 @media (min-width: 960px) {
   :root { --bar-h: 64px; }
-  .bar { box-shadow: 0 1px 0 var(--hair); }
+  .bar { transition: box-shadow .2s ease; }
+  html.scrolled .bar { box-shadow: 0 1px 0 var(--hair); } /* 12/21 점검: 선은 글이 밑으로 지나갈 때만 (scroll edge) */
   .bar .wrap { padding: 0 32px; }
   .stepper { gap: 8px; }
   main > .wrap { max-width: 1240px; padding: 24px 32px 32px; }
@@ -454,7 +493,7 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 
 /* ---------- "reduce motion" on the device (지시 15-3 G8): nothing slides, grows or sweeps; things only fade ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .scan .sweep, .finder img, .ranks.open .extra { animation: none; }
+  .scan .sweep, .finder img, .finder video, .ranks.open .extra { animation: none; }
   button:not(:disabled):active, .button:not(.off):active { transform: none; }
   .go-forward-enter-active, .go-forward-leave-active, .go-back-enter-active, .go-back-leave-active { transition: opacity .15s linear; }
   .go-forward-enter-from, .go-forward-leave-to, .go-back-enter-from, .go-back-leave-to { transform: none; }
@@ -467,4 +506,9 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
   .viewer .intro { animation: intro-fade .15s ease; }
   .sheet-enter-active .sheet-card, .sheet-leave-active .sheet-card { transition: opacity .15s linear; }
   .sheet-enter-from .sheet-card, .sheet-leave-to .sheet-card { transform: translateY(var(--drag, 0px)); opacity: 0; }
+}
+
+/* 12/21 점검: 투명도 줄이기를 켠 사람에게는 조작 유리도 불투명하게 */
+@media (prefers-reduced-transparency: reduce) {
+  .bar, .sheet-card, .capsule { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
 }

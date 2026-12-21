@@ -1,0 +1,323 @@
+[
+ {
+  "model": "community.post",
+  "pk": 1,
+  "fields": {
+   "tag": "show",
+   "title": "주말에 타는 스쿠터, 사진 한 장으로 3D 떠 봤어요",
+   "body": "정면에서 한 장 찍었는데 뒷바퀴까지 그럴듯하게 나와서 놀랐어요. 끌어서 돌려 보세요. 빠른 모드로 7초쯤 걸렸습니다.",
+   "nickname": "주말라이더",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T11:57:00+09:00",
+   "views": 318,
+   "up": 42,
+   "down": 1,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/turn-04.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 2,
+  "fields": {
+   "tag": "tip",
+   "title": "흰 접시 위에 놓고 찍으면 딸기가 깔끔하게 나와요",
+   "body": "배경이 복잡하면 물체 찾기에서 테두리가 흔들립니다. 접시 하나만 깔아도 훨씬 낫더라고요.",
+   "nickname": "딸기농부",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T11:42:00+09:00",
+   "views": 204,
+   "up": 31,
+   "down": 0,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/card-food-strawberry.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 3,
+  "fields": {
+   "tag": "show",
+   "title": "에그 체어 뒤쪽이 생각보다 잘 나왔어요",
+   "body": "의자 뒤는 사진에 없는데 모양이 자연스럽게 이어졌어요. 다리 쪽만 살짝 두꺼워요.",
+   "nickname": "의자수집가",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T11:08:00+09:00",
+   "views": 166,
+   "up": 27,
+   "down": 2,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/card-fur-egg-chair.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 4,
+  "fields": {
+   "tag": "ask",
+   "title": "붐박스 뒤쪽이 뭉개지는데 정상인가요?",
+   "body": "앞은 선명한데 뒷면 스피커 구멍이 흐려요. 사진 한 장이면 원래 이런 건가요?",
+   "nickname": "레트로",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T10:45:00+09:00",
+   "views": 88,
+   "up": 9,
+   "down": 0,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/card-nb-boombox.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 5,
+  "fields": {
+   "tag": "ask",
+   "title": "유리 향수병은 왜 반쯤 투명하게 나오죠",
+   "body": "병이 비치는 부분이 3D에서 구멍처럼 보여요. 불투명한 물체만 잘 되는 걸까요?",
+   "nickname": "향기",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T09:50:00+09:00",
+   "views": 71,
+   "up": 6,
+   "down": 1,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/card-obj-perfume.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 6,
+  "fields": {
+   "tag": "show",
+   "title": "책상 위 외계인 피규어",
+   "body": "작은 피규어도 크게 찍으니 잘 나오네요. 3D 출력용으로 STL 받아 뒀습니다.",
+   "nickname": "초록이",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T08:40:00+09:00",
+   "views": 120,
+   "up": 18,
+   "down": 0,
+   "job_id": null,
+   "thumbnail_url": "media/showcase/card-fig-alien.jpg",
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 7,
+  "fields": {
+   "tag": "tip",
+   "title": "창가 말고 방 안 조명 아래에서 찍는 게 나았어요",
+   "body": "햇빛이 한쪽에서만 들어오면 그림자 쪽이 3D에서 어둡게 굳어 버려요. 고르게 밝은 곳이 좋습니다.",
+   "nickname": "빛잡이",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T07:00:00+09:00",
+   "views": 140,
+   "up": 14,
+   "down": 0,
+   "job_id": null,
+   "thumbnail_url": null,
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.post",
+  "pk": 8,
+  "fields": {
+   "tag": "ask",
+   "title": "결과가 1시간 뒤 지워지면 여기 올린 글의 3D도 사라지나요?",
+   "body": "결과 화면에 1시간 보관이라고 나와서요. 커뮤니티에 올리면 계속 남는지 궁금합니다.",
+   "nickname": "궁금이",
+   "password_hash": "!example",
+   "created_at": "2026-12-21T05:00:00+09:00",
+   "views": 52,
+   "up": 3,
+   "down": 0,
+   "job_id": null,
+   "thumbnail_url": null,
+   "model_url": null,
+   "camera_url": null
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 1,
+  "fields": {
+   "post": 1,
+   "parent": null,
+   "nickname": "딸기농부",
+   "password_hash": "!example",
+   "body": "뒷바퀴 진짜 그럴듯하네요. 사진은 어디서 찍으셨어요?",
+   "created_at": "2026-12-21T11:58:00+09:00",
+   "up": 5
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 2,
+  "fields": {
+   "post": 1,
+   "parent": 1,
+   "nickname": "주말라이더",
+   "password_hash": "!example",
+   "body": "주차장 흰 벽 앞에서요. 배경이 단순하니 잘 잡히더라고요.",
+   "created_at": "2026-12-21T11:59:00+09:00",
+   "up": 2
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 3,
+  "fields": {
+   "post": 1,
+   "parent": null,
+   "nickname": "레트로",
+   "password_hash": "!example",
+   "body": "반사되는 부분도 꽤 살아 있네요.",
+   "created_at": "2026-12-21T11:58:00+09:00",
+   "up": 2
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 4,
+  "fields": {
+   "post": 1,
+   "parent": null,
+   "nickname": "초록이",
+   "password_hash": "!example",
+   "body": "GLB로 받아서 3D 출력해 봐도 좋겠어요.",
+   "created_at": "2026-12-21T11:59:00+09:00",
+   "up": 1
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 5,
+  "fields": {
+   "post": 1,
+   "parent": 4,
+   "nickname": "의자수집가",
+   "password_hash": "!example",
+   "body": "STL도 같이 받을 수 있어요. 출력은 STL이 편해요.",
+   "created_at": "2026-12-21T12:00:00+09:00",
+   "up": 0
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 6,
+  "fields": {
+   "post": 2,
+   "parent": null,
+   "nickname": "빛잡이",
+   "password_hash": "!example",
+   "body": "접시 팁 좋네요. 저는 흰 종이 한 장 깔았어요.",
+   "created_at": "2026-12-21T11:50:00+09:00",
+   "up": 3
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 7,
+  "fields": {
+   "post": 3,
+   "parent": null,
+   "nickname": "주말라이더",
+   "password_hash": "!example",
+   "body": "의자 다리가 두꺼운 건 사진에서 다리가 가늘어서 그런 것 같아요.",
+   "created_at": "2026-12-21T11:20:00+09:00",
+   "up": 2
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 8,
+  "fields": {
+   "post": 4,
+   "parent": null,
+   "nickname": "의자수집가",
+   "password_hash": "!example",
+   "body": "사진에 없는 뒷면은 모델이 짐작해서 채워요. 그래서 흐릿해질 수 있어요.",
+   "created_at": "2026-12-21T11:00:00+09:00",
+   "up": 4
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 9,
+  "fields": {
+   "post": 4,
+   "parent": 8,
+   "nickname": "레트로",
+   "password_hash": "!example",
+   "body": "아 그렇군요. 옆에서 한 장 더 찍는 건 안 되나요?",
+   "created_at": "2026-12-21T11:05:00+09:00",
+   "up": 0
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 10,
+  "fields": {
+   "post": 5,
+   "parent": null,
+   "nickname": "딸기농부",
+   "password_hash": "!example",
+   "body": "유리나 거울처럼 비치는 물체는 어렵다고 하더라고요.",
+   "created_at": "2026-12-21T10:00:00+09:00",
+   "up": 2
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 11,
+  "fields": {
+   "post": 6,
+   "parent": null,
+   "nickname": "향기",
+   "password_hash": "!example",
+   "body": "눈이 반짝이는 것까지 나왔네요!",
+   "created_at": "2026-12-21T09:30:00+09:00",
+   "up": 1
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 12,
+  "fields": {
+   "post": 7,
+   "parent": null,
+   "nickname": "주말라이더",
+   "password_hash": "!example",
+   "body": "맞아요, 그림자가 3D에 그대로 굳어요.",
+   "created_at": "2026-12-21T07:50:00+09:00",
+   "up": 2
+  }
+ },
+ {
+  "model": "community.comment",
+  "pk": 13,
+  "fields": {
+   "post": 8,
+   "parent": null,
+   "nickname": "빛잡이",
+   "password_hash": "!example",
+   "body": "커뮤니티에 올린 건 남는다고 들었어요. 서버 쪽에서 따로 보관한대요.",
+   "created_at": "2026-12-21T05:20:00+09:00",
+   "up": 1
+  }
+ }
+]

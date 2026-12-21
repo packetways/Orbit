@@ -10,13 +10,40 @@ import ProgressScreen from './components/ProgressScreen.js';
 import ResultScreen from './components/ResultScreen.js';
 import SettingsSheet from './components/SettingsSheet.js';
 import Icon from './components/Icon.js';
+import CommunityPage from './components/community/CommunityPage.js';
+import AboutPage from './components/AboutPage.js';
+import { fileUrl } from './api.js';
 
 // ?look=glass (12/15, 보고 54): index.html marks it and loads glass.css; glass.js adds the bar's scroll edge
 if (document.documentElement.dataset.look === 'glass') import('./glass.js');
+// 12/21 점검: 기본 모양에서도 막대 밑 선은 스크롤했을 때만 (glass.js도 같은 class를 씁니다)
+else {
+  const edge = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4);
+  addEventListener('scroll', edge, { passive: true }); edge();
+}
 
 const POLL_MS = 1000; // how often the status is asked while the job is waiting or running
 const SIMILAR_COUNT = 5;
 const THEME_KEY = 'idol-theme'; // 'system' | 'light' | 'dark', kept on this device once chosen in the settings
+// The backend blocks and removes a job's files 1 hour after it is done (Orbit-backend protection.py, TTL = 3600).
+// Its reply has no "done at", so this page keeps the moment it first saw the job done, per job, on this device.
+const KEEP_MS = 60 * 60 * 1000;
+const DONE_KEY = 'idol-done:';
+function doneAt(jobId, seenNow) {
+  try {
+    const kept = Number(localStorage.getItem(DONE_KEY + jobId));
+    if (kept) return kept;
+    if (!seenNow) return null; // opened after it was done, on a page that never saw it finish: we do not know when
+    const now = Date.now();
+    localStorage.setItem(DONE_KEY + jobId, String(now));
+    for (let i = localStorage.length - 1; i >= 0; i--) { // forget jobs whose files are gone anyway
+      const key = localStorage.key(i);
+      if (key && key.startsWith(DONE_KEY) && now - Number(localStorage.getItem(key)) > KEEP_MS) localStorage.removeItem(key);
+    }
+    return now;
+  } catch { return seenNow ? Date.now() : null; } // private mode: just this visit
+}
+const NOT_FOUND = '이 결과를 열 수 없습니다.';
 
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const calmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; // "reduce motion"
@@ -92,9 +119,11 @@ function applyTheme(theme) {
 }
 
 const App = {
-  components: { UploadScreen, ProgressScreen, ResultScreen, SettingsSheet, Icon },
+  components: { UploadScreen, ProgressScreen, ResultScreen, SettingsSheet, Icon, CommunityPage, AboutPage },
   setup() {
     const state = reactive({
+      page: 'make',         // make (올리기 → 기다리기 → 결과) | community (#/community…) | about (#/about)
+      hash: location.hash,  // the address after #, for the community pages
       screen: 'upload',     // upload | progress | result
       photo: null,          // { file, url } picked on this page (a reload forgets it; the job does not)
       sending: false,
@@ -102,6 +131,8 @@ const App = {
       job: null,            // the last status reply (docs/api.md 5)
       reconnecting: false,  // status requests are failing; still asking
       result: null,         // job.result once done
+      keptUntil: null,      // when the server removes the result (ms), if known
+      videoOpen: false,     // the backend's video worker is on (health): the page offers a video too
       similar: { items: [], loading: false, error: null },
       viewing: null,        // null: my result in the viewer; else the similar item being looked at
       themeChoice: savedChoice(), // what was chosen in the settings: system | light | dark
@@ -127,7 +158,7 @@ const App = {
 
     function setPhoto(file) {
       if (state.photo) URL.revokeObjectURL(state.photo.url);
-      state.photo = file ? { file, url: URL.createObjectURL(file) } : null;
+      state.photo = file ? { file, url: URL.createObjectURL(file), video: file.type.startsWith('video/') } : null;
       state.uploadError = null;
     }
 
@@ -138,19 +169,24 @@ const App = {
       } catch (error) {
         if (polling !== jobId) return;
         if (error.status === 404) { // the server does not know this job (wrong address, or it was restarted)
-          state.job = { job_id: jobId, status: 'failed', error: { code: error.code, message: error.message } };
+          // The backend says only "작업을 찾지 못했습니다"; ProgressScreen adds why (another browser, or past 1 hour).
+          state.job = { job_id: jobId, status: 'failed', error: { code: 'not_found', message: NOT_FOUND } };
           return stopPolling();
         }
         failures += 1;
         state.reconnecting = failures >= 2; // one miss is normal on a phone; say so from the second
       }
       if (polling !== jobId) return;
+      const wasWaiting = state.job && (state.job.status === 'queued' || state.job.status === 'running');
       if (reply) {
         failures = 0;
         state.reconnecting = false;
         state.job = reply;
         if (reply.status === 'done') {
           stopPolling();
+          // seen finishing now if this page watched it queued or running; a reload of a done job keeps the old time
+          const at = doneAt(jobId, wasWaiting);
+          state.keptUntil = at ? at + KEEP_MS : null;
           zoomInto(() => { state.result = reply.result; state.screen = 'result'; }, on => { state.instant = on; });
           return loadSimilar(jobId);
         }
@@ -166,6 +202,7 @@ const App = {
       state.reconnecting = false;
       state.job = firstReply || { job_id: jobId, status: 'unknown' };
       state.result = null;
+      state.keptUntil = null;
       state.viewing = null;
       state.similar = { items: [], loading: false, error: null };
       state.screen = 'progress';
@@ -184,6 +221,18 @@ const App = {
 
     /** Follow the address: back/forward, a reload, or an address typed by hand. */
     function route() {
+      const before = state.page + state.hash;
+      state.hash = location.hash;
+      // 지시 18 / 17-1: the community and 작동 원리 pages. A job being watched stops being asked about; coming back
+      // to its address asks again (below).
+      if (/^#\/community(\/|\?|$)/.test(location.hash)) state.page = 'community';
+      else if (/^#\/about\/?$/.test(location.hash)) state.page = 'about';
+      else state.page = 'make';
+      if (state.page !== 'make') {
+        stopPolling();
+        if (before !== state.page + state.hash) window.scrollTo(0, 0);
+        return;
+      }
       const jobId = jobInAddress();
       if (!jobId) {
         stopPolling();
@@ -191,7 +240,7 @@ const App = {
         state.job = state.result = state.viewing = null;
         return;
       }
-      if (state.job && state.job.job_id === jobId) return; // already showing it
+      if (state.job && state.job.job_id === jobId && (polling === jobId || state.result)) return; // already showing it
       openJob(jobId);
     }
 
@@ -200,7 +249,7 @@ const App = {
       state.sending = true;
       state.uploadError = null;
       try {
-        const reply = await api.uploadPhoto(state.photo.file);
+        const reply = state.photo.video ? await api.uploadVideo(state.photo.file) : await api.uploadPhoto(state.photo.file);
         const shown = document.querySelector('.upload .finder img');
         const from = shown && shown.naturalWidth ? photoRect(shown) : null; // where the photo is now, before ② comes
         history.pushState(null, '', `${location.pathname}${location.search}#/job/${reply.job_id}`);
@@ -254,6 +303,8 @@ const App = {
       if (darkQuery) darkQuery.addEventListener('change', systemThemeChanged);
       applyTheme(state.theme);
       route();
+      // video → 3D is the backend's other path (3DGS); offer it only when the server says it is on
+      api.getHealth().then(h => { state.videoOpen = !!h && !!h.video_worker && h.video_worker !== 'disabled'; }, () => {});
       nextTick(() => { state.ready = true; }); // from here on, screens move
     });
     onBeforeUnmount(() => {
@@ -263,34 +314,49 @@ const App = {
       if (darkQuery) darkQuery.removeEventListener('change', systemThemeChanged);
     });
 
-    return { state, step, settingsButton, chooseTheme, closeSettings, setPhoto, send, goHome,
+    /** The picture of my result for the community's write page (③ "커뮤니티에 올리기"), if this page has it. */
+    function jobPicture(jobId) {
+      if (!state.job || state.job.job_id !== jobId) return null;
+      if (state.result && state.result.input_url) return fileUrl(state.result.input_url);
+      return state.photo && !state.photo.video ? state.photo.url : null;
+    }
+
+    return { state, step, settingsButton, chooseTheme, closeSettings, setPhoto, send, goHome, jobPicture,
       view: item => { state.viewing = item; } };
   },
   template: `
     <header class="bar"><div class="wrap">
       <a class="logo" href="#/" @click.prevent="goHome"><span class="badge">IDOL 3D</span></a>
-      <ol class="stepper" aria-label="단계">
+      <ol v-if="state.page === 'make'" class="stepper" aria-label="단계">
         <li v-for="(name, i) in ['올리기', '기다리기', '결과']" :key="name" :class="{ now: step === i + 1 }"
           :aria-current="step === i + 1 ? 'step' : null">
           <span class="n">{{ i + 1 }}</span> <span class="t">{{ name }}</span>
         </li>
       </ol>
+      <nav class="sections" :class="'on-' + state.page" aria-label="메뉴">
+        <a v-if="state.page !== 'make'" class="s-make" href="#/" @click.prevent="goHome">만들기</a>
+        <a class="s-community" href="#/community" :aria-current="state.page === 'community' ? 'page' : null" title="커뮤니티">
+          <Icon name="people" /><span>커뮤니티</span></a>
+        <a class="s-about" href="#/about" :aria-current="state.page === 'about' ? 'page' : null">작동 원리</a>
+      </nav>
       <button ref="settingsButton" class="round settings-button" aria-label="설정" title="설정" aria-haspopup="dialog"
         :aria-expanded="state.settingsOpen" @click="state.settingsOpen = true">
         <Icon name="settings" />
       </button>
     </div></header>
-    <main><div class="wrap">
+    <main><div class="wrap" :class="'p-' + state.page">
+      <CommunityPage v-if="state.page === 'community'" :hash="state.hash" :theme="state.theme" :job-picture="jobPicture" />
+      <AboutPage v-else-if="state.page === 'about'" />
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
-      <Transition :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
+      <Transition v-else :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
-        :photo="state.photo" :sending="state.sending" :error="state.uploadError"
+        :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen" :theme="state.theme"
         @pick="setPhoto" @send="send" />
       <ProgressScreen v-else-if="state.screen === 'progress'"
-        :job="state.job" :photo-url="state.photo && state.photo.url" :reconnecting="state.reconnecting"
+        :job="state.job" :photo-url="state.photo && state.photo.url" :is-video="!!(state.photo && state.photo.video)" :reconnecting="state.reconnecting"
         @home="goHome" />
       <ResultScreen v-else
-        :result="state.result" :similar="state.similar" :viewing="state.viewing"
+        :result="state.result" :job-id="state.job && state.job.job_id" :similar="state.similar" :viewing="state.viewing" :kept-until="state.keptUntil"
         @view="view" @home="goHome" />
       </Transition>
     </div></main>

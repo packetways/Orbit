@@ -42,6 +42,7 @@ html[data-theme="dark"] {
 
 /* ---------- the bar: no ground of its own; a scroll edge once content passes under it ---------- */
 .bar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html.scrolled .bar { box-shadow: none; } /* 12/21: 유리 모양은 ::before 가 가장자리를 맡음 */
 .bar::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -16px; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, var(--bg) 35%, transparent);
@@ -85,8 +86,20 @@ html[data-theme="dark"] .stepper {
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4L9.8 3.4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 @media (max-width: 413px) { .stepper li { padding: 0 10px; } } /* a phone: 375 px keeps 20 px between it and the name */
+/* 12/21 점검: 커뮤니티 아이콘이 막대에 들어온 뒤 휴대폰에서 막대가 11~37 px 넘치던 것. 휴대폰에서는 지금 단계만 글자로,
+   지난 단계는 파란 체크, 앞으로 올 단계는 번호만 (글자는 화면 읽기 프로그램에 그대로) */
+@media (max-width: 430px) {
+  .stepper li:has(~ li.now) { padding: 0 9px; }
+  .stepper li:has(~ li.now)::before { margin-left: 0; }
+  .stepper li:has(~ li.now) .t, .stepper li:has(~ li.now) .n,
+  .stepper li.now ~ li .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .stepper li.now ~ li { padding: 0 9px; }
+  .stepper li.now ~ li .n { display: inline; font-family: var(--font); } /* 앞으로 올 단계는 번호만 */
+}
 @media (max-width: 374px) { /* app.css keeps only the current step's word; the others show their number */
   .stepper li:not(.now) .n { display: inline; font-family: var(--font); }
+  .bar .wrap { gap: 4px; } .stepper { padding: 2px; } /* 12/21 점검: 320 px */
+  .stepper li { padding: 0 8px; } .stepper li.now ~ li, .stepper li:has(~ li.now) { padding: 0 7px; }
 }
 
 /* ---------- buttons: the blue ones catch a little light along the top ---------- */

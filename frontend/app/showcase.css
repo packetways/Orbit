@@ -25,7 +25,7 @@ html:not([data-theme="dark"]) {
   --tile-line: #d2d2d7;      /* the frame of an option tile (their buy page: a hairline, darker on hover) */
   --bar-glass: rgba(255, 255, 255, .8);
   --dots-bg: rgba(210, 210, 215, .64);
-  --dot: rgba(0, 0, 0, .42);
+  --dot: rgba(0, 0, 0, .5);     /* 3.7:1 on the grey capsule (WCAG 1.4.11: 3:1); .42 was 2.9:1 */
   --dot-on: rgba(0, 0, 0, .8);
 }
 html[data-theme="dark"] {
@@ -55,12 +55,13 @@ html[data-theme="dark"] {
   --stage-ink: #1d1d1f;
   --stage-muted: #6e6e73;
   --pill: #0071e3;
-  --pill-hover: #0077ed;
+  --pill-hover: #0066cc; /* 12/21 점검: #0077ed는 흰 글자 4.32:1이라 4.5 미달 → 한 단계 어둡게 5.57:1 */
   --bar-h: 52px;
 }
 
 /* ---------- bar: the product's name, the three places, the current one underlined ---------- */
-.bar { box-shadow: 0 1px 0 var(--hair); }
+.bar { transition: box-shadow .2s ease; }
+html.scrolled .bar { box-shadow: 0 1px 0 var(--hair); } /* 12/21 점검: 선은 글이 밑으로 지나갈 때만 (scroll edge, app.js) */
 .logo .badge { font: 800 21px/1 var(--font); letter-spacing: -.025em; } /* 12/14: firmer and tighter, the word gap kept */
 .logo .badge::before { display: none; }
 .stepper { align-self: stretch; }
@@ -105,6 +106,10 @@ button.link { color: var(--link); text-decoration: none; }
 .hero .pill.line { color: #0066cc; box-shadow: inset 0 0 0 1px #0066cc; } /* on the light band in both looks */
 @media (hover: hover) and (pointer: fine) { .hero .pill.line:not(:disabled):hover { background: #0066cc; color: #fff; } }
 .hero .drop-hint { margin-top: 14px; font-size: 12px; color: var(--stage-muted); }
+/* the three things that make a good photo, under the buttons: "물체 하나가 크게 · 단순한 배경 · 정면에서" */
+.photo-tips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center;
+  font-size: 13px; line-height: 1.4; color: var(--stage-muted); }
+.photo-tips li + li::before { content: "·"; margin: 0 .5em; }
 .hero-media { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .turn {
   display: block; width: min(100%, 640px); height: auto; aspect-ratio: 840 / 655;
@@ -144,20 +149,22 @@ button.link { color: var(--link); text-decoration: none; }
   box-shadow: 0 0 0 3px #ffffff, 0 6px 16px rgba(0, 0, 0, .18); }
 .card .was small { font-size: 11px; color: var(--stage-muted); }
 
-.gallery-nav { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 24px; min-height: 44px; }
-.dots {
-  display: flex; align-items: center; height: 44px; padding: 0 8px; border-radius: 22px; background: var(--dots-bg);
+.gallery-nav { display: grid; justify-items: center; gap: 8px; margin-top: 24px; }
+/* back, dots and next in one capsule (design/sub-mockups 3) */
+.capsule {
+  display: flex; align-items: center; height: 44px; border-radius: 22px; background: var(--dots-bg);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
 }
-.dots button { position: relative; width: 22px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
+.dots { display: flex; align-items: center; height: 44px; }
+.gallery-count { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dots button { position: relative; width: 24px; height: 44px; min-height: 0; padding: 0; border-radius: 0; background: none;
   transition: width .45s var(--spring); }
 .dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px;
   transform: translate(-50%, -50%); background: var(--dot); transition: width .45s var(--spring), background .2s ease; }
 .dots button.on { width: 54px; }
 .dots button.on::before { width: 40px; background: var(--dot-on); }
 .dots button:active { transform: none; }
-.paddles { position: absolute; right: 0; display: flex; gap: 16px; }
-.paddle { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--dots-bg); color: var(--ink); }
+.paddle { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: none; color: var(--ink); }
 .paddle svg.icon { width: 16px; height: 16px; }
 .paddle.next svg.icon { transform: scaleX(-1); }
 .paddle:disabled { opacity: .36; }
@@ -213,16 +220,16 @@ button.link { color: var(--link); text-decoration: none; }
 .finder, .scan { border-radius: 28px; padding: var(--tile-pad); height: auto; min-height: 200px; --tile-pad: 20px; }
 .finder { --tile-h: min(46dvh, 360px); }
 .scan { --tile-h: min(40dvh, 320px); }
-.finder img, .scan-photo img {
+.finder img, .scan-photo img, .finder video, .scan-photo video {
   display: block; width: auto; height: auto; max-width: 100%; max-height: calc(var(--tile-h) - 2 * var(--tile-pad));
   border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
 }
 .flyer { border-radius: 12px; filter: none; box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
 /* ② the passing light stays on the photo: a thin blue line with a glow, top to bottom, no coloured wash */
 .scan-photo { position: relative; display: flex; max-width: 100%; border-radius: 12px; overflow: hidden; }
-.scan-photo img { box-shadow: none; }
-.scan-photo:has(img) { box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08); }
-.scan-photo:not(:has(img)) { align-self: stretch; flex: 1; align-items: center; justify-content: center; }
+.scan-photo img, .scan-photo video { box-shadow: none; }
+.scan-photo:has(img), .scan-photo:has(video) { box-shadow: 0 12px 32px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08); }
+.scan-photo:not(:has(img, video)) { align-self: stretch; flex: 1; align-items: center; justify-content: center; }
 .scan .band { display: none; }
 .scan .line { top: 0; height: 2px; background: #0071e3; box-shadow: 0 0 12px 2px rgba(0, 113, 227, .5); }
 .scan .sweep { animation-name: sc-sweep; }
@@ -366,4 +373,34 @@ button.more { color: var(--link); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   .dots button, .dots button::before { transition: none; }
   .steps .pill::before { animation: none; }
+}
+
+/* ---------- dark look: the first screen goes dark too (12/21) ----------
+   The showcase pictures are rendered on the light grey; in the dark look Showcase.js shows copies with a dark ground
+   (media/showcase/dark/, #1d1d1f, tools/make_dark_showcase.py), and the band and the example cards take that same
+   dark grey, so someone who chose the dark look is not met by a big light panel. The band is a rounded tile inside
+   the page's margins on the black page, like the cards under it. The light look keeps its light band. */
+html[data-theme="dark"] .hero, html[data-theme="dark"] .card {
+  --stage: #1d1d1f;          /* = the dark pictures' ground */
+  --stage-ink: #f5f5f7;
+  --stage-muted: #a1a1a6;    /* 6.5:1 on #1d1d1f (measured) */
+}
+html[data-theme="dark"] .hero .pill.line { color: #2997ff; box-shadow: inset 0 0 0 1px #2997ff; } /* 5.6:1 */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="dark"] .hero .pill.line:not(:disabled):hover { background: #2997ff; color: #000; }
+}
+html[data-theme="dark"] .hero { margin-inline: 0; margin-top: 8px; padding: 40px 16px 24px; border-radius: 28px; }
+@media (min-width: 640px) {
+  html[data-theme="dark"] .hero { padding: 56px 32px 32px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  html[data-theme="dark"] .hero { margin-top: 0; }
+}
+@media (min-width: 960px) {
+  html[data-theme="dark"] .hero { margin-top: 0; padding: 56px 48px 40px 56px; border-radius: 32px; }
+}
+
+/* 12/21 점검: 투명도 줄이기를 켠 사람에게는 캡슐도 불투명하게 */
+@media (prefers-reduced-transparency: reduce) {
+  .capsule { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--group); }
 }

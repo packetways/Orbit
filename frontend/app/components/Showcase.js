@@ -5,13 +5,18 @@
 // of our own 3D results (media/showcase/, made with gsplat from idol-sdk's demo photos); no picture, font or icon of
 // theirs is used.
 // Shown by UploadScreen until a photo is picked; showcase.css dresses it.
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.js';
+import { listPosts } from '../community-api.js';
+import { picture } from './community/PostStage.js';
 
 // turn-00 … turn-17: one full turn, 20° apart (frame 0 = the front three-quarter). 18, not 36, to spare a phone's data:
 // about 0.5 MB for the turn instead of 1 MB (12/14, 보고 52).
 const FRAMES = 18;
-const frameUrl = k => `media/showcase/turn-${String(k).padStart(2, '0')}.jpg`;
+// The renders are on the light grey. In the dark look the same pictures with a dark ground are used (media/showcase/dark/,
+// made from these by tools/make_dark_showcase.py, 12/21), so the first screen is not a big light panel.
+const folder = theme => theme === 'dark' ? 'media/showcase/dark/' : 'media/showcase/';
+const frameUrl = (k, theme) => `${folder(theme)}turn-${String(k).padStart(2, '0')}.jpg`;
 const TURN_MS = 2600;                   // the one turn it makes by itself once every frame is in
 
 const CARDS = [
@@ -27,9 +32,11 @@ export default {
   props: {
     sending: Boolean,
     dragging: Boolean,   // a photo is held over the page (UploadScreen): it will be picked when dropped
+    videoOpen: Boolean,  // the server takes videos now: a third button
+    theme: { type: String, default: 'light' }, // the look in use: which set of pictures to show
   },
-  emits: ['gallery', 'camera'],
-  setup() {
+  emits: ['gallery', 'camera', 'video'],
+  setup(props) {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---- the turning object: 18 photos of one 3D result, drawn on a canvas; drag (or ← →) turns it ----
@@ -48,7 +55,7 @@ export default {
     function load(k) {
       const im = new Image();
       im.decoding = 'async';
-      im.src = frameUrl(k);
+      im.src = frameUrl(k, props.theme);
       images[k] = im;
       return im.decode().catch(() => {}).then(() => { if (k === frame) { drawn = -1; draw(frame); } });
     }
@@ -106,9 +113,19 @@ export default {
         Promise.all(rest).then(turnOnce);
       });
     });
+    // the look changed in the settings: the same frame from the other set, then the rest
+    watch(() => props.theme, () => {
+      load(frame).then(() => { for (let k = 0; k < FRAMES; k++) if (k !== frame) load(k); });
+    });
     onBeforeUnmount(() => cancelAnimationFrame(raf));
 
-    return { cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go };
+    // 지시 18: a few popular 3D posts under the examples (example posts until the backend has a community)
+    const popular = ref([]);
+    onMounted(() => {
+      listPosts({ best: true }).then(r => { popular.value = r.items.filter(p => p.model && p.model.thumbnail_url).slice(0, 6); }, () => {});
+    });
+
+    return { folder, cards: CARDS, canvas, down, move, up, key, track, at, scrolled, go, popular, picture };
   },
   template: `
     <div class="showcase-page">
@@ -120,8 +137,13 @@ export default {
           <div class="ctas">
             <button class="pill" :disabled="sending" @click="$emit('gallery')">사진 고르기</button>
             <button class="pill line touch-only" :disabled="sending" @click="$emit('camera')">카메라로 찍기</button>
+            <button v-if="videoOpen" class="pill line" :disabled="sending" @click="$emit('video')">동영상 올리기</button>
             <button class="pill line mouse-only" @click="$refs.more.scrollIntoView({ behavior: 'smooth', block: 'start' })">예시 보기</button>
           </div>
+          <!-- what makes a good photo, right under the button that picks one (it was only in the notes at the bottom) -->
+          <ul class="photo-tips" aria-label="잘 되는 사진">
+            <li>물체 하나가 크게</li><li>단순한 배경</li><li>정면에서</li>
+          </ul>
           <p class="drop-hint mouse-only">사진을 이 화면에 끌어다 놓아도 됩니다.</p>
         </div>
         <div class="hero-media">
@@ -138,23 +160,42 @@ export default {
         <div ref="track" class="cards" @scroll.passive="scrolled">
           <figure v-for="c in cards" :key="c.id" class="card">
             <figcaption><b>{{ c.name }}</b> {{ c.line }}</figcaption>
-            <img class="shot" :src="'media/showcase/card-' + c.id + '.jpg'" alt="" loading="lazy" width="720" height="720">
+            <img class="shot" :src="folder(theme) + 'card-' + c.id + '.jpg'" alt="" loading="lazy" width="720" height="720">
             <span class="was">
               <img :src="'media/showcase/photo-' + c.id + '.jpg'" alt="" loading="lazy" width="240" height="240">
               <small>올린 사진</small>
             </span>
           </figure>
         </div>
+        <!-- one capsule: back, the dots, next, on a phone too (design/sub-mockups 3); the line below says where -->
         <div class="gallery-nav">
-          <div class="dots" role="group" aria-label="예시 고르기">
-            <button v-for="(c, i) in cards" :key="c.id" :class="{ on: at === i }" :aria-label="c.name"
-              :aria-current="at === i ? 'true' : null" @click="go(i)"></button>
-          </div>
-          <span class="paddles mouse-only">
+          <div class="capsule">
             <button class="paddle" aria-label="이전 예시" :disabled="at === 0" @click="go(at - 1)"><Icon name="back" /></button>
+            <div class="dots" role="group" aria-label="예시 고르기">
+              <button v-for="(c, i) in cards" :key="c.id" :class="{ on: at === i }" :aria-label="c.name"
+                :aria-current="at === i ? 'true' : null" @click="go(i)"></button>
+            </div>
             <button class="paddle next" aria-label="다음 예시" :disabled="at === cards.length - 1" @click="go(at + 1)"><Icon name="back" /></button>
-          </span>
+          </div>
+          <p class="gallery-count" aria-live="polite">{{ at + 1 }} / {{ cards.length }} · {{ cards[at].name.replace(/\.$/, '') }}</p>
         </div>
+      </section>
+
+      <!-- 지시 18: the way from the first screen to the community and to 작동 원리 -->
+      <section class="community-band" aria-labelledby="cb-title">
+        <div class="cb-words">
+          <h3 id="cb-title">다른 사람이 만든 3D도 보세요.</h3>
+          <p>커뮤니티에서 결과를 자랑하고, 촬영 팁을 나누고, 궁금한 것을 물어볼 수 있습니다. 로그인 없이 닉네임으로 씁니다.</p>
+          <div class="ctas">
+            <a class="pill" href="#/community">커뮤니티 둘러보기</a>
+            <a class="pill line" href="#/about">작동 원리 보기</a>
+          </div>
+        </div>
+        <ol v-if="popular.length" class="cb-ring" aria-label="지금 인기 3D">
+          <li v-for="p in popular" :key="p.id"><a :href="'#/community/' + p.id" :aria-label="p.title">
+            <img :src="picture(p.model.thumbnail_url, theme)" alt="" loading="lazy" width="96" height="96">
+            <span>{{ p.nickname }}</span></a></li>
+        </ol>
       </section>
 
       <p class="notes">예시는 Idol의 공개 데모 사진으로 만든 결과입니다. 결과는 사진마다 다릅니다.

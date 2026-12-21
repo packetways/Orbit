@@ -1,0 +1,174 @@
+/* Community mockups (지시 18, 1단계): what the five mockups share.
+   Colours, type and sizes are the app's own (app/app.css + app/showcase.css), so a mockup reads as the same
+   service. Nothing here is loaded by the app. One blue means "you can press this"; one orange marks 인기
+   (only as a small mark next to words, never as the words: it is 3.6:1 on white). */
+
+@import url("../../vendor/fonts/fonts.css");
+
+:root, [data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --group: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;          /* 4.9:1 on white, 4.5:1 on --group */
+  --hair: #d2d2d7;
+  --blue: #0071e3;           /* text 4.6:1 on white; white on it 4.6:1 */
+  --blue-soft: rgba(0, 113, 227, .1);
+  --link: #0066cc;
+  --heat: #e0600a;
+  --stage: #f5f5f7;          /* the lit box the 3D lies on = the pictures' ground */
+  --stage-ink: #1d1d1f;
+  --stage-muted: #6e6e73;
+  --bar-glass: rgba(255, 255, 255, .78);
+  --sheet-glass: rgba(255, 255, 255, .9);
+  --chip-glass: rgba(255, 255, 255, .72);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .65), 0 0 0 .5px rgba(0, 0, 0, .08);
+  --float-shadow: 0 16px 48px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
+  --scrim: rgba(0, 0, 0, .32);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #161617;
+  --group: #1d1d1f;
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;          /* 8.0:1 on black, 6.5:1 on --group */
+  --hair: #424245;
+  --blue: #0071e3;           /* the filled button keeps white words at 4.6:1 */
+  --blue-soft: rgba(41, 151, 255, .18);
+  --link: #2997ff;           /* 7.0:1 on black */
+  --heat: #ff9f0a;
+  --stage: #1d1d1f;          /* = the dark pictures' ground */
+  --stage-ink: #f5f5f7;
+  --stage-muted: #a1a1a6;
+  --bar-glass: rgba(22, 22, 23, .78);
+  --sheet-glass: rgba(29, 29, 31, .92);
+  --chip-glass: rgba(29, 29, 31, .7);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 0 .5px rgba(255, 255, 255, .14);
+  --float-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 0 .5px #424245;
+  --scrim: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+:root {
+  --font: "Gothic A1", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --num: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --spring: cubic-bezier(.32, .72, 0, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 400 15px/1.5 var(--font); background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 10px; }
+h1, h2, h3, p { margin: 0; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.icon { width: 22px; height: 22px; flex: none; }
+.icon.sm { width: 18px; height: 18px; }
+
+/* the logo, the same mark the app's bar shows */
+.logo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+.logo::before { content: ""; width: 14px; height: 11px; border-radius: 3px; background: var(--stage); box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* "예시": every mockup says its data is made up (2단계 keeps this badge in 예시 모드) */
+.ex { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px;
+  background: var(--group); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+
+/* 말머리: a plain word chip. No colour per tag; the word does the work */
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px;
+  background: var(--group); color: var(--ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.hot { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.hot .icon { color: var(--heat); width: 16px; height: 16px; }
+
+/* buttons: 44 px and up, press = a little smaller */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px;
+  padding: 0 18px; border: 0; border-radius: 22px; background: var(--group); color: var(--ink); font-weight: 700;
+  transition: transform .2s var(--spring); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn.plain { background: transparent; padding: 0 10px; }
+.btn.icon-only { padding: 0; width: 44px; }
+.btn.wide { width: 100%; min-height: 50px; font-size: 16px; }
+
+/* 추천 / 비추천: a pair, the count between */
+.vote { display: inline-flex; align-items: center; border-radius: 22px; background: var(--group); }
+.vote button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px;
+  padding: 0 12px; border: 0; background: transparent; border-radius: 22px; font-weight: 700; }
+.vote button.on { color: var(--link); }
+.vote .count { font-family: var(--num); font-weight: 700; min-width: 20px; text-align: center; }
+
+/* the lit box the 3D lies on */
+.stage { position: relative; background: var(--stage); color: var(--stage-ink); overflow: hidden; touch-action: pan-y; }
+.stage img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.stage[data-model="turn"] { cursor: grab; }
+.stage .badge3d { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+  border-radius: 14px; background: var(--chip-glass); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: var(--glass-rim); font-size: 12px; font-weight: 700; color: var(--stage-ink); }
+.stage .badge3d .icon { width: 15px; height: 15px; }
+.textcard { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 16px; background: var(--group); }
+.textcard p { font-weight: 700; font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* glass: only on what floats over something (bars, sheets, chips over the 3D) */
+.glass { background: var(--bar-glass); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: var(--glass-rim); }
+
+/* segmented control (말머리 tabs) */
+.seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--group); gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg a, .seg button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px; border: 0;
+  border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.seg .on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06); }
+[data-theme="dark"] .seg .on { background: #424245; }
+
+/* fields */
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+textarea.input { min-height: 140px; resize: vertical; line-height: 1.55; }
+.input::placeholder { color: var(--muted); opacity: 1; }
+.hint { font-size: 13px; color: var(--muted); }
+
+/* comments: one level of replies */
+.comments { list-style: none; margin: 0; padding: 0; }
+.comment { padding: 14px 0; border-top: 1px solid var(--hair); }
+.comment .who { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.comment .who b { font-weight: 700; }
+.comment .who .me { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--blue-soft); color: var(--link); }
+.comment p { margin-top: 4px; }
+.comment .acts { display: flex; gap: 4px; margin-top: 2px; margin-left: -10px; }
+.comment .acts button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; border-radius: 10px; }
+.comment .replies { list-style: none; margin: 8px 0 0; padding: 0 0 0 16px; border-left: 2px solid var(--hair); }
+.comment .replies .comment { border-top: 0; padding: 8px 0; }
+.compose { display: grid; gap: 8px; }
+.compose .who-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.compose .send { display: flex; gap: 8px; align-items: flex-end; }
+.compose .send .input { min-height: 48px; }
+
+/* the line under a post title */
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted); }
+.meta b { color: var(--ink); font-weight: 700; }
+.meta .dot::before { content: "·"; }
+
+/* attached 3D in the write form */
+.attach { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: var(--group); }
+.attach .stage { width: 88px; height: 88px; border-radius: 10px; }
+.attach b { display: block; }
+
+/* a small credit line every mockup carries */
+.mock-note { font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* the write form */
+.write { display: grid; gap: 18px; }
+.write .hint .icon { vertical-align: -3px; margin-right: 2px; }

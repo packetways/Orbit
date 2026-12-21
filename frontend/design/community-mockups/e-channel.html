@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 E · 2단 채널형 — IDOL 3D 커뮤니티 (예시)</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 시안 E · 2단 채널형. 컴퓨터에서는 왼쪽 목록 + 오른쪽 상세(메일 앱처럼 목록을 잃지 않고 넘겨 봄), 휴대폰에서는 목록 → 상세. */
+.app { min-height: 100dvh; }
+.list { display: flex; flex-direction: column; min-height: 100dvh; }
+.lhead { position: sticky; top: 0; z-index: 5; padding: env(safe-area-inset-top) 12px 10px 16px; display: grid; gap: 10px; }
+.lhead .row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.lhead h1 { font-size: 22px; font-weight: 800; }
+.lhead .grow { flex: 1; }
+.search { position: relative; }
+.search .icon { position: absolute; left: 12px; top: 13px; color: var(--muted); }
+.search .input { padding-left: 40px; border: 0; background: var(--group); min-height: 44px; }
+.rows { list-style: none; margin: 0; padding: 0 8px 24px; }
+.rows a { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 10px 8px; border-radius: 14px; min-height: 76px; }
+.rows a.on { background: var(--blue-soft); }
+.rows .stage, .rows .textcard { width: 56px; height: 56px; border-radius: 12px; padding: 0; }
+.rows .textcard { display: grid; place-items: center; color: var(--muted); }
+.rows .textcard p, .rows .textcard .tag { display: none; }
+.rows .badge3d { display: none; }
+.rows .t { font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rows .meta { font-size: 12px; margin-top: 2px; gap: 2px 8px; }
+.rows .meta .tag { height: 20px; font-size: 11px; padding: 0 6px; }
+.rows .c { color: var(--link); font-weight: 700; }
+.rows li + li a { box-shadow: 0 -1px 0 var(--hair); border-radius: 0; }
+.rows li + li a.on { border-radius: 14px; box-shadow: none; }
+
+.detail { display: none; }
+.pane { padding: 0 16px 48px; display: grid; gap: 14px; }
+.pane .ptop { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 -16px; padding: env(safe-area-inset-top) 8px 0; }
+.pane .ptop .grow { flex: 1; }
+.pane h2 { font-size: 22px; font-weight: 800; line-height: 1.3; }
+.pane .stage { aspect-ratio: 1 / 1; border-radius: 18px; }
+.pane .actrow { display: flex; align-items: center; gap: 8px; }
+.pane .actrow .grow { flex: 1; }
+.pane h3 { font-size: 15px; font-weight: 800; }
+.pane .photo { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.pane .photo img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+
+/* phone: one at a time */
+body[data-screen="post"] .list, body[data-screen="write"] .list { display: none; }
+body[data-screen="post"] .detail, body[data-screen="write"] .detail { display: block; }
+
+@media (min-width: 960px) {
+  .app { display: grid; grid-template-columns: 400px minmax(0, 1fr); height: 100dvh; }
+  .list { min-height: 0; height: 100dvh; overflow-y: auto; border-right: 1px solid var(--hair); }
+  .list, .detail { display: flex !important; }
+  .detail { flex-direction: column; height: 100dvh; overflow-y: auto; }
+  .pane { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 40px 48px; }
+  .pane .ptop { margin: 0 -40px; padding: 0 24px; min-height: 64px; }
+  .pane .ptop .back { display: none; }
+  .pane .two { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; }
+  .pane h2 { font-size: 28px; }
+  .pane .two.one { grid-template-columns: 1fr; }
+  .pane .two.one > span { display: none; }
+  .pane .two.one .stage { aspect-ratio: 16 / 10; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="shared.js"></script>
+<script>
+const { POSTS, TAGS, ago, esc, icon, stage, photo, listFor, comments, compose, voteBar, writeForm } = M;
+
+function list(tab, sel) {
+  const tabs = [['all', '#/community'], ['best', '#/community/best'], ['show', '#/community?tag=show'], ['tip', '#/community?tag=tip'], ['ask', '#/community?tag=ask']];
+  return `<nav class="list" aria-label="글 목록"><div class="lhead glass">
+    <div class="row"><a class="logo" href="#/">IDOL 3D</a><span class="grow"></span><span class="ex">예시</span>
+      <a class="btn primary" href="#/community/write">${icon('pen', 'sm')}글쓰기</a></div>
+    <h1>3D 채널</h1>
+    <label class="search">${icon('search', 'sm')}<span class="sr">검색</span><input class="input" placeholder="제목·내용·닉네임"></label>
+    <div class="seg" role="tablist" aria-label="말머리">${tabs.map(([t, h]) =>
+      `<a role="tab" href="${h}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${t === 'best' ? '인기' : TAGS[t]}</a>`).join('')}</div></div>
+    <ul class="rows">${listFor(tab).map((p) => `<li><a href="#/community/${p.id}" class="${sel === p.id ? 'on' : ''}" ${sel === p.id ? 'aria-current="true"' : ''}>
+      ${p.model ? stage(p, '', { badge: false }) : `<span class="textcard">${icon('chat')}</span>`}
+      <span><span class="t">${esc(p.title)} <span class="c num">${p.comments}</span></span>
+        <span class="meta"><span class="tag">${TAGS[p.tag]}</span>${p.best ? `<span class="hot">${icon('flame')}<span class="sr">인기</span></span>` : ''}<b>${esc(p.nick)}</b><span>${ago(p.mins)}</span><span>추천 <span class="num">${p.up}</span></span></span></span></a></li>`).join('')}</ul></nav>`;
+}
+
+const detail = (p) => `<main class="detail"><article class="pane">
+  <div class="ptop glass"><a class="btn plain back" href="#/community">${icon('back', 'sm')}목록</a><span class="grow"></span>
+    <button class="btn plain" type="button">${icon('edit', 'sm')}수정</button><button class="btn plain" type="button">${icon('trash', 'sm')}삭제</button></div>
+  <div class="meta"><span class="tag">${TAGS[p.tag]}</span>${p.best ? `<span class="hot">${icon('flame')}인기</span>` : ''}<b>${esc(p.nick)}</b><span>${ago(p.mins)}</span>
+    <span class="dot"></span><span>조회 <span class="num">${p.views}</span></span><span class="ex">예시</span></div>
+  <h2>${esc(p.title)}</h2>
+  <div class="two ${p.model && photo(p.model) ? '' : 'one'}"><div style="display:grid;gap:14px">${stage(p)}<p>${esc(p.body)}</p></div>
+    ${p.model && photo(p.model) ? `<div class="photo"><img src="${photo(p.model)}" alt="올린 원본 사진"><span>올린 사진 한 장</span></div>` : '<span></span>'}</div>
+  <div class="actrow">${voteBar(p)}<span class="grow"></span><button class="btn" type="button">${icon('share', 'sm')}공유</button></div>
+  <h3>댓글 <span class="num">${p.comments}</span></h3>${comments()}${compose()}
+</article></main>`;
+
+M.boot({
+  list: (r) => `<div class="app">${list(r.tab, POSTS[0].id)}${detail(POSTS[0])}</div>`,
+  post: (r) => `<div class="app">${list('all', r.post.id)}${detail(r.post)}</div>`,
+  write: () => `<div class="app">${list('all', null)}<main class="detail"><div class="pane">
+    <div class="ptop glass"><a class="btn plain" href="#/community">취소</a><b style="flex:1;text-align:center">새 글</b><span class="ex">예시</span><span style="width:16px"></span></div>
+    ${writeForm()}</div></main></div>`,
+});
+</script>
+</body>
+</html>

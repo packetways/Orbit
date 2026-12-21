@@ -97,8 +97,11 @@ export default {
     camera: String,                          // camera json address, or null: start from the front
     label: String,                           // what is shown, on the top left
     intro: Object,                           // { photo: url or null } to play the opening once, or null
+    fallback: String,                        // a similar object's picture: shown at once while its 3D loads, and kept,
+                                             // with the reason, when it has no 3D file; null for my own result
   },
-  setup(props) {
+  emits: ['failed'], // the 3D could not be loaded: (model address)
+  setup(props, { emit }) {
     const box = ref(null);
     const root = ref(null);
     const lensCanvas = ref(null);
@@ -199,6 +202,7 @@ export default {
             status.value = 'error';
             message.value = error.message || String(error);
             phase.value = 'none';
+            emit('failed', next.model);
           }
         }
       }
@@ -260,13 +264,20 @@ export default {
       </div>
       <div class="corner-slot"><slot /></div>
       <div v-if="label" class="label chip">{{ label }}</div>
-      <div v-if="status === 'loading' && (phase === 'none' || slow)" class="overlay">
+      <!-- a similar object: its picture first (design/sub-mockups 1); the 3D replaces it, or the reason is added -->
+      <figure v-if="fallback && status !== 'ready'" class="overlay photo-only">
+        <img :src="fallback" alt="">
+        <figcaption v-if="status === 'error'" class="photo-note" role="status"><Icon name="image" />
+          <span><b>이 물체는 사진만 있습니다</b>추천 목록에 3D 파일 없이 사진으로 올라온 물체라 돌려 볼 수 없습니다.</span></figcaption>
+        <figcaption v-else class="chip photo-wait"><span class="spinner small" aria-hidden="true"><i v-for="n in 12" :key="n" :style="{ '--n': n - 1 }"></i></span>3D 불러오는 중…</figcaption>
+      </figure>
+      <div v-else-if="status === 'loading' && (phase === 'none' || slow)" class="overlay">
         <span class="spinner" aria-hidden="true"><i v-for="n in 12" :key="n" :style="{ '--n': n - 1 }"></i></span>3D 불러오는 중…
       </div>
       <div v-else-if="status === 'error'" class="overlay error-text">3D를 보여 줄 수 없습니다.<br><small>{{ message }}</small></div>
       <div class="tools">
-        <button class="chip" @click="reset"><Icon name="target" /> 처음 시점</button>
-        <button class="chip" :aria-pressed="spinning" @click="spin"><Icon name="rotate" /> 자동 회전</button>
+        <button class="chip" :disabled="status === 'error'" @click="reset"><Icon name="target" /> 처음 시점</button>
+        <button class="chip" :disabled="status === 'error'" :aria-pressed="spinning" @click="spin"><Icon name="rotate" /> 자동 회전</button>
       </div>
     </div>
   `,
