@@ -276,6 +276,8 @@ button.chip::before { content: ""; position: absolute; inset: 6px 0; z-index: -1
    (design/sub-mockups 1). It covers the last 3D, so that does not show behind it */
 .viewer .overlay.photo-only { inset: 0; left: 0; top: 0; transform: none; max-width: none; margin: 0; padding: 56px 24px 64px;
   border-radius: 0; display: grid; place-items: center; background: var(--stage); }
+/* with the reason shown, the picture ends above the note instead of under it (design-critique) */
+.viewer .overlay.photo-only:has(.photo-note) { padding-bottom: 176px; }
 .viewer .photo-only img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; } /* a picture, shown as one: no blend, which would turn a white ground black on the dark stage */
 .viewer .photo-wait { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; gap: 8px; }
 .viewer .photo-wait .spinner { margin: 0; width: 16px; height: 16px; }
