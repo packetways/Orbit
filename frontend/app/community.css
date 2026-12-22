@@ -44,7 +44,8 @@ a.pill:active { transform: scale(.97); }
 .community-band h3 { font-size: 28px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
 .community-band p { color: var(--muted); font-size: 17px; margin: 8px 0 16px; max-width: 34em; }
 .community-band .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
-.cb-ring { list-style: none; margin: 0; padding: 0 0 8px; display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
+/* the rings are drawn 3.5px outside the pictures; a row that scrolls cuts what sticks out, so leave them 4px */
+.cb-ring { list-style: none; margin: -4px -4px 0; padding: 4px 4px 8px; display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
 .cb-ring::-webkit-scrollbar { display: none; }
 .cb-ring a { display: grid; justify-items: center; gap: 6px; width: 84px; text-decoration: none; color: var(--ink); font-size: 12px; font-weight: 700; }
 .cb-ring img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; background: var(--stage); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--hair); }
