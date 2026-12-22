@@ -414,3 +414,18 @@ html[data-theme="dark"] .hero { margin-inline: 0; margin-top: 8px; padding: 40px
 @media (prefers-reduced-transparency: reduce) {
   .capsule { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--group); }
 }
+
+/* 지시 19-3: the server cannot take a photo now. A status line before the buttons (not a red error: nothing has gone
+   wrong yet), ink on the band, a red dot for off and an amber one for starting. */
+.server-note { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; max-width: 30em;
+  font-size: 15px; line-height: 1.45; color: var(--stage-ink); text-align: left; }
+.server-note b { font-weight: 700; }
+.server-note .dot { flex: none; width: 8px; height: 8px; margin-top: .55em; border-radius: 50%; background: #d70015; }
+.server-note .dot.warming { background: #c25700; }
+.upload .server-note { margin: 0 0 4px; color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .server-note .dot { animation: server-dot 2s ease-in-out infinite; }
+  @keyframes server-dot { 50% { opacity: .35; } }
+}
+[data-theme="dark"] .server-note .dot { background: #ff453a; }
+[data-theme="dark"] .server-note .dot.warming { background: #ff9f0a; }
