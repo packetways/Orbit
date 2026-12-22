@@ -2,7 +2,7 @@
 
 usage (from the repository root):
   .venv\\Scripts\\python.exe frontend\\mock\\prepare_video.py --ply SPLAT.ply --recon FOLDER --licenses FOLDER --seconds 921
-      [--gaussians 500000] [--radius 15] [--tool "npx --yes @playcanvas/splat-transform"]
+      [--gaussians 300000] [--harmonics 1] [--radius 15] [--tool "npx --yes @playcanvas/splat-transform"]
 
 --ply    a 3DGS file trained from a video (LichtFeld Studio)
 --recon  the folder its cameras came from (FeedForward): sparse/0/images.txt, images/, MODEL_USAGE_NOTICE.txt
@@ -87,7 +87,8 @@ def main():
     parser.add_argument('--recon', required=True)
     parser.add_argument('--licenses', required=True)
     parser.add_argument('--seconds', type=float, required=True)
-    parser.add_argument('--gaussians', type=int, default=500000)
+    parser.add_argument('--gaussians', type=int, default=300000)
+    parser.add_argument('--harmonics', type=int, choices=(0, 1, 2, 3), default=1, help='how finely colour changes with the direction')
     parser.add_argument('--radius', type=float, default=15, help='how much to keep, in camera distances')
     parser.add_argument('--tool', default='npx --yes @playcanvas/splat-transform')
     args = parser.parse_args()
@@ -106,7 +107,7 @@ def main():
         run = lambda *a: subprocess.run([*tool, '-w', '-q', *a], check=True)
         run(args.ply, *move, '-S', f'0,0,0,{args.radius}', '-V', 'opacity,gt,0.02', cut)
         run(cut, light, '-d', str(min(args.gaussians, gaussians(cut))))  # simplifying must be the last thing done to a .ply
-        run(light, '-H', '2', scene, '--sog-version', '2')
+        run(light, '-H', str(args.harmonics), scene, '--sog-version', '2')
         count = gaussians(light)
     shutil.copy(os.path.join(args.recon, 'MODEL_USAGE_NOTICE.txt'), OUT)
     for name in TERMS:

@@ -192,7 +192,7 @@ export default {
         status.value = 'loading';
         try {
           await viewer.load(next.model, { camera: next.camera, scene: next.scene });
-          if (next.scene && !wanted) await viewer.whenVisible(); // half a million splats take a moment more to show
+          if (next.scene && !wanted) await viewer.whenVisible(); // hundreds of thousands of splats take a moment more to show
           if (!wanted) {
             status.value = 'ready';
             if (phase.value === 'picture') {
