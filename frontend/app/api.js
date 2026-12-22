@@ -49,6 +49,24 @@ export function uploadPhoto(file) {
   return request(`/api/v1/jobs/photo${query}`, { method: 'POST', body: form });
 }
 
+/** What a video may be (docs/api.md 4). The page checks these before sending; the server checks them again. */
+export const VIDEO_LIMIT = { bytes: 200 * 1024 * 1024, seconds: 60 };
+
+/** Some computers give a .mov no type at all, so the name counts too. */
+export const isVideo = file => file.type.startsWith('video/') || (!file.type && /\.(mp4|mov)$/i.test(file.name));
+
+/** Why this video cannot be sent, as a sentence for the screen, or null. `seconds`: its length, once it is known. */
+export function videoProblem(file, seconds) {
+  if (file.type && !/^video\/(mp4|quicktime)$/.test(file.type)) return 'MP4나 MOV 동영상을 올려 주세요.';
+  if (file.size > VIDEO_LIMIT.bytes) {
+    return `동영상이 ${Math.ceil(file.size / 1024 / 1024)}MB입니다. ${VIDEO_LIMIT.bytes / 1024 / 1024}MB까지 올릴 수 있으니 짧게 자르거나 화질을 낮춰 주세요.`;
+  }
+  if (seconds >= VIDEO_LIMIT.seconds + 1) { // a phone's "60 s" clip is often a few frames longer
+    return `동영상이 ${Math.floor(seconds)}초입니다. ${VIDEO_LIMIT.seconds}초까지 올릴 수 있으니 짧게 잘라 주세요.`;
+  }
+  return null;
+}
+
 /** POST /api/v1/jobs/video (docs/api.md 4) -> the same reply as a photo, with "kind": "video". Offered only while
  *  health says the video worker is on; the backend answers 501 not_implemented until then. */
 export function uploadVideo(file) {

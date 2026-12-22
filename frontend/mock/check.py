@@ -5,7 +5,9 @@ usage: python frontend/mock/check.py [--base http://127.0.0.1:8797] [--real] [--
 Uploads demo pictures, follows each job until it ends, fetches every file the result names, asks for similar
 objects, and tries the error cases. Made for the mock backend (server.py), but the same walk works against the real
 backend: give its address with --base and --real, which skips the steps that make a job fail on purpose (only the
-mock fails on request). Standard library only."""
+mock fails on request). Videos: if health says the video worker is on (mock: server.py --video), a video is sent and
+followed to its scene (--video-file for a real backend; the mock looks only at the first bytes); if it is off, a video
+must get 501. Standard library only."""
 import argparse
 import json
 import os
@@ -39,7 +41,7 @@ def call(base: str, path: str, method: str = 'GET', body: bytes = None, headers:
     return status, head, data
 
 
-def upload(base: str, filename: str, data: bytes, fields: dict = None, query: str = ''):
+def upload(base: str, filename: str, data: bytes, fields: dict = None, query: str = '', kind: str = 'photo'):
     boundary = uuid.uuid4().hex
     parts = []
     for name, value in (fields or {}).items():
@@ -47,7 +49,7 @@ def upload(base: str, filename: str, data: bytes, fields: dict = None, query: st
     parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
                  f'Content-Type: application/octet-stream\r\n\r\n'.encode() + data + b'\r\n')
     parts.append(f'--{boundary}--\r\n'.encode())
-    return call(base, '/api/v1/jobs/photo' + query, 'POST', b''.join(parts),
+    return call(base, f'/api/v1/jobs/{kind}' + query, 'POST', b''.join(parts),
                 {'Content-Type': f'multipart/form-data; boundary={boundary}'})
 
 
@@ -66,11 +68,40 @@ def follow(base: str, job_id: str, limit_s: float = 120) -> tuple:
     return reply, seen
 
 
+def check_video(base: str, health: dict, path: str, real: bool):
+    data = b'\x00\x00\x00\x18ftypmp42' + bytes(64)
+    if path:
+        with open(path, 'rb') as f:
+            data = f.read()
+    status, _, reply = upload(base, 'walk.mp4', data, kind='video')
+    if health.get('video_worker', 'disabled') == 'disabled':
+        return check('동영상이 꺼져 있으면 -> 501 not_implemented',
+                     status == 501 and reply['error']['code'] == 'not_implemented')
+    check('동영상 올리기 -> 202, kind video', status == 202 and reply.get('kind') == 'video', json.dumps(reply))
+    reply, seen = follow(base, reply['job_id'], 3600 if real else 120)
+    stages = [s.split(':')[1] for s in seen if ':' in s]
+    check('  단계 4개가 차례로', stages == ['extract_frames', 'find_cameras', 'train', 'saving'], ' -> '.join(seen))
+    result = reply.get('result') or {}
+    model = result.get('model') or {}
+    check('  결과: .sog, camera와 mesh는 null, 장면 수와 시간', reply.get('kind') == 'video' and model.get('format') == 'sog'
+          and result.get('camera', 0) is None and result.get('mesh', 0) is None and result.get('frames', 0) > 0
+          and result.get('seconds', 0) > 0, f"{result.get('frames')}장, {result.get('seconds')}초")
+    status, _, scene = call(base, model.get('url', '/'))
+    check('  파일 model.sog', status == 200 and scene[:2] == b'PK' and len(scene) == model.get('bytes'),
+          f"{len(scene):,} B, 가우시안 {model.get('gaussians', 0):,}개")
+    status, _, similar = call(base, f"/api/v1/jobs/{reply['job_id']}/similar")
+    check('  비슷한 물체는 빈 목록', status == 200 and similar.get('items') == [])
+    status, _, reply = upload(base, 'note.mp4', b'not a video, only text', kind='video')
+    check('동영상이 아닌 파일 -> 400 bad_file', status == 400 and reply['error']['code'] == 'bad_file',
+          reply['error']['message'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', default='http://127.0.0.1:8797')  # localhost tries IPv6 first on Windows: ~2 s a call
     parser.add_argument('--real', action='store_true', help='a real backend: skip the failures on request')
     parser.add_argument('--root', default=ROOT, help='the Orbit folder, for its demo pictures (default: above frontend/)')
+    parser.add_argument('--video-file', help='an MP4 or MOV to send (needed for a real backend that takes videos)')
     args = parser.parse_args()
     examples = os.path.join(args.root, 'third_party', 'idol-sdk', 'demo', 'examples')
     base = args.base.rstrip('/')
@@ -122,6 +153,9 @@ def main():
         reply, seen = follow(base, reply['job_id'])
         check('일부러 실패: status failed, error no_object', reply['status'] == 'failed'
               and reply['error']['code'] == 'no_object', ' -> '.join(seen) + ' | ' + reply['error']['message'])
+
+    if not args.real or args.video_file or health.get('video_worker', 'disabled') == 'disabled':
+        check_video(base, health, args.video_file, args.real)
 
     status, _, reply = upload(base, 'note.txt', b'not a picture')
     check('사진이 아닌 파일 -> 400 bad_file', status == 400 and reply['error']['code'] == 'bad_file')

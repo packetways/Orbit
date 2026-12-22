@@ -43,6 +43,10 @@ function doneAt(jobId, seenNow) {
     return now;
   } catch { return seenNow ? Date.now() : null; } // private mode: just this visit
 }
+// The last answer to "does the server take videos?", so a visit starts with the right words instead of changing them
+// when the server answers a moment later.
+const VIDEO_KEY = 'idol-video';
+const videoBefore = () => { try { return localStorage.getItem(VIDEO_KEY) === 'on'; } catch { return false; } };
 const NOT_FOUND = '이 결과를 열 수 없습니다.';
 
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -101,6 +105,7 @@ function zoomInto(change, instant) {
       if (el) { el.style.viewTransitionName = name; named.push(el); }
     }
   });
+  swap.ready.catch(() => {}); // a phone turned or resized in the middle: ③ simply shows, nothing to report
   return swap.finished.catch(() => {}).finally(() => {
     for (const el of named) el.style.viewTransitionName = '';
     instant(false);
@@ -143,6 +148,12 @@ const App = {
       ready: false,         // false on the very first screen: a reload does not slide in
       instant: false,       // true while ② -> ③ grows the box instead of sliding the screens (zoomInto)
     });
+    state.videoOpen = videoBefore(); // until health answers
+    // what the page takes, in its title too (index.html has the photo's words, true either way), and kept for next time
+    watch(() => state.videoOpen, on => {
+      document.title = on ? '사진이나 동영상으로 3D' : '사진 한 장으로 3D';
+      try { localStorage.setItem(VIDEO_KEY, on ? 'on' : 'off'); } catch { /* private mode */ }
+    }, { immediate: true });
     const settingsButton = ref(null);
 
     // Not reactive: a timer is not something the screen shows.
@@ -159,7 +170,7 @@ const App = {
 
     function setPhoto(file) {
       if (state.photo) URL.revokeObjectURL(state.photo.url);
-      state.photo = file ? { file, url: URL.createObjectURL(file), video: file.type.startsWith('video/') } : null;
+      state.photo = file ? { file, url: URL.createObjectURL(file), video: api.isVideo(file) } : null;
       state.uploadError = null;
     }
 
@@ -189,7 +200,7 @@ const App = {
           const at = doneAt(jobId, wasWaiting);
           state.keptUntil = at ? at + KEEP_MS : null;
           zoomInto(() => { state.result = reply.result; state.screen = 'result'; }, on => { state.instant = on; });
-          return loadSimilar(jobId);
+          return reply.kind === 'video' ? null : loadSimilar(jobId); // a place has no similar objects
         }
         if (reply.status === 'failed') return stopPolling();
       }
@@ -264,7 +275,7 @@ const App = {
       }
     }
 
-    /** "새 사진" / "새 사진 올리기": a fresh start (the job goes on in the server). */
+    /** "새로 만들기": a fresh start (the job goes on in the server). */
     function goHome() {
       setPhoto(null);
       history.pushState(null, '', `${location.pathname}${location.search}`);
@@ -367,7 +378,7 @@ const App = {
     </div></header>
     <main><div class="wrap" :class="'p-' + state.page">
       <CommunityPage v-if="state.page === 'community'" :hash="state.hash" :theme="state.theme" :job-picture="jobPicture" />
-      <AboutPage v-else-if="state.page === 'about'" />
+      <AboutPage v-else-if="state.page === 'about'" :video-open="state.videoOpen" />
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
       <Transition v-else :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
@@ -378,6 +389,7 @@ const App = {
         @home="goHome" />
       <ResultScreen v-else
         :result="state.result" :job-id="state.job && state.job.job_id" :similar="state.similar" :viewing="state.viewing" :kept-until="state.keptUntil"
+        :is-video="!!state.job && state.job.kind === 'video'"
         @view="view" @home="goHome" />
       </Transition>
     </div></main>

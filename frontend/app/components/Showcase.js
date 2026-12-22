@@ -134,8 +134,10 @@ export default {
       <div class="hero" :class="{ dragging }">
         <div class="hero-words">
           <p class="product">IDOL 3D</p>
-          <h2>사진 한 장이면,<br>3D.</h2>
-          <p class="sub">물체 사진 하나를 올리면, 손으로 돌려 볼 수 있는 3D가 됩니다.</p>
+          <!-- 지시 20: both only while the server takes videos; else the photo's words, true today, and "곧" -->
+          <h2>{{ videoOpen ? '사진도 동영상도,' : '사진 한 장이면,' }}<br>3D.</h2>
+          <p v-if="videoOpen" class="sub">물체 사진이나 1분 안쪽 동영상을 올리면, 손으로 돌려 볼 수 있는 3D가 됩니다.</p>
+          <p v-else class="sub">물체 사진 하나를 올리면, 손으로 돌려 볼 수 있는 3D가 됩니다. 동영상은 곧 됩니다.</p>
           <ServerNote v-if="server === 'down' || server === 'warming'" :server="server" />
           <div class="ctas">
             <button class="pill" :disabled="sending" @click="$emit('gallery')">사진 고르기</button>
@@ -145,9 +147,9 @@ export default {
           </div>
           <!-- what makes a good photo, right under the button that picks one (it was only in the notes at the bottom) -->
           <ul class="photo-tips" aria-label="잘 되는 사진">
-            <li>물체 하나가 크게</li><li>단순한 배경</li><li>정면에서</li>
+            <li>물체 하나가 크게</li><li>단순한 배경</li><li>정면에서</li><li v-if="videoOpen" class="film">동영상은 둘레를 천천히 한 바퀴</li>
           </ul>
-          <p class="drop-hint mouse-only">사진을 이 화면에 끌어다 놓아도 됩니다.</p>
+          <p class="drop-hint mouse-only">{{ videoOpen ? '사진이나 동영상을' : '사진을' }} 이 화면에 끌어다 놓아도 됩니다.</p>
         </div>
         <div class="hero-media">
           <canvas ref="canvas" class="turn" width="840" height="655" tabindex="0" role="img"
@@ -155,7 +157,7 @@ export default {
             @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @keydown="key"></canvas>
           <p class="turn-hint">끌어서 돌려 보세요.</p>
         </div>
-        <div v-if="dragging" class="drop-veil"><span>놓으면 이 사진을 고릅니다.</span></div>
+        <div v-if="dragging" class="drop-veil"><span>{{ videoOpen ? '놓으면 이 파일을 고릅니다.' : '놓으면 이 사진을 고릅니다.' }}</span></div>
       </div>
 
       <section ref="more" class="highlights" aria-labelledby="highlights-title">

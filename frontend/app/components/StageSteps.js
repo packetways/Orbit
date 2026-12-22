@@ -1,4 +1,5 @@
-// The four steps of a photo job (docs/api.md 5), numbered 1–4: done, running now, still to come.
+// The four steps of a job (docs/api.md 5; a photo's unless `stages` says otherwise), numbered 1–4: done, running now,
+// still to come.
 // 12/13: one orange band (.mark) marks the running step and slides down to the next one when it starts, and the tick
 // of a finished step draws itself (app.css). The band is measured from the row, so a row that wraps still fits.
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue';
@@ -11,15 +12,23 @@ export const PHOTO_STAGES = [
   { key: 'fit_camera', label: '카메라 맞추기' },
   { key: 'saving', label: '저장' },
 ];
+// A video's (지시 20). The keys are the ones proposed to the backend in docs/api.md 5.
+export const VIDEO_STAGES = [
+  { key: 'extract_frames', label: '프레임 뽑기' },
+  { key: 'find_cameras', label: '카메라 위치 찾기' },
+  { key: 'train', label: '3D 학습' },
+  { key: 'saving', label: '저장' },
+];
 
 export default {
   components: { Icon },
   props: {
     stage: String, // the running stage, or null before the job starts
+    stages: { type: Array, default: () => PHOTO_STAGES },
   },
   setup(props) {
-    const now = computed(() => PHOTO_STAGES.findIndex(s => s.key === props.stage));
-    const steps = computed(() => PHOTO_STAGES.map((s, i) => ({
+    const now = computed(() => props.stages.findIndex(s => s.key === props.stage));
+    const steps = computed(() => props.stages.map((s, i) => ({
       ...s, number: String(i + 1),
       state: now.value < 0 ? 'todo' : i < now.value ? 'done' : i === now.value ? 'now' : 'todo',
     })));

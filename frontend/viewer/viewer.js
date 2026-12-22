@@ -3,6 +3,7 @@
 //   import { createViewer, createCompare } from './viewer.js';
 //   const viewer = createViewer(document.querySelector('#view'), { onStats: s => console.log(s) });
 //   await viewer.load('/media/jobs/x/model.ply', { camera: '/media/jobs/x/camera.json' });
+//   await viewer.load('/media/jobs/v/model.sog', { scene: { shadow: false, distance: 1.1 } }); // a place, from a video
 //   viewer.resetView();
 //   viewer.dispose();
 //
@@ -164,6 +165,7 @@ export function createViewer(container, options = {}) {
   // lens copies it then; a WebGL canvas read later in the frame may already be cleared).
   const { background = '#1d1f24', maxPixelRatio = 1.5, fov = 40, onStats = null, onFrame = null } = options;
   let shadowOn = !!options.shadow;
+  let sceneView = null; // load()'s `scene`: how to show a place (a video's result) instead of one object
   if (!hasWebGL2()) throw new Error('이 브라우저는 WebGL2를 쓸 수 없어 3D를 보여 줄 수 없습니다.');
 
   const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -247,7 +249,11 @@ export function createViewer(container, options = {}) {
   function setHome(view, sphere) {
     photoFov = view ? view.fov : null;
     applyFov();
-    if (view) {
+    if (sceneView && sceneView.distance) {
+      const up = THREE.MathUtils.degToRad(sceneView.elevation == null ? DEFAULT_VIEW.elevation : sceneView.elevation);
+      const target = new THREE.Vector3(...(sceneView.target || [0, 0, 0]));
+      home = { target, position: target.clone().addScaledVector(idolToThree(idolDirection(0, up)), sceneView.distance) };
+    } else if (view) {
       home = { target: view.target.clone(), position: view.position.clone() };
     } else {
       home = { target: sphere.center.clone(),
@@ -257,6 +263,12 @@ export function createViewer(container, options = {}) {
     controls.target.copy(home.target);
     controls.minDistance = radius * 0.6;
     controls.maxDistance = Math.max(fitDistance(), home.position.distanceTo(home.target)) * 4;
+    controls.maxPolarAngle = Math.PI;
+    if (sceneView && sceneView.distance) { // inside a place: near what was filmed, and not under the ground
+      controls.minDistance = sceneView.distance * 0.25;
+      controls.maxDistance = sceneView.distance * 2.5;
+      controls.maxPolarAngle = Math.PI / 2;
+    }
     controls.update();
   }
 
@@ -277,7 +289,7 @@ export function createViewer(container, options = {}) {
     if (turn) stepTurn(performance.now());
     controls.update();
     // the frames read to find the object (objectVisible, objectBox) leave the shadow out, so it never counts as object
-    floor.visible = shadowOn && !!mesh && !waitingFirstFrame && !boxWaiters.length;
+    floor.visible = shadowOn && !(sceneView && sceneView.shadow === false) && !!mesh && !waitingFirstFrame && !boxWaiters.length;
     renderer.render(scene, camera);
     if (onFrame) onFrame(renderer.domElement);
     if (boxWaiters.length) {
@@ -307,8 +319,13 @@ export function createViewer(container, options = {}) {
   });
 
   const viewer = {
-    /** source: URL, File, or { bytes: ArrayBuffer, name: 'x.ply' }. options.camera: URL, File, object or null. */
-    async load(source, { camera: cameraSource = null } = {}) {
+    /** source: URL, File, or { bytes: ArrayBuffer, name: 'x.ply' }. options.camera: URL, File, object or null.
+     *  options.scene (지시 20): for a place made from a video; without it everything is as for one object.
+     *    rotation   [x, y, z] in degrees, on top of the usual turn (a file whose "up" is not -y), default none
+     *    shadow     false: no floor shadow under it
+     *    distance   where the first view starts from, in the file's units (else: the whole file is fitted)
+     *    target     the point the first view looks at, default [0, 0, 0]; elevation: degrees above it, default 15 */
+    async load(source, { camera: cameraSource = null, scene: asScene = null } = {}) {
       loadStart = performance.now();
       stats.downloadMs = stats.firstFrameMs = null;
       let bytes, name;
@@ -325,6 +342,10 @@ export function createViewer(container, options = {}) {
 
       const next = new SplatMesh({ fileBytes: new Uint8Array(bytes), fileName: name });
       next.quaternion.copy(PLY_TO_THREE);
+      if (asScene && asScene.rotation) {
+        const [x, y, z] = asScene.rotation.map(THREE.MathUtils.degToRad);
+        next.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
+      }
       try {
         await next.initialized;
       } catch (error) {
@@ -336,6 +357,7 @@ export function createViewer(container, options = {}) {
         mesh.dispose();
       }
       mesh = next;
+      sceneView = asScene;
       scene.add(mesh);
       mesh.updateMatrixWorld(true);
 

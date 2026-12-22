@@ -2,7 +2,7 @@
 // A failed job stays on this screen with the backend's message.
 import { computed } from 'vue';
 import { MODE } from '../api.js';
-import StageSteps, { PHOTO_STAGES } from './StageSteps.js';
+import StageSteps, { PHOTO_STAGES, VIDEO_STAGES } from './StageSteps.js';
 import ErrorNotice from './ErrorNotice.js';
 
 // Seconds one photo takes on the server's GPU, by mode. 12/21, 10 people at once (100 jobs): 6.42–6.67 s a photo in the
@@ -10,6 +10,9 @@ import ErrorNotice from './ErrorNotice.js';
 // The server's own estimate_s counts 10 s a place; it is used only where we have no measured number (quality, video).
 export const SECONDS_PER_PHOTO = { fast: 7 };
 const TYPICAL = { fast: '6~8초' }; // what one photo takes once it is its turn
+// A video, measured 12/22 on an RTX 5060 Ti (71 s of drone video, 235 frames): cameras 2 min 19 s, then training
+// 2 min 18 s (7,000 steps) or 13 min 2 s (30,000). Narrow it down once the server's own steps are set.
+const TYPICAL_VIDEO = '5~15분';
 
 export default {
   components: { StageSteps, ErrorNotice },
@@ -38,20 +41,23 @@ export default {
         wait: wait == null ? '' : wait < 60 ? `약 ${Math.max(1, Math.round(wait))}초 뒤 시작` : `약 ${Math.ceil(wait / 60)}분 뒤 시작`,
       };
     });
-    const seconds = computed(() => {
-      const s = props.job.elapsed_s;
-      return s == null ? '00' : String(Math.floor(s)).padStart(2, '0');
+    const stages = computed(() => video.value ? VIDEO_STAGES : PHOTO_STAGES);
+    // seconds for a photo ("07" 초); a video goes past a minute ("12" 분 05초)
+    const elapsed = computed(() => {
+      const s = Math.floor(props.job.elapsed_s || 0);
+      const two = n => String(n).padStart(2, '0');
+      return video.value && s >= 60 ? { number: String(Math.floor(s / 60)), unit: `분 ${two(s % 60)}초` } : { number: two(s), unit: '초' };
     });
     const chip = computed(() => {
       if (missing.value) return '찾지 못함';
       if (failed.value) return '만들지 못함';
       if (props.job.status === 'queued') return '차례 기다리는 중';
-      const i = PHOTO_STAGES.findIndex(s => s.key === props.job.stage);
-      if (running.value) return i >= 0 ? `${PHOTO_STAGES[i].label} ${i + 1}/${PHOTO_STAGES.length}` : '만드는 중';
+      const i = stages.value.findIndex(s => s.key === props.job.stage);
+      if (running.value) return i >= 0 ? `${stages.value[i].label} ${i + 1}/${stages.value.length}` : '만드는 중';
       return '연결하는 중';
     });
-    const typical = computed(() => video.value ? '몇 분' : TYPICAL[MODE] || '10~30초');
-    return { failed, running, video, missing, queue, seconds, chip, typical };
+    const typical = computed(() => video.value ? TYPICAL_VIDEO : TYPICAL[MODE] || '10~30초');
+    return { failed, running, video, missing, queue, stages, elapsed, chip, typical };
   },
   template: `
     <section class="screen progress">
@@ -72,9 +78,9 @@ export default {
         <template v-if="failed">
           <ErrorNotice :message="(job.error && job.error.message) || '3D를 만들지 못했습니다.'" />
           <p v-if="missing" class="muted">결과는 올린 브라우저에서만 열리고, 완료 1시간 뒤 서버에서 지워집니다.
-            시간이 지났거나 다른 브라우저·기기에서 연 주소라면 사진을 다시 올려 주세요.</p>
+            시간이 지났거나 다른 브라우저·기기에서 연 주소라면 다시 올려 주세요.</p>
           <p class="muted num">작업 {{ job.job_id }}</p>
-          <button class="primary" @click="$emit('home')">새 사진 올리기</button>
+          <button class="primary" @click="$emit('home')">새로 만들기</button>
         </template>
         <template v-else>
           <div v-if="job.status === 'queued' && queue" class="numrow">
@@ -82,15 +88,15 @@ export default {
             <div class="typical">{{ queue.wait }}</div>
           </div>
           <div v-else-if="running" class="numrow">
-            <div><p class="label">지난 시간</p><div class="bignum">{{ seconds }}<small>초</small></div></div>
+            <div><p class="label">지난 시간</p><div class="bignum">{{ elapsed.number }}<small>{{ elapsed.unit }}</small></div></div>
             <div class="typical">보통<b>{{ typical }}</b></div>
           </div>
           <p v-else class="muted">상태를 묻는 중…</p>
-          <StageSteps v-if="!video" :stage="running ? job.stage : null" />
+          <StageSteps :stages="stages" :stage="running ? job.stage : null" />
           <p class="muted" aria-live="polite">
             {{ reconnecting ? '연결이 잠깐 끊겼습니다. 다시 묻는 중…' : '창을 닫아도 서버는 계속 만듭니다. 이 주소로 돌아오면 이어서 봅니다.' }}
           </p>
-          <button class="link" @click="$emit('home')">새 사진 올리기</button>
+          <button class="link" @click="$emit('home')">새로 만들기</button>
         </template>
       </div>
     </section>
