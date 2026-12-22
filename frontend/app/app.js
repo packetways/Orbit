@@ -193,15 +193,16 @@ const App = {
       if (reply) {
         failures = 0;
         state.reconnecting = false;
-        state.job = reply;
         if (reply.status === 'done') {
           stopPolling();
           // seen finishing now if this page watched it queued or running; a reload of a done job keeps the old time
           const at = doneAt(jobId, wasWaiting);
           state.keptUntil = at ? at + KEEP_MS : null;
-          zoomInto(() => { state.result = reply.result; state.screen = 'result'; }, on => { state.instant = on; });
+          // the job changes together with the screen: ② has nothing to say about a done job and would flash "연결하는 중"
+          zoomInto(() => { state.job = reply; state.result = reply.result; state.screen = 'result'; }, on => { state.instant = on; });
           return reply.kind === 'video' ? null : loadSimilar(jobId); // a place has no similar objects
         }
+        state.job = reply;
         if (reply.status === 'failed') return stopPolling();
       }
       timer = setTimeout(() => poll(jobId), POLL_MS);

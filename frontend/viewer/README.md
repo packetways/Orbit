@@ -35,7 +35,7 @@ viewer.resetView();          // 처음 시점 (사진을 찍은 방향)
 viewer.setAutoRotate(true);  // 저절로 천천히 돌기
 await viewer.whenVisible();  // 마지막 load()의 물체가 처음 보인 프레임까지 기다리기
 await viewer.load(url, { scene: { shadow: false, distance: 1.1, elevation: 10 } });  // 동영상으로 만든 장소(12/22): 그림자 없이
-                             // 그 거리에서 시작한다. scene을 빼면 물체 하나를 보는 방식 그대로다
+                             // 그 거리에서 시작한다. 그 절반까지 다가갈 수 있다. scene을 빼면 물체 하나를 보는 방식 그대로다
 await viewer.turnOnce(3600); // 같은 높이·거리로 한 바퀴 돌고 시작한 자리에서 멈추기 (손으로 잡으면 그 자리에서 멈춤)
 await viewer.objectBox();    // 다음 프레임에서 물체가 놓인 상자 { x, y, width, height } (CSS 픽셀, 캔버스 왼쪽 위 기준)
 viewer.setBackground('#0b0c10');  // 물체 뒤 색 (CSS 색이면 된다). 화면이 밝은↔어두운으로 바뀔 때

@@ -265,7 +265,7 @@ export function createViewer(container, options = {}) {
     controls.maxDistance = Math.max(fitDistance(), home.position.distanceTo(home.target)) * 4;
     controls.maxPolarAngle = Math.PI;
     if (sceneView && sceneView.distance) { // inside a place: near what was filmed, and not under the ground
-      controls.minDistance = sceneView.distance * 0.25;
+      controls.minDistance = sceneView.distance * 0.5; // closer than this the view is only blur
       controls.maxDistance = sceneView.distance * 2.5;
       controls.maxPolarAngle = Math.PI / 2;
     }
