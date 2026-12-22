@@ -133,6 +133,7 @@ const App = {
       result: null,         // job.result once done
       keptUntil: null,      // when the server removes the result (ms), if known
       videoOpen: false,     // the backend's video worker is on (health): the page offers a video too
+      server: 'unknown',    // 지시 19-3: health says ready (ok), warming_up (warming), or does not answer (down)
       similar: { items: [], loading: false, error: null },
       viewing: null,        // null: my result in the viewer; else the similar item being looked at
       themeChoice: savedChoice(), // what was chosen in the settings: system | light | dark
@@ -297,18 +298,38 @@ const App = {
       if (settingsButton.value) settingsButton.value.focus(); // back where the keyboard was
     }
 
+    // 지시 19-3: ask the server how it is; again in 10 s while it cannot take a photo, in 60 s once it can.
+    // Only while the page is on screen, so a tab left open does not keep asking.
+    let healthTimer = 0;
+    async function checkHealth() {
+      clearTimeout(healthTimer);
+      if (document.visibilityState === 'visible') {
+        try {
+          const h = await api.getHealth();
+          state.videoOpen = !!h && !!h.video_worker && h.video_worker !== 'disabled';
+          state.server = h && h.photo_worker === 'ready' ? 'ok' : h && h.photo_worker === 'warming_up' ? 'warming' : 'down';
+        } catch {
+          state.server = 'down';
+        }
+      }
+      healthTimer = setTimeout(checkHealth, state.server === 'ok' ? 60000 : 10000);
+    }
+    function visible() { if (document.visibilityState === 'visible') checkHealth(); }
     onMounted(() => {
       window.addEventListener('popstate', route);
+      document.addEventListener('visibilitychange', visible);
       window.addEventListener('hashchange', route);
       if (darkQuery) darkQuery.addEventListener('change', systemThemeChanged);
       applyTheme(state.theme);
       route();
       // video → 3D is the backend's other path (3DGS); offer it only when the server says it is on
-      api.getHealth().then(h => { state.videoOpen = !!h && !!h.video_worker && h.video_worker !== 'disabled'; }, () => {});
+      checkHealth();
       nextTick(() => { state.ready = true; }); // from here on, screens move
     });
     onBeforeUnmount(() => {
       stopPolling();
+      clearTimeout(healthTimer);
+      document.removeEventListener('visibilitychange', visible);
       window.removeEventListener('popstate', route);
       window.removeEventListener('hashchange', route);
       if (darkQuery) darkQuery.removeEventListener('change', systemThemeChanged);
@@ -350,7 +371,7 @@ const App = {
       <!-- 지시 15-3 G2: screens cross over. :duration covers the result panel, which starts a moment later -->
       <Transition v-else :name="state.motion" :css="state.ready && !state.instant" :duration="{ enter: 460, leave: 300 }">
       <UploadScreen v-if="state.screen === 'upload'"
-        :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen" :theme="state.theme"
+        :photo="state.photo" :sending="state.sending" :error="state.uploadError" :video-open="state.videoOpen" :server="state.server" :theme="state.theme"
         @pick="setPhoto" @send="send" />
       <ProgressScreen v-else-if="state.screen === 'progress'"
         :job="state.job" :photo-url="state.photo && state.photo.url" :is-video="!!(state.photo && state.photo.video)" :reconnecting="state.reconnecting"

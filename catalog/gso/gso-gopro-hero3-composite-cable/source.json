@@ -1,0 +1,14 @@
+{
+ "id": "gso-gopro-hero3-composite-cable",
+ "title": "GoPro HERO3 Composite Cable",
+ "gso_name": "GoPro_HERO3_Composite_Cable",
+ "category": "",
+ "brand": "GoPro",
+ "source": "Google Scanned Objects",
+ "page": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/GoPro_HERO3_Composite_Cable",
+ "picture": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/GoPro_HERO3_Composite_Cable/tip/files/thumbnails/0.jpg",
+ "license": "Creative Commons Attribution 4.0 International",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "credit": "Google Scanned Objects, Google Research (Downs et al., ICRA 2022), CC BY 4.0",
+ "has_3d": false
+}

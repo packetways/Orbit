@@ -49,7 +49,7 @@ export default {
           <li><Icon name="search" /><b>비교</b><span>추천 목록의 벡터와 내적(코사인 유사도)을 재서 높은 순으로 5개</span></li>
           <li><Icon name="check" /><b>결과</b><span>가장 높은 값이 0.2 아래면 "비슷한 물체 없음"과 함께 가까운 3개를 흐리게</span></li>
         </ol>
-        <p class="muted small">지금 서버의 추천 목록은 예시 6개뿐이라 닮은 물체가 없다고 나오는 일이 많습니다. 커뮤니티에 올라온 3D가 쌓이면 목록으로 쓸 수 있게 하는 것이 다음 단계입니다.</p>
+        <p class="muted small">지금 서버의 추천 목록은 3D가 있는 예시 6개입니다. 여기에 실제 물체 830개(Google Scanned Objects, Google Research, CC BY 4.0)를 사진과 벡터로 더할 준비가 되어 있습니다. 서버에 들어가면 3D 없이 사진만 있는 닮은 물체로 나옵니다. 커뮤니티에 올라온 3D를 목록으로 쓰는 것은 그다음 단계입니다.</p>
       </section>
 
       <section class="a-sec a-links">

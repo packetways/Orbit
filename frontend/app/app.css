@@ -512,3 +512,6 @@ button.more { min-height: 44px; width: 100%; justify-content: flex-start; paddin
 @media (prefers-reduced-transparency: reduce) {
   .bar, .sheet-card, .capsule { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
 }
+/* 지시 19-1: credit for the Google Scanned Objects pictures, under the similar list */
+.similar .credit { margin-top: 4px; }
+.similar .credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

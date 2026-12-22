@@ -1,0 +1,14 @@
+{
+ "id": "gso-hp-1800-tablet-8gb-7",
+ "title": "HP 1800 Tablet 8GB 7",
+ "gso_name": "HP_1800_Tablet_8GB_7",
+ "category": "",
+ "brand": "HP",
+ "source": "Google Scanned Objects",
+ "page": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/HP_1800_Tablet_8GB_7",
+ "picture": "https://fuel.gazebosim.org/1.0/GoogleResearch/models/HP_1800_Tablet_8GB_7/tip/files/thumbnails/0.jpg",
+ "license": "Creative Commons Attribution 4.0 International",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "credit": "Google Scanned Objects, Google Research (Downs et al., ICRA 2022), CC BY 4.0",
+ "has_3d": false
+}
