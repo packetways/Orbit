@@ -11,6 +11,7 @@ const TIMES = [ // one photo, RTX 5060 Ti, 40 test pictures (the handoff's "모�
 
 export default {
   components: { Icon },
+  props: { videoOpen: Boolean }, // the server takes videos now (지시 20)
   setup() {
     const max = Math.max(...TIMES.map(t => t.s));
     return { TIMES, max };
@@ -19,8 +20,8 @@ export default {
     <section class="screen about">
       <header class="a-hero">
         <p class="eyebrow">작동 원리</p>
-        <h1>사진 한 장이 몇 초 만에 3D가 되는 방법</h1>
-        <p class="lead">큰 3D 생성 모델을 작은 모델로 줄여(경량화) 빠르게 만들고, 만들 때 함께 나오는 사진의 특징으로 비슷한 물체를 찾습니다.</p>
+        <h1>{{ videoOpen ? '사진이나 동영상이 3D가 되는 방법' : '사진 한 장이 몇 초 만에 3D가 되는 방법' }}</h1>
+        <p class="lead">큰 3D 생성 모델을 작은 모델로 줄여(경량화) 빠르게 만들고, 만들 때 함께 나오는 사진의 특징으로 비슷한 물체를 찾습니다.<template v-if="videoOpen"> 동영상은 여러 장면에서 카메라 위치를 찾은 뒤(LoopMap) 그 장면들에 맞게 3D를 학습하며, 보통 5~15분 걸립니다.</template></p>
       </header>
 
       <section class="a-sec">
@@ -53,7 +54,7 @@ export default {
       </section>
 
       <section class="a-sec a-links">
-        <a class="pill" href="#/"><Icon name="camera" />사진으로 만들어 보기</a>
+        <a class="pill" href="#/"><Icon name="camera" />만들어 보기</a>
         <a class="pill outline" href="#/community"><Icon name="people" />커뮤니티 둘러보기</a>
       </section>
     </section>

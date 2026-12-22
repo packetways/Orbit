@@ -95,6 +95,7 @@ export default {
   props: {
     model: { type: String, required: true }, // .ply (or .spz, .sog) address
     camera: String,                          // camera json address, or null: start from the front
+    scene: Object,                           // a place from a video: viewer.load's `scene` options; null for one object
     label: String,                           // what is shown, on the top left
     intro: Object,                           // { photo: url or null } to play the opening once, or null
     fallback: String,                        // a similar object's picture: shown at once while its 3D loads, and kept,
@@ -182,7 +183,7 @@ export default {
     }
 
     async function show() {
-      wanted = { model: props.model, camera: props.camera || null };
+      wanted = { model: props.model, camera: props.camera || null, scene: props.scene || null };
       if (busy || !viewer) return;
       busy = true;
       while (wanted && !closed) {
@@ -190,7 +191,8 @@ export default {
         wanted = null;
         status.value = 'loading';
         try {
-          await viewer.load(next.model, { camera: next.camera });
+          await viewer.load(next.model, { camera: next.camera, scene: next.scene });
+          if (next.scene && !wanted) await viewer.whenVisible(); // half a million splats take a moment more to show
           if (!wanted) {
             status.value = 'ready';
             if (phase.value === 'picture') {

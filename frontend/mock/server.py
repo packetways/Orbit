@@ -1,7 +1,7 @@
 """Mock backend: answers the way docs/api.md says the real (Django) backend will, with results made earlier.
 
 usage (from the repository root; run frontend/mock/prepare.py once first):
-  python frontend/mock/server.py [--root ORBIT_FOLDER] [--port 8797] [--lan] [--speed 1.0] [--warmup 0] [--allow-origin URL ...]
+  python frontend/mock/server.py [--root ORBIT_FOLDER] [--port 8797] [--lan] [--speed 1.0] [--warmup 0] [--video] [--allow-origin URL ...]
 
 Why it exists: the phone page can be built and tried now, before the backend and the GPU worker are joined. It
 answers on the same addresses with the same JSON, so pointing the page at the real backend later changes only the
@@ -11,6 +11,11 @@ result. Uploaded files are looked at (type, size) and then dropped, never saved.
 
 Like the real worker it takes one job at a time, so jobs wait in a queue: queued (place in line) -> running
 (find_object 1 s, generate 4 s or 8 s in quality mode, fit_camera 2 s, saving 1 s; --speed scales them) -> done.
+
+--video (지시 20): takes videos too, as the backend is asked to (docs/api.md 4-6). Without it health says
+video_worker "disabled" and a video gets 501, as the real backend does today. Every video gets the one scene that
+mock/prepare_video.py made, after extract_frames 4 s, find_cameras 12 s, train 20 s and saving 3 s in the same queue
+(one GPU); at most 2 videos wait. The result's "frames" and "seconds" are what that scene really took, not the 39 s.
 
 To see failures:
 - a photo whose file name has "no_object" or "fail" in it, or the form field mock_outcome=no_object|failed, or
@@ -43,16 +48,22 @@ FRONTEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # For the frontend on its own, give the Orbit folder with --root.
 ROOT = os.path.dirname(FRONTEND)
 CATALOG = os.path.join(FRONTEND, 'samples', 'mock', 'catalog.json')
+VIDEO = os.path.join(FRONTEND, 'samples', 'mock', 'video')  # scene.sog, scene.json, thumb.jpg (prepare_video.py)
 KST = timezone(timedelta(hours=9))
 MAX_BYTES = 60 * 1024 * 1024
+VIDEO_MAX_BYTES = 200 * 1024 * 1024
+VIDEO_QUEUE = 2  # videos waiting for their turn, besides the one being made
 STAGES = {'fast': [('find_object', 1.0), ('generate', 4.0), ('fit_camera', 2.0), ('saving', 1.0)],
-          'quality': [('find_object', 1.0), ('generate', 8.0), ('fit_camera', 2.0), ('saving', 1.0)]}
+          'quality': [('find_object', 1.0), ('generate', 8.0), ('fit_camera', 2.0), ('saving', 1.0)],
+          'video': [('extract_frames', 4.0), ('find_cameras', 12.0), ('train', 20.0), ('saving', 3.0)]}
 CONFIGS = {'quality': 'int8_steps20_g131072'}  # fast: the examples' own config (catalog.json)
 ERRORS = {
     'bad_file': (400, '사진 파일을 열 수 없습니다. JPG, PNG, WEBP 사진을 올려 주세요.'),
     'heic': (400, '아이폰 HEIC 사진은 아직 열 수 없습니다. JPG로 바꿔 올려 주세요.'),
+    'bad_video': (400, '동영상을 열 수 없습니다. MP4나 MOV 동영상을 올려 주세요.'),
     'bad_request': (400, '보낸 값이 올바르지 않습니다.'),
     'too_large': (413, '파일이 너무 큽니다. 60 MB 이하로 올려 주세요.'),
+    'too_large_video': (413, '동영상이 너무 큽니다. 200 MB 이하로 올려 주세요.'),
     'not_found': (404, '작업을 찾을 수 없습니다.'),
     'not_ready': (409, '작업이 아직 끝나지 않았습니다.'),
     'not_implemented': (501, '동영상 올리기는 준비 중입니다.'),
@@ -68,7 +79,8 @@ TYPES = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'applicat
 
 
 def error_body(code: str, message: str = '') -> dict:
-    return {'error': {'code': 'bad_file' if code == 'heic' else code, 'message': message or ERRORS[code][1]}}
+    sent = {'heic': 'bad_file', 'bad_video': 'bad_file', 'too_large_video': 'too_large'}.get(code, code)
+    return {'error': {'code': sent, 'message': message or ERRORS[code][1]}}
 
 
 def photo_type(data: bytes) -> str:
@@ -82,6 +94,11 @@ def photo_type(data: bytes) -> str:
     if data[4:8] == b'ftyp' and data[8:12] in (b'heic', b'heix', b'mif1', b'msf1', b'hevc'):
         return 'heic'
     return ''
+
+
+def is_video(data: bytes) -> bool:
+    """MP4 or MOV by its first box (ftyp, or an older MOV's moov/mdat/wide/free), and not a HEIC photo."""
+    return data[4:8] in (b'ftyp', b'moov', b'mdat', b'wide', b'free') and photo_type(data) != 'heic'
 
 
 def parse_form(content_type: str, body: bytes) -> dict:
@@ -100,7 +117,8 @@ def parse_form(content_type: str, body: bytes) -> dict:
 class Jobs:
     """The queue of a single worker, worked out from the clock: each job's start is when the one before it ends."""
 
-    def __init__(self, catalog: dict, speed: float, queue_max: int):
+    def __init__(self, catalog: dict, speed: float, queue_max: int, scene: dict = None):
+        self.scene = scene  # prepare_video.py's scene.json, or None: no videos
         self.catalog, self.speed, self.queue_max = catalog, speed, queue_max
         self.items = {item['id']: item for item in catalog['items']}
         self.order = [item['id'] for item in catalog['items']]
@@ -114,6 +132,9 @@ class Jobs:
             now = time.time()
             if self.waiting(now) >= self.queue_max:
                 return None
+            if mode == 'video' and sum(1 for job in self.jobs.values()
+                                       if job['mode'] == 'video' and job['start'] > now) >= VIDEO_QUEUE:
+                return None
             stages = [(name, seconds * self.speed) for name, seconds in STAGES[mode]
                       if fit_camera or name != 'fit_camera']
             if outcome == 'no_object':  # found no object: stops after the first stage
@@ -124,7 +145,7 @@ class Jobs:
             end = start + sum(seconds for _, seconds in stages)
             self.free_at = end
             stamp = datetime.fromtimestamp(now, KST)
-            job_id = f"p_{stamp:%Y%m%d_%H%M%S}_{random.getrandbits(16):04x}"
+            job_id = f"{'v' if mode == 'video' else 'p'}_{stamp:%Y%m%d_%H%M%S}_{random.getrandbits(16):04x}"
             self.jobs[job_id] = {'id': job_id, 'example': example, 'mode': mode, 'fit_camera': fit_camera,
                                  'outcome': outcome, 'created': now, 'start': start, 'end': end, 'stages': stages}
             return self.status(job_id, now)
@@ -135,7 +156,7 @@ class Jobs:
 
     def _status(self, job_id: str, now: float) -> dict:
         job = self.jobs[job_id]
-        reply = {'job_id': job_id, 'kind': 'photo'}
+        reply = {'job_id': job_id, 'kind': 'video' if job['mode'] == 'video' else 'photo'}
         if now < job['start']:
             ahead = sum(1 for other in self.jobs.values() if now < other['start'] < job['start'])
             reply.update(status='queued', queue_position=ahead + 1, estimate_s=round(job['start'] - now, 1),
@@ -154,6 +175,13 @@ class Jobs:
         return reply
 
     def result(self, job: dict) -> dict:
+        if job['mode'] == 'video':
+            base, scene = f"/media/jobs/{job['id']}/", self.scene
+            return {'model': {'url': base + 'model.sog', 'format': 'sog', 'bytes': scene['bytes'],
+                              'gaussians': scene['gaussians']},
+                    'camera': None, 'mesh': None, 'input_url': None, 'thumbnail_url': base + 'thumb.jpg',
+                    'frames': scene['frames'], 'seconds': scene['seconds'],
+                    'wait_s': round(job['start'] - job['created'], 1)}
         item, base = self.items[job['example']], f"/media/jobs/{job['id']}/"
         mesh = item.get('mesh')
         if mesh:  # the files to download: GLB for 3D programs, STL for 3D printers
@@ -173,6 +201,8 @@ class Jobs:
             'seconds': round(job['end'] - job['start'], 1), 'wait_s': round(job['start'] - job['created'], 1)}
 
     def similar(self, job_id: str, limit: int) -> dict:
+        if self.jobs[job_id]['mode'] == 'video':  # a place, not an object
+            return {'job_id': job_id, 'items': []}
         item = self.items[self.jobs[job_id]['example']]
         rows = []
         for other_id, score in item['similar'][:limit]:
@@ -253,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         if path == '/api/v1/health':
             return self.send_json(200, {'photo_worker': 'ready' if time.time() >= self.ready_at else 'warming_up',
-                                        'mock': True})
+                                        'video_worker': 'ready' if self.jobs.scene else 'disabled', 'mock': True})
         match = re.fullmatch(r'/api/v1/jobs/([\w-]+)(/similar)?', path)
         if match:
             job_id = match.group(1)
@@ -268,13 +298,18 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 limit = 5
             return self.send_json(200, self.jobs.similar(job_id, limit))
-        match = re.fullmatch(r'/media/jobs/([\w-]+)/(model\.(?:ply|glb|stl)|camera\.json|input\.png|thumb\.jpg)', path)
+        match = re.fullmatch(r'/media/jobs/([\w-]+)/(model\.(?:ply|sog|glb|stl)|camera\.json|input\.png|thumb\.jpg)', path)
         if match:
             job = self.jobs.jobs.get(match.group(1))
             if not job or self.jobs.status(job['id'])['status'] != 'done':
                 return self.send_error_json('not_found', '파일을 찾을 수 없습니다.')
-            item = self.jobs.items[job['example']]
             name = match.group(2)
+            if job['mode'] == 'video':
+                file = {'model.sog': 'scene.sog', 'thumb.jpg': 'thumb.jpg'}.get(name)
+                return self.send_file(os.path.join(VIDEO, file) if file else '')
+            if name == 'model.sog':
+                return self.send_error_json('not_found', '파일을 찾을 수 없습니다.')
+            item = self.jobs.items[job['example']]
             if name in ('model.glb', 'model.stl'):
                 kind = name[-3:]
                 found = (item.get('mesh') or {}).get(kind)  # none for this example: 404
@@ -320,18 +355,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
-        if url.path == '/api/v1/jobs/video':
-            return self.send_error_json('not_implemented')
-        if url.path != '/api/v1/jobs/photo':
+        video = url.path == '/api/v1/jobs/video'
+        if not video and url.path != '/api/v1/jobs/photo':
             return self.send_error_json('not_found', '없는 주소입니다.')
         length = int(self.headers.get('Content-Length') or 0)
-        if length > MAX_BYTES + 1024 * 1024:  # the file plus room for the form around it
+        if video and not self.jobs.scene:
+            while length > 0 and (chunk := self.rfile.read(min(length, 1 << 20))):
+                length -= len(chunk)
+            return self.send_error_json('not_implemented')
+        max_bytes, too_large = (VIDEO_MAX_BYTES, 'too_large_video') if video else (MAX_BYTES, 'too_large')
+        if length > max_bytes + 1024 * 1024:  # the file plus room for the form around it
             while length > 0:  # read it all away, so the browser sees the answer and not a broken connection
                 chunk = self.rfile.read(min(length, 1 << 20))
                 if not chunk:
                     break
                 length -= len(chunk)
-            return self.send_error_json('too_large')
+            return self.send_error_json(too_large)
         if time.time() < self.ready_at:
             self.rfile.read(length)
             return self.send_error_json('warming_up')
@@ -342,16 +381,22 @@ class Handler(BaseHTTPRequestHandler):
         form = parse_form(content_type, self.rfile.read(length))
         upload = form.get('file')
         if not isinstance(upload, tuple):
-            return self.send_error_json('bad_file', '사진 파일(file)이 없습니다.')
+            return self.send_error_json('bad_file', f"{'동영상' if video else '사진'} 파일(file)이 없습니다.")
         filename, data = upload
-        if len(data) > MAX_BYTES:
-            return self.send_error_json('too_large')
+        if len(data) > max_bytes:
+            return self.send_error_json(too_large)
+        if video:
+            if not is_video(data):
+                return self.send_error_json('bad_video')
+            failed = parse_qs(url.query).get('mock', [''])[0] == 'failed' or 'fail' in (filename or '').lower()
+            reply = self.jobs.add('', 'video', True, 'failed' if failed else '')
+            return self.send_json(202, reply) if reply else self.send_error_json('queue_full')
         kind = photo_type(data)
         if kind != 'jpg' and kind != 'png' and kind != 'webp':
             return self.send_error_json('heic' if kind == 'heic' else 'bad_file')
         mode = form.get('mode', 'fast')
         fit = str(form.get('fit_camera', 'true')).lower()
-        if mode not in STAGES or fit not in ('true', 'false') or form.get('photo_kind', 'real') not in ('real',
+        if mode not in ('fast', 'quality') or fit not in ('true', 'false') or form.get('photo_kind', 'real') not in ('real',
                                                                                                          'synthetic'):
             return self.send_error_json('bad_request', 'mode, fit_camera, photo_kind 값을 확인해 주세요.')
         outcome = parse_qs(url.query).get('mock', [form.get('mock_outcome', '')])[0]
@@ -383,6 +428,7 @@ def main():
     parser.add_argument('--lan', action='store_true', help='let a phone on the same Wi-Fi open it')
     parser.add_argument('--speed', type=float, default=1.0, help='multiplies every stage time (0.2 = 5x faster)')
     parser.add_argument('--warmup', type=float, default=0.0, help='seconds of warming_up after start')
+    parser.add_argument('--video', action='store_true', help='take videos too (mock/prepare_video.py first)')
     parser.add_argument('--queue-max', type=int, default=20, help='jobs waiting or running before queue_full')
     parser.add_argument('--allow-origin', nargs='*', default=[],
                         help='pages served from another address that may call this one, e.g. http://localhost:5173')
@@ -392,9 +438,16 @@ def main():
         raise SystemExit(f'no {CATALOG}: run mock/prepare.py first (with the same --root)')
     with open(CATALOG, encoding='utf-8') as f:
         catalog = json.load(f)
-    Handler.jobs = Jobs(catalog, args.speed, args.queue_max)
+    scene = None
+    if args.video:
+        if not os.path.exists(os.path.join(VIDEO, 'scene.json')):
+            raise SystemExit(f'no scene in {VIDEO}: run mock/prepare_video.py first, or leave out --video')
+        with open(os.path.join(VIDEO, 'scene.json'), encoding='utf-8') as f:
+            scene = json.load(f)
+    Handler.jobs = Jobs(catalog, args.speed, args.queue_max, scene)
     Handler.allowed = set(args.allow_origin)
     Handler.ready_at = time.time() + args.warmup
+    ThreadingHTTPServer.request_queue_size = 128  # the default 5 refuses some files when a page asks for 40 at once
     server = ThreadingHTTPServer(('0.0.0.0' if args.lan else '127.0.0.1', args.port), Handler)
     print(f"mock backend: {len(catalog['items'])} examples, http://localhost:{args.port}/api/v1/health", flush=True)
     if args.lan:
